@@ -67,7 +67,9 @@ the Direct3D 9 backend, a vertex shader does that from meshes kept on the GPU an
 (2560x1440 zoomed out: 94 -> 132 fps; `[Render] GpuSkinning`, `OffscreenPoses`). The animation update runs on a
 worker thread (`AsyncAnimation`); with `AnimationThreads` its biggest part, sampling every character's animations,
 is split by character over several threads (2560x1440 zoomed out: walk 2.1 -> 0.6 ms, ~150 -> ~200 fps;
-`[Debug] AnimationCheck` compares it with one thread).
+`[Debug] AnimationCheck` compares it with one thread). So is posing the skeletons afterwards, which matters with loot
+on the ground: every item has a skeleton of its own (~400 in the list, ~300 posed per frame), and the render thread
+waited ~0.6 ms per frame for the update; ~0.1 ms with the threads (1600x900, ~250 items: ~117 -> ~129 fps).
 
 ## Diagnostics
 

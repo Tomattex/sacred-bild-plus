@@ -19,6 +19,8 @@
   at 98 instead of 166).
 - Spell and hit effects and the sparkles of items on the ground are drawn in a few batches instead of one call per
   effect: in a fight with many effects or with loot around ~20-27 % more frames per second.
+- `[Render] AnimationThreads` also poses the skeletons on several threads: with loot on the ground (every item has
+  one) the frame no longer waits ~0.6 ms for the animation update, ~10 % more frames per second.
 
 ### Sacred Gear
 

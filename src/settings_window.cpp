@@ -449,7 +449,7 @@ namespace
             .tip(L"Advance the 3D animations on a second thread while the frame starts drawing (needs a second CPU core).");
         ui.combo(L"Animation threads:", {L"Render", L"AnimationThreads"}, {0, 1, 2, 3, 4}, Config::render.animationThreads,
               [](int n) { return n == 1 ? std::wstring(L"1 (Granny's own)") : n == 0 ? std::wstring(L"Automatic") : std::to_wstring(n); })
-            .tip(L"Threads that sample the characters' animations each frame, split by character. "
+            .tip(L"Threads that sample the characters' animations and pose their skeletons each frame, split by character. "
                  L"Automatic = CPU cores - 2, at most 4. 1 = as Granny does it, on one thread.");
         ui.check(L"Hash index for the map records", {L"Render", L"RecordIndex"}, Config::render.recordIndex)
             .tip(L"Hash index in front of the game's record caches (looked up for every ground tile and object).");
@@ -484,8 +484,9 @@ namespace
             .tip(L"Compare Granny's character skinning with SacredBild's own, logged every 10 seconds.");
         ui.check(L"Animation threads check", {L"Debug", L"AnimationCheck"}, Config::debug.animationCheck)
             .enabledIf([](const Form& f) { return f.value(L"Render", L"AnimationThreads") != L"1"; })
-            .tip(L"Every 2 seconds, sample the characters' animations on one thread and on the animation threads from "
-                 L"the same state and compare the results (logged). A difference keeps them on one thread.");
+            .tip(L"Every 2 seconds, sample the characters' animations and pose their skeletons on one thread and on the "
+                 L"animation threads from the same state and compare the results (logged). A difference keeps them on one "
+                 L"thread.");
         constexpr const wchar_t* kProfilerTip =
             L"Sample the presenting thread at this interval and write SacredBild-profile.txt every 15 seconds.";
         ui.check(L"Profiler, every", {L"Debug", L"Profiler"}, Config::debug.profiler).tip(kProfilerTip);

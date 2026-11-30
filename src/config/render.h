@@ -41,7 +41,8 @@ namespace Config
         int offscreenPoses = 4;
         // GrannyAdvanceTime runs on a worker thread, overlapping the start of the frame.
         bool asyncAnimation = true;
-        // Threads that sample Granny's animation controls (split by skeleton); 1 = Granny's own walk, 0 = automatic.
+        // Threads that sample Granny's animation controls and pose its skeletons (split by skeleton); 1 = Granny's own
+        // walks, 0 = automatic.
         int animationThreads = 0;
         // Hash index in front of the map data's record caches (std::map lookups per tile and object).
         bool recordIndex = true;

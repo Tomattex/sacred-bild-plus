@@ -495,6 +495,16 @@ count (`0x1006CB38`), so Granny is single-threaded by design. `[Render] Animatio
 replaces the walk: controls grouped by their target's bone array, groups spread over threads (each group's
 controls in list order), the handle lock/release atomic meanwhile, then the expiry part on the calling thread.
 
+Pose walk (`0x10007500`, thiscall on the scene): list at scene `+0x10` (node `+8` = skeleton | flags), the pose
+update `0x10008460` per skeleton with (scene, address of a local), which it only hands on to the parent's pose.
+The bone pose `0x10021690` (`0x10021250`, `0x10020990`, `0x10043570`) reads constants only; a bone's world
+transform (`+0xEC`) comes from its local one (`+0xAC`) and its parent bone's world transform (`+0xA8`, in the same
+skeleton or one it hangs on). The flag `0x1006DC58` is written only (by the walk and by `0x10007870`, which also
+increments the counter); the skeleton constructor (`0x100084F0`) and `0x10007870` are the counter's other users.
+`AnimationThreads` poses the trees (skeletons by the top of their `+0x74` chain, list order within) on the threads,
+then clears the flag and increments the counter. With loot on the ground nearly every skeleton is a tree of its own
+(~430 skeletons, ~420 trees).
+
 ## UI (`cUI_Control2` / `cUI_Window2` / `cUI_Manager`)
 
 `cUI_Control2` (vtable `0x897488`): `+0x10` flags (bit 0 visible), `+0x24` x, `+0x28` y, `+0x2C`/`+0x2E`
