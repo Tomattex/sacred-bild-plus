@@ -93,6 +93,7 @@ SACRED = [
     ('cUI_Popup_setTextId', 0x006E6FB0, 'func'),
     ('cUI_Popup_layout', 0x006E7AF0, 'func'),
     ('cInventoryEntry_render', 0x005DC430, 'func'),
+    ('inventoryCellFlagsCall', 0x005DC903, 'code'),
     ('cUI_Window2_layoutChildren', 0x00727B30, 'func'),
     # textures
     ('g_pTextureManager', 0x013E7838, 'data'),

@@ -128,6 +128,7 @@ static const Sig::Entry kAddressSigs[] = {
     {"cUI_Popup_setTextId", "53 55 56 57 8B 7C 24 18 8B F1 89 BE 78 21 00 00", 0, Sig::Take::Match, &Sacred::Addr::cUI_Popup_setTextId}, // 006E6FB0, 006E6BF0, 006E6BF0
     {"cUI_Popup_layout", "6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00 50 64 89 25 00 00 00 00 83 EC 74 53 55 56 8B F1", 0, Sig::Take::Match, &Sacred::Addr::cUI_Popup_layout}, // 006E7AF0, 006E7730, 006E7730
     {"cInventoryEntry_render", "81 EC 54 02 00 00 53 55 56 8B E9 57", 0, Sig::Take::Match, &Sacred::Addr::cInventoryEntry_render}, // 005DC430, 005DC3F0, 005DC3F0
+    {"inventoryCellFlagsCall", "6A 00 6A 01 8B C8 E8 ?? ?? ?? ?? 66 8B 84 24 6C 02 00 00", 6, Sig::Take::Match, &Sacred::Addr::inventoryCellFlagsCall}, // 005DC903
     {"cUI_Window2_layoutChildren", "6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00 50 64 89 25 00 00 00 00 83 EC 4C 53 55 8B D9", 0, Sig::Take::Match, &Sacred::Addr::cUI_Window2_layoutChildren}, // 00727B30, 007273C0, 007273C0
     {"g_pTextureManager", "74 1C 85 C0 75 02 8B C5 8B 0D ?? ?? ?? ?? 6A 00", 10, Sig::Take::Abs32, &Sacred::Addr::g_pTextureManager}, // 013E7838, 013E57B8, 013E57B8
     {"cTextureManager_init", "83 EC 08 53 55 8B E9 56 8B 4D 04 57", 0, Sig::Take::Match, &Sacred::Addr::cTextureManager_init}, // 0065E7A0, 0065EA20, 0065EA20

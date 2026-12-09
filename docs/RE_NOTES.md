@@ -328,6 +328,11 @@ texture than the one before, so the game's own batching rarely gets past one qua
   linear/point filtering (stages 0+1), `0x1000` stage 0 addressing wrap/mirror, `0x2000`/`0x20000`/`0x40000`
   texture stage setups for ground layers, `0x4000` ALPHATESTENABLE, `0x8000` texture transform (count 2),
   `0x10000` stencil. Sprites toggle alpha test and Z writes around each draw; the values at draw time repeat.
+  The alpha test reference is set once with the cache (`0x643190`): ALPHAREF 0x40, ALPHAFUNC greater. The colored
+  cells of item grids (`cInventoryEntry_render` `0x5DC430`: untextured FVF 0x1C4 quads, `0x403D59AB` an item,
+  `0x40FF0000` unusable, `0x40FFFF00` too expensive) have alpha 0x40 and are discarded whenever the alpha test is
+  still on; the function only turns off Z (`0x5DC903`), and the model shadow draw `0x406FF0` ends with the alpha
+  test on (the world view runs it for its extra models after the objects, `0x631CC2`). SacredBild turns it off there.
 - No `ApplyStateBlock` calls exist; `GetRenderState` is used by `cTileRenderer_flush` and a few others.
 - Textures come from `dxDriver7_createSurface` type 1: `DDSCAPS_TEXTURE` + `DDSCAPS2_TEXTUREMANAGE`, mostly
   256x256 ARGB4444, some ARGB8888, no mipmaps or color keys. The texture manager (`0x65ED90`) loads and

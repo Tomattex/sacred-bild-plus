@@ -21,6 +21,8 @@
   effect: in a fight with many effects or with loot around ~20-27 % more frames per second.
 - `[Render] AnimationThreads` also poses the skeletons on several threads: with loot on the ground (every item has
   one) the frame no longer waits ~0.6 ms for the animation update, ~10 % more frames per second.
+- The blue and red backgrounds of items in the inventory, chests and shops no longer vanish now and then (also in
+  the original game: a draw before them could leave the alpha test on, which threw them away).
 
 ### Sacred Gear
 
