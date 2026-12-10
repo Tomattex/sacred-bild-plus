@@ -1616,6 +1616,20 @@ Whether the creature is marked as temporary (`set_temporary`).
 
 - returns `boolean`
 
+#### `creature:set_model(model) -> boolean?, string?`
+
+Gives the creature the model of another creature type (an id or a name such as an Ice Elf's): its mesh and clips come from that type, while its own type keeps deciding its stats, class and abilities (a companion stays a hero). Where the model has no clip for the weapon style it plays the same action one handed or bare handed, and in a fight it keeps its normal stance. On another model a hero shows only what it holds in its hands, where the model has the bones: armor, hood and hair are meshes for the hero's own skeleton. Portraits (the game's and `portrait()`) show the model's, where the game has one. nil: its own model again. The mesh is loaded again at once. Single player; ends with the savegame, so a mod sets it again after a load.
+
+- `model`: `integer|string` (optional)
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
+#### `creature:model() -> integer?`
+
+The creature type whose model `set_model` gave the creature, nil if it has its own.
+
+- returns `integer?`
+
 #### `creature:is_hero() -> boolean`
 
 Whether the creature is a hero (a player's or a companion).
@@ -1631,7 +1645,7 @@ Whether `other` is alive and hostile to this creature (what the cursor's attack 
 
 #### `creature:portrait() -> integer?`
 
-The image of the creature's portrait as the party window draws it (an id for `gear.ui.image`), nil if it has none.
+The image of the creature's portrait as the party window draws it (an id for `gear.ui.image`), nil if it has none. A creature with another model (`set_model`) has that model's portrait where the game has one.
 
 - returns `integer?`
 

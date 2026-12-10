@@ -39,6 +39,9 @@
 - `gear.ui.texture_names()` lists the textures of the game's Texture.pak (the names `gear.ui.texture_image` takes).
 - `creature:set_temporary()` and `gear.world.spawn(..., {temporary = true})`: creatures a mod makes for the moment are
   left out of savegames, with what they carry, so saves do not grow with them.
+- `creature:set_model(type)` gives a creature (a companion too) another creature type's body and clips while it keeps
+  its own stats, class and abilities; it walks and fights with clips its body has, shows only what it holds in its
+  hands, and the portraits follow the model. `creature:model()` reads it back.
 
 ## 0.3.1
 

@@ -376,6 +376,10 @@ namespace Gear::Addr
     inline Sacred::Thiscall<void(void* stats, uint32_t index, const uint32_t* arts, const uint16_t* levels, uint32_t comboId)> cStats_setCombo{};
     inline Sacred::Thiscall<uint32_t(void* creature, void* target)> cCreature_isEnemy{};
     inline uintptr_t creaturePortraitImage{};   // stdcall (type) -> index
+    // ENG 006D76B8 / 006D8AEA: the `call creaturePortraitImage` of the game's own portraits: the played hero's (creature type pushed, the
+    // creature at [esp+0x18] before the push) and the party column's (the creature in edi). gear/classes.cpp redirects both.
+    inline uintptr_t heroPortraitCall{};
+    inline uintptr_t partyPortraitCall{};
     // ENG 00672A60: stdcall (text id, wchar_t* begin, end, capacity end), ret 0x10: sets a text resource; the buffer
     // (engine_alloc) becomes the engine's, which frees it. The heroes' names are the texts 0x26FF + hero id.
     inline uintptr_t textResources_set{};
@@ -392,6 +396,20 @@ namespace Gear::Addr
     inline Sacred::Thiscall<void(void* creature, int slot, float a, float b, float c)> cCreature_playMotion{};
     inline Sacred::Thiscall<void(void* stats, LearnEntry entry)> cStats_learnAbility{};
     inline Sacred::Global<void*> g_pModelManager{};
+    // ENG 0044C330: thiscall (object, load), ret 4: the object's Granny model (+0x40 / +0x44) loaded (1) or freed (0); the model's name comes from
+    // the type at +0x10 (gear/classes.cpp swaps it while it runs, for a creature that has a model of its own).
+    inline Sacred::Thiscall<uint32_t(void* object, uint32_t load)> cObject3D_loadModel{};
+    // ENG 00593770 / 0044A6C0: thiscall (object, motion, float, x), ret 0xC: two more places that start a clip by the object's type (spells and
+    // combat arts; cObject3D::playAnim, virtual)
+    inline Sacred::Thiscall<uint32_t(void* object, uint32_t motion, float a, uint32_t b)> cCreature_playMotionArt{};
+    inline Sacred::Thiscall<uint32_t(void* object, uint32_t motion, float a, uint32_t b)> cObject3D_playAnim{};
+    // ENG 004118B0: thiscall (model manager, uint32_t out[5], model name, motion), ret 0xC: the clip of a motion of a model; out[3] is 0 if it has none
+    inline Sacred::Thiscall<uint32_t*(void* manager, uint32_t* out, const char* name, uint32_t motion)> cModelManager_getMotion{};
+    // ENG 005941A0 / 005930B0: the creature's per-frame update (follow-up attacks and the battle stance start their clips here) and its own playAnim.
+    inline Sacred::Thiscall<void(void* creature, uint32_t flag)> cCreature_update{};
+    inline Sacred::Thiscall<uint32_t(void* creature, uint32_t motion, float a, uint32_t b)> cCreature_playAnim{};
+    // ENG 00555300: shows one equipment slot (0..18, 500 the default clothing) on the creature's body.
+    inline Sacred::Thiscall<uint32_t(void* creature, uint32_t slot)> cCreature_showEquipment{};
     // ENG 00626C50 + 0x30: the object under a physical pixel as the cursor ranks it (thiscall (world view, x, y, exclude id, rect*), ret 0x10);
     // the function starts 0x30 bytes before (SacredBild detours its entry).
     inline uintptr_t cWorldView_pick{};

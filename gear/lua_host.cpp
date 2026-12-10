@@ -2865,6 +2865,30 @@ namespace
         return 0;
     }
 
+    // native.set_model(id, type) -> true | nil, message; native.model_of(id) -> type (0: none)
+    int nativeSetModel(lua_State* L)
+    {
+        const char* error = "no such creature";
+        if (!Classes::setModel(checkId(L, 1), static_cast<uint32_t>(luaL_optnumber(L, 2, 0)), error))
+        {
+            return pushFailure(L, error);
+        }
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+    int nativeModelOf(lua_State* L)
+    {
+        lua_pushnumber(L, Classes::modelOf(checkId(L, 1)));
+        return 1;
+    }
+
+    // native.clear_models(): the game ends or another one is loaded (not a switch of the played hero)
+    int nativeClearModels(lua_State*)
+    {
+        Classes::clearModels();
+        return 0;
+    }
+
     // native.set_max_health(id, max, hp?) -> true | nil, message: a creature's maximum health, and its current health (default: the
     // same share of the new maximum as before).
     int nativeSetMaxHealth(lua_State* L)
@@ -5035,6 +5059,9 @@ namespace
             {"set_temporary", nativeSetTemporary},
             {"is_temporary", nativeIsTemporary},
             {"clear_temporary", nativeClearTemporary},
+            {"set_model", nativeSetModel},
+            {"model_of", nativeModelOf},
+            {"clear_models", nativeClearModels},
             {"set_max_health", nativeSetMaxHealth},
             {"set_gold", nativeSetGold},
             {"party_available", nativePartyAvailable},

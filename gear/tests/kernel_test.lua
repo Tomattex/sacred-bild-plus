@@ -34,6 +34,7 @@ net_kills = {}
 created_list, created_active, created_suppressed = {}, false, false
 allegiance_copies = {}
 temporary_marks = {}
+own_models, models_cleared = {}, 0
 chat_queue = {}
 hero_saves = {}
 local op_ids, op_ready, op_sent, op_in = {0x1E0, 0x1E1}, false, {}, {}
@@ -165,6 +166,9 @@ local native = {
     set_temporary = function(id, on) if id <= 16 then return nil, 'a hero cannot be temporary' end; temporary_marks[id] = on or nil; return true end,
     is_temporary = function(id) return temporary_marks[id] == true end,
     clear_temporary = function() temporary_marks = {} end,
+    set_model = function(id, model) if not objects[id] then return nil, 'no such creature' end; own_models[id] = model ~= 0 and model or nil; return true end,
+    model_of = function(id) return own_models[id] or 0 end,
+    clear_models = function() own_models = {}; models_cleared = models_cleared + 1 end,
     set_gold = function(id, g) objects[id].gold = g; return true end,
     pipe_open = function(name) return 7 end,
     pipe_close = function() end,
@@ -712,8 +716,10 @@ local disabled
 for _, l in ipairs(logs) do if l:find('%[b%] 10 errors') then disabled = true end end
 ok(disabled, 'a mod with 10 errors is switched off')
 hero_id = nil
+local cleared_before = models_cleared
 kernel.tick(0.016)
 ok(rec.stopped, 'session.stop')
+ok(models_cleared == cleared_before + 1, 'session.stop without a hero forgets the creatures\' own models')
 kernel.idle()
 
 -- Widgets: a region's handle from the published frame, a click on it (press and release), the next frame.
@@ -1586,6 +1592,10 @@ do
         ok(temp:set_temporary() == true and temp:is_temporary() == true, 'creature:set_temporary() marks')
         local refused, why = mpapi.world.object(1):set_temporary(true)
         ok(refused == nil and why ~= nil, 'creature:set_temporary: a hero is refused')
+        ok(temp:model() == nil and temp:set_model('goblin') == true and temp:model() == 2, 'creature:set_model takes a type name, model() reads it back')
+        ok(temp:set_model(nil) == true and temp:model() == nil, 'creature:set_model(nil): its own model again')
+        local none, nwhy = temp:set_model('no such thing')
+        ok(none == nil and nwhy == 'no such creature type', 'creature:set_model: an unknown name is refused')
         objects[960], objects[like.id], objects[temp.id] = nil, nil, nil
         temporary_marks = {}
     hero_id, objects[1], objects[2], objects[900] = saved_hero, saved1, saved2, nil

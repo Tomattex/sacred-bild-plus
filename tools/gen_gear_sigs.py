@@ -263,6 +263,11 @@ GEAR = [
     ('cCreature_useItem', 0x0054AA80, 'func'),
     ('cCreature_isEnemy', 0x00548F60, 'func'),
     ('creaturePortraitImage', 0x00435D30, 'func'),
+    # The `call creaturePortraitImage` of the game's own portraits: the played hero's (the creature at [esp+0x18] before the type is pushed)
+    # and the party column's (the creature in edi). gear/classes.cpp redirects both, so a creature with a model of its own
+    # (creature:set_model) shows that model's portrait.
+    ('heroPortraitCall', 0x006D76B8, 'code'),
+    ('partyPortraitCall', 0x006D8AEA, 'code'),
     ('g_creatureEventVtable', 0x0089095C, 'data'),
     ('g_antiCheatShadow1', 0x0182EE5C, 'data'),
     ('g_antiCheatShadow2', 0x0182EE60, 'data'),
@@ -295,6 +300,18 @@ GEAR = [
     ('cCreature_playMotion', 0x00593320, 'func'),
     ('cStats_learnAbility', 0x00580750, 'func'),
     ('g_pModelManager', 0x00AA4538, 'data'),
+    # A creature with another type's model (creature:set_model, gear/classes.cpp): the engine takes the mesh and the clips by the type at
+    # +0x10. The model loader (thiscall (object, load), ret 4), the clip starts of spells and combat arts and of cObject3D::playAnim
+    # (thiscall (object, motion, float, x), ret 0xC) run with that type swapped in; the clip lookup by model name (thiscall (model manager,
+    # out[5], name, motion), ret 0xC) falls back to a clip the body has; the creature update and its own playAnim look clips up under the
+    # model's name; the equipment display (thiscall (creature, slot), ret 4) shows only the hands' items on another body.
+    ('cObject3D_loadModel', 0x0044C330, 'func'),
+    ('cCreature_playMotionArt', 0x00593770, 'func'),
+    ('cObject3D_playAnim', 0x0044A6C0, 'func'),
+    ('cModelManager_getMotion', 0x004118B0, 'func'),
+    ('cCreature_update', 0x005941A0, 'func'),
+    ('cCreature_playAnim', 0x005930B0, 'func'),
+    ('cCreature_showEquipment', 0x00555300, 'func'),
     # The world under the mouse (gear/classes.cpp: gear.world.cursor): the world view's pick (thiscall (view, x, y, exclude id, rect*) ->
     # object id under physical pixel (x, y), ret 0x10); the view comes from the engine (g_uiEventTarget: +8 the views, +0x48 the index)
     # and its vtable +0x18 turns pixels into a world point.
