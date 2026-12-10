@@ -15,8 +15,8 @@ namespace Config
         bool movieFallback = false;
         // Compare Granny's CPU skinning with per-vertex weights (groundwork for skinning on the GPU).
         bool skinCheck = false;
-        // With [Render] AnimationThreads: every 2 s the controls are sampled on one thread and on the threads from the
-        // same state and the results compared; a difference keeps the walk on one thread.
+        // With [Render] AnimationThreads: every 2 s the controls are sampled and the skeletons posed on one thread and on
+        // the threads from the same state and the results compared; a difference keeps that walk on one thread.
         bool animationCheck = false;
     };
     inline Debug debug;

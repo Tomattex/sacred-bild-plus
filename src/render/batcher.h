@@ -21,7 +21,10 @@ class TextureAtlas;
 // only recorded (applied when a model batch or a direct draw needs it); view, projection, lights, materials and
 // T&L-only render states still go straight to the device, after drawing a pending model batch that used the old
 // ones. (Moving model vertices to world space on the CPU to merge across world matrices cost more than it saved:
-// each character toggles lighting and vertex format between its shadow and its model anyway.)
+// each character toggles lighting and vertex format between its shadow and its model anyway.) Small draws without
+// normals are the exception: the particle sprites and the quads around items on the ground (D3DLVERTEX) come in long
+// runs, mostly drawn with the identity and each with another small texture; they are moved to world space and use
+// atlas pages, so a run merges into a few draws.
 //
 // The caller routes the device calls here while active() and calls sync() before anything else that draws or
 // depends on the device state.
@@ -68,9 +71,9 @@ public:
     HRESULT drawQuads(DWORD fvf, const void* verts, DWORD vertCount, const WORD* indices, DWORD indexCount);
 
     // An untransformed draw (from strided or interleaved vertices). False if it can't be batched: then the
-    // caller calls sync(Reason::Direct) and draws it itself.
+    // caller calls sync(Reason::Direct) and draws it itself. `interleaved`: the same vertices interleaved, if they are.
     bool drawModel(D3DPRIMITIVETYPE type, DWORD fvf, const D3DDRAWPRIMITIVESTRIDEDDATA& data, DWORD vertCount,
-        const WORD* indices, DWORD indexCount, DWORD flags);
+        const WORD* indices, DWORD indexCount, DWORD flags, const void* interleaved = nullptr);
     bool drawModel(D3DPRIMITIVETYPE type, DWORD fvf, const void* verts, DWORD vertCount, const WORD* indices,
         DWORD indexCount, DWORD flags);
 
@@ -117,7 +120,8 @@ private:
         Model,              // untransformed vertices, drawn with the world matrix in m_batchWorld
     };
 
-    // Vertices of one draw: interleaved (pretransformed draws) or strided streams (models).
+    // Vertices of one draw: interleaved (pretransformed draws) or strided streams (models; also interleaved when the
+    // game drew them so, then copied whole).
     struct Source
     {
         const void* interleaved = nullptr;
@@ -169,7 +173,9 @@ private:
     void drainDestroyed();
     const Layout& layout(DWORD fvf);
     static DWORD triangles(D3DPRIMITIVETYPE type, DWORD count);
-    void append(Kind kind, D3DPRIMITIVETYPE type, DWORD fvf, const Source& source, DWORD vertCount,
+    // False (nothing appended) for a D3DLVERTEX draw whose textures can't all come from atlas pages: alone in its
+    // batch it costs more than drawn directly.
+    bool append(Kind kind, D3DPRIMITIVETYPE type, DWORD fvf, const Source& source, DWORD vertCount,
         const WORD* indices, DWORD tris, DWORD flags);
     static void gather(uint8_t* dst, const Layout& layout, const D3DDRAWPRIMITIVESTRIDEDDATA& data, DWORD count);
     const D3DMATRIX& world();

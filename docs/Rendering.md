@@ -35,7 +35,9 @@ system memory surface of Windows' own DirectDraw instead, and drawn the same way
 The world view issues thousands of small sprite and ground draws per frame (almost 10,000 zoomed out at 1920x1200).
 SacredBild records state changes instead of applying them and merges consecutive draws that end up with the same
 state into one call; small textures are copied into shared atlas pages so draws with different textures merge as
-well (`[Render] Batch*`, `Atlas*`).
+well (`[Render] Batch*`, `Atlas*`). The particle sprites of spells and hits and the sparkles of items on the ground
+are 3D quads drawn one by one (1,500 to 3,000 per frame in a big fight or with loot around): they are moved to world
+space on the CPU and merge the same way (with loot on the ground ~4,200 submitted draws per frame became ~1,100).
 
 ## Ground kept on the GPU
 
@@ -65,7 +67,9 @@ the Direct3D 9 backend, a vertex shader does that from meshes kept on the GPU an
 (2560x1440 zoomed out: 94 -> 132 fps; `[Render] GpuSkinning`, `OffscreenPoses`). The animation update runs on a
 worker thread (`AsyncAnimation`); with `AnimationThreads` its biggest part, sampling every character's animations,
 is split by character over several threads (2560x1440 zoomed out: walk 2.1 -> 0.6 ms, ~150 -> ~200 fps;
-`[Debug] AnimationCheck` compares it with one thread).
+`[Debug] AnimationCheck` compares it with one thread). So is posing the skeletons afterwards, which matters with loot
+on the ground: every item has a skeleton of its own (~400 in the list, ~300 posed per frame), and the render thread
+waited ~0.6 ms per frame for the update; ~0.1 ms with the threads (1600x900, ~250 items: ~117 -> ~129 fps).
 
 ## Diagnostics
 

@@ -24,6 +24,7 @@ namespace
     namespace Scene
     {
         constexpr uintptr_t time = 0x08;           // double, already advanced when the control walk runs
+        constexpr uintptr_t skeletons = 0x10;      // list sentinel: node {next, prev, skeleton | flags}
         constexpr uintptr_t controls = 0x20;       // list sentinel: node {next, prev, control | flags}
     }
     namespace Control
@@ -39,6 +40,9 @@ namespace
         constexpr uintptr_t boneCount = GrannyMesh::Skeleton::boneCount;
         constexpr uintptr_t bones = 0x18;          // pointer to 300-byte bone states
         constexpr size_t boneSize = 300;
+        constexpr uintptr_t parent = GrannyMesh::Skeleton::parent;
+        constexpr uintptr_t posedFrame = GrannyMesh::Skeleton::posedFrame;
+        constexpr int maxDepth = 64;               // parent chains longer than this are taken for a loop
     }
     // An animation handle while a control samples it: two 16-bit reference counts.
     constexpr uintptr_t kHandleRefs = 8;
@@ -52,8 +56,14 @@ namespace
     using LockFn = void(__fastcall*)(uint32_t* lock, void* edx, const uint32_t* handle);
     using ReleaseFn = void(__fastcall*)(uint32_t* lock);
     using DeleteFn = void(__fastcall*)(void* object, void* edx, uint32_t flags);
+    using PosesFn = void(__fastcall*)(uint8_t* scene);
+    using PoseFn = void(__fastcall*)(uint8_t* skeleton, void* edx, uint32_t scene, uint32_t unused);
 
     ControlsFn g_origControls = nullptr;
+    PosesFn g_origPoses = nullptr;
+    PoseFn g_pose = nullptr;                // through GpuSkin's hook ([Render] OffscreenPoses) when it has one
+    uint32_t* g_poseCounter = nullptr;      // a skeleton stamped with it is posed; incremented after the pose walk
+    uint8_t* g_posing = nullptr;            // set during the pose walk
     ActiveFn g_active = nullptr;
     SampleFn g_sample = nullptr;
     UnlinkFn g_unlink = nullptr;
@@ -67,9 +77,10 @@ namespace
     uintptr_t g_grannyBase = 0;
     uintptr_t g_loggedUnknown = 0;
 
-    std::atomic<bool> g_parallel{false};    // the sampling phase runs on several threads
+    std::atomic<bool> g_parallel{false};    // a phase runs on several threads
     std::atomic<bool> g_inWalk{false};
     bool g_enabled = false;
+    bool g_posesEnabled = false;
 
     // A target skeleton's controls, in list order: g_grouped[first, first + count).
     struct Group
@@ -86,12 +97,27 @@ namespace
         return {g_grouped.data() + group.first, group.count};
     }
 
-    // The phase the threads share.
+    // The control walk's phase: each group's controls in list order.
+    const std::vector<Group>* g_sampleGroups = nullptr;
+    double g_oldTime = 0, g_newTime = 0;
+
+    // The pose walk's skeletons by the top of their parent chain, list order within: g_treeSkeletons[first, first + count).
+    struct Tree
+    {
+        const uint8_t* root;
+        uint32_t first, count, bones;
+    };
+    std::vector<Tree> g_trees;
+    std::vector<uint8_t*> g_treeSkeletons;
+    // What the walk passes every pose; the pose only hands it on to its parent's.
+    uint32_t g_poseArgs[2] = {};
+
+    // The phase the threads share: work(order[i]) for every i, each on one thread.
     struct Job
     {
-        const std::vector<Group>* groups = nullptr;
-        const uint32_t* order = nullptr;    // groups, largest first
-        double oldTime = 0, newTime = 0;
+        void (*work)(uint32_t) = nullptr;
+        const uint32_t* order = nullptr;    // largest first
+        uint32_t count = 0;
         unsigned fpu = 0, mxcsr = 0;
         std::atomic<uint32_t> next{0};
         std::atomic<uint32_t> done{0};
@@ -104,12 +130,13 @@ namespace
     struct Stats
     {
         std::atomic<uint32_t> walks{0}, serialWalks{0}, unknownWalks{0}, controls{0}, groups{0}, checks{0}, checkFailures{0};
-        std::atomic<int64_t> parallelTicks{0}, totalTicks{0};
+        std::atomic<uint32_t> poseWalks{0}, serialPoseWalks{0}, skeletons{0}, trees{0};
+        std::atomic<int64_t> parallelTicks{0}, totalTicks{0}, poseTicks{0};
     };
     Stats g_stats;
     uint32_t g_frames = 0;
     std::atomic<uint32_t> g_lostReferences{0};
-    DWORD g_nextCheck = 0;
+    DWORD g_nextCheck = 0, g_nextPoseCheck = 0;
 
     int64_t qpc()
     {
@@ -166,15 +193,28 @@ namespace
         }
     }
 
-    void runGroups(Job& job)
+    void sampleGroup(uint32_t group)
     {
-        const auto& groups = *job.groups;
-        for (uint32_t i; (i = job.next.fetch_add(1, std::memory_order_relaxed)) < groups.size();)
+        for (void* control : controlsOf((*g_sampleGroups)[group]))
         {
-            for (void* control : controlsOf(groups[job.order[i]]))
-            {
-                sample(control, job.oldTime, job.newTime);
-            }
+            sample(control, g_oldTime, g_newTime);
+        }
+    }
+
+    void poseTree(uint32_t tree)
+    {
+        const Tree& t = g_trees[tree];
+        for (uint32_t i = 0; i < t.count; ++i)
+        {
+            g_pose(g_treeSkeletons[t.first + i], nullptr, g_poseArgs[0], g_poseArgs[1]);
+        }
+    }
+
+    void runJob(Job& job)
+    {
+        for (uint32_t i; (i = job.next.fetch_add(1, std::memory_order_relaxed)) < job.count;)
+        {
+            job.work(job.order[i]);
         }
     }
 
@@ -185,28 +225,26 @@ namespace
             WaitForSingleObject(g_start, INFINITE);
             _control87(g_job.fpu, _MCW_PC | _MCW_RC | _MCW_EM);
             _mm_setcsr(g_job.mxcsr);
-            runGroups(g_job);
+            runJob(g_job);
             g_job.done.fetch_add(1, std::memory_order_release);
         }
     }
 
-    // Samples every group on the calling thread and the helpers.
-    void runParallel(const std::vector<Group>& groups, const std::vector<uint32_t>& order, double oldTime,
-        double newTime)
+    // work(i) for every i of `order` on the calling thread and the helpers.
+    void runParallel(void (*work)(uint32_t), const std::vector<uint32_t>& order)
     {
         Job& job = g_job;
-        job.groups = &groups;
+        job.work = work;
         job.order = order.data();
-        job.oldTime = oldTime;
-        job.newTime = newTime;
+        job.count = static_cast<uint32_t>(order.size());
         job.fpu = _control87(0, 0);
         job.mxcsr = _mm_getcsr();
         job.next.store(0, std::memory_order_relaxed);
         job.done.store(0, std::memory_order_relaxed);
-        const auto helpers = static_cast<uint32_t>(std::min<size_t>(g_helperIds.size(), groups.size() - 1));
+        const auto helpers = static_cast<uint32_t>(std::min<size_t>(g_helperIds.size(), order.size() - 1));
         g_parallel.store(true, std::memory_order_release);
         ReleaseSemaphore(g_start, static_cast<LONG>(helpers), nullptr);
-        runGroups(job);
+        runJob(job);
         // The helpers that woke late find no groups left and report right away.
         for (uint32_t spins = 0; job.done.load(std::memory_order_acquire) < helpers; ++spins)
         {
@@ -289,7 +327,7 @@ namespace
         }
         capture(serial, groups, controls);
         restore(before, groups, controls);
-        runParallel(groups, order, oldTime, newTime);
+        runParallel(&sampleGroup, order);
         capture(parallel, groups, controls);
         g_stats.checks.fetch_add(1, std::memory_order_relaxed);
         size_t controlDiffs = 0, boneDiffs = 0;
@@ -421,6 +459,9 @@ namespace
             { return groups[a].count != groups[b].count ? groups[a].count > groups[b].count : a < b; });
 
         const int64_t parallelStart = qpc();
+        g_sampleGroups = &groups;
+        g_oldTime = oldTime;
+        g_newTime = newTime;
         if (Config::debug.animationCheck && static_cast<int>(GetTickCount() - g_nextCheck) >= 0)
         {
             g_nextCheck = GetTickCount() + 2000;
@@ -431,7 +472,7 @@ namespace
         }
         else
         {
-            runParallel(groups, order, oldTime, newTime);
+            runParallel(&sampleGroup, order);
         }
         g_stats.parallelTicks.fetch_add(qpc() - parallelStart, std::memory_order_relaxed);
         removeExpired(scene, newTime);
@@ -439,6 +480,162 @@ namespace
         g_stats.groups.fetch_add(static_cast<uint32_t>(groups.size()), std::memory_order_relaxed);
         g_stats.totalTicks.fetch_add(qpc() - start, std::memory_order_relaxed);
         g_inWalk.store(false, std::memory_order_release);
+    }
+
+    // [Debug] AnimationCheck for the pose walk: the bones and stamps of the skeletons a pose may write.
+    void capturePoses(std::vector<uint8_t>& out, const std::vector<uint8_t*>& written)
+    {
+        out.clear();
+        for (const uint8_t* s : written)
+        {
+            const auto* bones = field<const uint8_t*>(s, Skeleton::bones);
+            out.insert(out.end(), bones, bones + size_t(field<uint32_t>(s, Skeleton::boneCount)) * Skeleton::boneSize);
+            out.insert(out.end(), s + Skeleton::posedFrame, s + Skeleton::posedFrame + sizeof(uint32_t));
+        }
+    }
+
+    void restorePoses(const std::vector<uint8_t>& in, const std::vector<uint8_t*>& written)
+    {
+        size_t at = 0;
+        for (uint8_t* s : written)
+        {
+            const size_t bytes = size_t(field<uint32_t>(s, Skeleton::boneCount)) * Skeleton::boneSize;
+            std::memcpy(field<uint8_t*>(s, Skeleton::bones), in.data() + at, bytes);
+            std::memcpy(s + Skeleton::posedFrame, in.data() + at + bytes, sizeof(uint32_t));
+            at += bytes + sizeof(uint32_t);
+        }
+    }
+
+    // Poses with the original walk from the state before, then on the threads from the same state, and compares: a
+    // difference means the trees share something after all, and posing stays on one thread from then on.
+    bool checkPoses(uint8_t* scene, const std::vector<uint32_t>& order)
+    {
+        // The trees' skeletons and the ones they hang on.
+        std::vector<uint8_t*> written;
+        for (uint8_t* s : g_treeSkeletons)
+        {
+            for (uint8_t* k = s; k; k = field<uint8_t*>(k, Skeleton::parent))
+            {
+                written.push_back(k);
+            }
+        }
+        std::sort(written.begin(), written.end());
+        written.erase(std::unique(written.begin(), written.end()), written.end());
+        std::vector<uint8_t> before, serial, parallel;
+        capturePoses(before, written);
+        g_origPoses(scene);
+        --*g_poseCounter;
+        *g_posing = 1;
+        capturePoses(serial, written);
+        restorePoses(before, written);
+        runParallel(&poseTree, order);
+        capturePoses(parallel, written);
+        g_stats.checks.fetch_add(1, std::memory_order_relaxed);
+        if (serial == parallel)
+        {
+            return true;
+        }
+        size_t diffs = 0, at = 0;
+        for (const uint8_t* s : written)
+        {
+            const size_t bytes = size_t(field<uint32_t>(s, Skeleton::boneCount)) * Skeleton::boneSize + sizeof(uint32_t);
+            diffs += std::memcmp(serial.data() + at, parallel.data() + at, bytes) != 0;
+            at += bytes;
+        }
+        g_stats.checkFailures.fetch_add(1, std::memory_order_relaxed);
+        LOG("Animation threads: pose check failed ({} of {} skeletons differ from one thread), posing stays on one thread",
+            diffs, written.size());
+        return false;
+    }
+
+    // The pose walk (thiscall on the scene): every skeleton of the scene's list posed, then the counter incremented.
+    void __fastcall hookPoses(uint8_t* scene)
+    {
+        if (!g_posesEnabled)
+        {
+            g_origPoses(scene);
+            return;
+        }
+        const int64_t start = qpc();
+        // The skeletons by the top of their parent chain, in list order within (the index breaks the ties).
+        static std::vector<std::pair<const uint8_t*, uint32_t>> keys;
+        static std::vector<uint8_t*> skeletons;
+        keys.clear();
+        skeletons.clear();
+        g_trees.clear();
+        g_treeSkeletons.clear();
+        bool chains = true;
+        auto* sentinel = reinterpret_cast<void**>(scene + Scene::skeletons);
+        for (auto* node = static_cast<void**>(*sentinel); node != sentinel && chains; node = static_cast<void**>(node[0]))
+        {
+            auto* skeleton = reinterpret_cast<uint8_t*>(reinterpret_cast<uintptr_t>(node[2]) & ~3u);
+            const uint8_t* root = skeleton;
+            int depth = 0;
+            while (const auto* parent = field<const uint8_t*>(root, Skeleton::parent))
+            {
+                root = parent;
+                if (++depth > Skeleton::maxDepth)
+                {
+                    chains = false;
+                    break;
+                }
+            }
+            keys.emplace_back(root, static_cast<uint32_t>(skeletons.size()));
+            skeletons.push_back(skeleton);
+        }
+        if (chains)
+        {
+            std::sort(keys.begin(), keys.end());
+            for (size_t i = 0; i < keys.size(); ++i)
+            {
+                if (i == 0 || keys[i].first != keys[i - 1].first)
+                {
+                    g_trees.push_back({keys[i].first, static_cast<uint32_t>(g_treeSkeletons.size()), 0, 0});
+                }
+                uint8_t* skeleton = skeletons[keys[i].second];
+                g_treeSkeletons.push_back(skeleton);
+                ++g_trees.back().count;
+                g_trees.back().bones += field<uint32_t>(skeleton, Skeleton::boneCount);
+            }
+        }
+        g_stats.poseWalks.fetch_add(1, std::memory_order_relaxed);
+        if (g_trees.size() < 2)
+        {
+            g_stats.serialPoseWalks.fetch_add(1, std::memory_order_relaxed);
+            g_origPoses(scene);
+            g_stats.poseTicks.fetch_add(qpc() - start, std::memory_order_relaxed);
+            return;
+        }
+        static std::vector<uint32_t> order;
+        order.resize(g_trees.size());
+        for (uint32_t i = 0; i < order.size(); ++i)
+        {
+            order[i] = i;
+        }
+        std::sort(order.begin(), order.end(), [](uint32_t a, uint32_t b)
+            { return g_trees[a].bones != g_trees[b].bones ? g_trees[a].bones > g_trees[b].bones : a < b; });
+
+        // The walk passes the scene and the address of a local of its own.
+        g_poseArgs[0] = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(scene));
+        g_poseArgs[1] = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(&g_poseArgs[1]));
+        *g_posing = 1;
+        if (Config::debug.animationCheck && static_cast<int>(GetTickCount() - g_nextPoseCheck) >= 0)
+        {
+            g_nextPoseCheck = GetTickCount() + 2000;
+            if (!checkPoses(scene, order))
+            {
+                g_posesEnabled = false;
+            }
+        }
+        else
+        {
+            runParallel(&poseTree, order);
+        }
+        *g_posing = 0;
+        ++*g_poseCounter;
+        g_stats.skeletons.fetch_add(static_cast<uint32_t>(skeletons.size()), std::memory_order_relaxed);
+        g_stats.trees.fetch_add(static_cast<uint32_t>(g_trees.size()), std::memory_order_relaxed);
+        g_stats.poseTicks.fetch_add(qpc() - start, std::memory_order_relaxed);
     }
 }
 
@@ -488,6 +685,22 @@ void GrannyParallel::install()
     }
     g_animationAccumulate = animation;
     g_poseAccumulate = pose;
+    // The pose walk (thiscall on the scene): sets a flag, poses the list's skeletons (call at +0x40), clears the flag
+    // (+0x57) and increments the pose counter (read at +0x4B, written at +0x5E).
+    const uintptr_t poseWalk = GrannyMesh::find(who, "Granny's pose walk",
+        "6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00 50 64 89 25 00 00 00 00 51 55 56 57 8B E9 C6 05 ?? ?? ?? ?? 01 8B 75 10 "
+        "8D 7D 10 3B F7", 0);
+    const uint32_t* counter = nullptr;
+    const uintptr_t poseUpdate = GrannyMesh::findPose(who, counter);
+    const auto* walkCode = reinterpret_cast<const uint8_t*>(poseWalk);
+    const bool poses = poseWalk && poseUpdate && counter && GrannyMesh::callTarget(poseWalk + 0x40) == poseUpdate &&
+        walkCode[0x4B] == 0xA1 && field<const uint32_t*>(walkCode, 0x4C) == counter && walkCode[0x5E] == 0xA3 &&
+        field<const uint32_t*>(walkCode, 0x5F) == counter && walkCode[0x57] == 0xC6 &&
+        field<const uint8_t*>(walkCode, 0x59) == field<const uint8_t*>(walkCode, 0x1D);
+    if (!poses)
+    {
+        LOG("{}: posing stays on one thread, granny.dll's pose walk is not the one expected", who);
+    }
 
     g_start = CreateSemaphoreW(nullptr, 0, threads, nullptr);
     if (!g_start)
@@ -518,8 +731,17 @@ void GrannyParallel::install()
     Patch::hook(g_origLock, lock, &hookLock, "granny animation handle lock");
     Patch::hook(g_origRelease, release, &hookRelease, "granny animation handle release");
     g_enabled = true;
-    LOG("{}: Granny's animation controls sampled on {} threads{}", who, g_helperIds.size() + 1,
-        Config::debug.animationCheck ? ", checked against one thread every 2 s (AnimationCheck)" : "");
+    if (poses)
+    {
+        // Called by its address: through GpuSkin's hook when it has one.
+        g_pose = reinterpret_cast<PoseFn>(poseUpdate);
+        g_poseCounter = const_cast<uint32_t*>(counter);
+        g_posing = field<uint8_t*>(walkCode, 0x1D);
+        Patch::hook(g_origPoses, poseWalk, &hookPoses, "granny pose walk");
+        g_posesEnabled = true;
+    }
+    LOG("{}: Granny's animation controls sampled{} on {} threads{}", who, poses ? " and skeletons posed" : "",
+        g_helperIds.size() + 1, Config::debug.animationCheck ? ", checked against one thread every 2 s (AnimationCheck)" : "");
 }
 
 void GrannyParallel::onFrame()
@@ -553,5 +775,14 @@ void GrannyParallel::onFrame()
         parallelWalks ? controls / parallelWalks : 0.0, parallelWalks ? groups / parallelWalks : 0.0,
         g_stats.parallelTicks.exchange(0) * ms / f, g_stats.totalTicks.exchange(0) * ms / f, serial, walks, g_stats.unknownWalks.exchange(0),
         g_stats.checks.exchange(0), g_stats.checkFailures.exchange(0), g_lostReferences.exchange(0));
+    if (g_posesEnabled)
+    {
+        const uint32_t poseWalks = g_stats.poseWalks.exchange(0), serialPoses = g_stats.serialPoseWalks.exchange(0);
+        const uint32_t parallelPoses = poseWalks - serialPoses;
+        const double skeletons = g_stats.skeletons.exchange(0), trees = g_stats.trees.exchange(0);
+        LOG("Animation threads: {:.0f} skeletons in {:.0f} trees per frame, whole pose walk {:.2f} ms; {} of {} pose walks "
+            "on one thread", parallelPoses ? skeletons / parallelPoses : 0.0, parallelPoses ? trees / parallelPoses : 0.0,
+            g_stats.poseTicks.exchange(0) * ms / f, serialPoses, poseWalks);
+    }
     g_frames = 0;
 }

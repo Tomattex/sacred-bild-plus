@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cfloat>
 #include <cstring>
+#include <intrin.h>
 
 using namespace D3DStats;
 
@@ -24,6 +25,12 @@ namespace
     constexpr DWORD kMaxIndices = 0x6000;
     // Vertices per submit vertex buffer (one per vertex format): several batches before it wraps.
     constexpr DWORD kVertexBufferSize = 0xC000;
+    // A model draw without normals up to this size with a world matrix of its own is moved to world space (see append).
+    constexpr DWORD kMaxMovedVerts = 32;
+
+    const D3DMATRIX kIdentity = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+
+    bool affine(const D3DMATRIX& m) { return m._14 == 0 && m._24 == 0 && m._34 == 0 && m._44 == 1; }
 
     // Render states that only affect vertices Direct3D transforms and lights; pretransformed draws ignore them.
     bool tnlOnly(DWORD state)
@@ -1017,15 +1024,15 @@ bool Batcher::drawModel(D3DPRIMITIVETYPE type, DWORD fvf, const void* verts, DWO
     {
         data.textureCoords[set] = {const_cast<uint8_t*>(base + l.setOffset[set]), l.stride};
     }
-    return drawModel(type, fvf, data, vertCount, indices, indexCount, flags);
+    return drawModel(type, fvf, data, vertCount, indices, indexCount, flags, verts);
 }
 
 bool Batcher::drawModel(D3DPRIMITIVETYPE type, DWORD fvf, const D3DDRAWPRIMITIVESTRIDEDDATA& data, DWORD vertCount,
-    const WORD* indices, DWORD indexCount, DWORD flags)
+    const WORD* indices, DWORD indexCount, DWORD flags, const void* interleaved)
 {
-    // Plain XYZ positions (no blend weights, no D3DLVERTEX reserved field) in triangles.
-    if (!m_batchModels || (fvf & D3DFVF_POSITION_MASK) != D3DFVF_XYZ || (fvf & D3DFVF_RESERVED1) ||
-        !data.position.lpvData)
+    // Plain XYZ positions (no blend weights) in triangles; D3DLVERTEX's reserved field (the particle sprites) means
+    // nothing to the device.
+    if (!m_batchModels || (fvf & D3DFVF_POSITION_MASK) != D3DFVF_XYZ || !data.position.lpvData)
     {
         return false;
     }
@@ -1048,11 +1055,15 @@ bool Batcher::drawModel(D3DPRIMITIVETYPE type, DWORD fvf, const D3DDRAWPRIMITIVE
             return false;
         }
     }
-    count(CModelDraw);
-    count(CModelVerts, vertCount);
     Source source;
     source.strided = &data;
-    append(Kind::Model, type, fvf, source, vertCount, indices, tris, flags);
+    source.interleaved = interleaved;
+    if (!append(Kind::Model, type, fvf, source, vertCount, indices, tris, flags))
+    {
+        return false;
+    }
+    count(CModelDraw);
+    count(CModelVerts, vertCount);
     return true;
 }
 
@@ -1083,6 +1094,13 @@ namespace
 void Batcher::gather(uint8_t* dst, const Layout& l, const D3DDRAWPRIMITIVESTRIDEDDATA& d, DWORD count)
 {
     copyStream(dst, l.stride, d.position.lpvData, d.position.dwStride, count, 12);
+    if (l.fvf & D3DFVF_RESERVED1)
+    {
+        for (DWORD i = 0; i < count; ++i)
+        {
+            std::memset(dst + size_t(i) * l.stride + 12, 0, 4);
+        }
+    }
     if (l.normalOffset) copyStream(dst + l.normalOffset, l.stride, d.normal.lpvData, d.normal.dwStride, count, 12);
     if (l.diffuseOffset) copyStream(dst + l.diffuseOffset, l.stride, d.diffuse.lpvData, d.diffuse.dwStride, count, 4);
     if (l.specularOffset) copyStream(dst + l.specularOffset, l.stride, d.specular.lpvData, d.specular.dwStride, count, 4);
@@ -1093,7 +1111,7 @@ void Batcher::gather(uint8_t* dst, const Layout& l, const D3DDRAWPRIMITIVESTRIDE
     }
 }
 
-void Batcher::append(Kind kind, D3DPRIMITIVETYPE type, DWORD fvf, const Source& source, DWORD vertCount,
+bool Batcher::append(Kind kind, D3DPRIMITIVETYPE type, DWORD fvf, const Source& source, DWORD vertCount,
     const WORD* indices, DWORD tris, DWORD flags)
 {
     const Layout& vertexLayout = layout(fvf);
@@ -1112,8 +1130,11 @@ void Batcher::append(Kind kind, D3DPRIMITIVETYPE type, DWORD fvf, const Source& 
     }
     Remap remaps[kStages];
     UINT remapCount = 0;
-    // Models keep their textures: they rarely merge, and checking their coordinates costs more than it saves.
-    if (m_useAtlas && source.interleaved)
+    // Models keep their textures: they rarely merge, and checking their coordinates costs more than it saves. Those
+    // without normals (particle sprites, the quads around items on the ground) come one after another with
+    // different small textures: atlas pages let them merge.
+    const bool noNormals = kind == Kind::Model && !(fvf & D3DFVF_NORMAL);
+    if (m_useAtlas && source.interleaved && (kind == Kind::Pretransformed || noNormals))
     {
         for (DWORD s = 0; s < stages; ++s)
         {
@@ -1159,6 +1180,26 @@ void Batcher::append(Kind kind, D3DPRIMITIVETYPE type, DWORD fvf, const Source& 
         }
     }
 
+    // D3DLVERTEX draws (the particle sprites) stay direct draws unless all their textures come from atlas pages:
+    // each alone in a batch costs more than drawn directly.
+    if (noNormals && (fvf & D3DFVF_RESERVED1) && remapCount != static_cast<UINT>(__popcnt(textured)))
+    {
+        return false;
+    }
+
+    // A small model draw without normals with a world matrix of its own (a particle drawn turned or scaled between the
+    // particle lists, which are drawn with the identity) joins batches drawn with the identity: its positions are moved
+    // to world space below. Without normals that is the same for the fixed-function pipeline (lighting, fog, texture
+    // coordinate generation and clip planes see the same positions).
+    const D3DMATRIX* drawWorld = kind == Kind::Model ? &world() : nullptr;
+    const D3DMATRIX* moveBy = nullptr;
+    if (noNormals && vertCount <= kMaxMovedVerts && affine(*drawWorld) &&
+        std::memcmp(drawWorld, &kIdentity, sizeof(D3DMATRIX)) != 0)
+    {
+        moveBy = drawWorld;
+        drawWorld = &kIdentity;
+    }
+
     // Append to the pending batch if the device state it was drawn with is still right.
     Reason reason = Reason::Other;
     bool start = m_indexCount == 0;
@@ -1169,7 +1210,7 @@ void Batcher::append(Kind kind, D3DPRIMITIVETYPE type, DWORD fvf, const Source& 
             reason = Reason::Format;
             start = true;
         }
-        else if (kind == Kind::Model && std::memcmp(&m_batchWorld, &world(), sizeof(D3DMATRIX)) != 0)
+        else if (kind == Kind::Model && std::memcmp(&m_batchWorld, drawWorld, sizeof(D3DMATRIX)) != 0)
         {
             reason = Reason::World;
             start = true;
@@ -1205,7 +1246,7 @@ void Batcher::append(Kind kind, D3DPRIMITIVETYPE type, DWORD fvf, const Source& 
         }
         if (kind == Kind::Model)
         {
-            m_batchWorld = world();
+            m_batchWorld = *drawWorld;
             bindWorld(m_batchWorld);
         }
         m_kind = kind;
@@ -1234,6 +1275,20 @@ void Batcher::append(Kind kind, D3DPRIMITIVETYPE type, DWORD fvf, const Source& 
     else
     {
         gather(dst, vertexLayout, *source.strided, vertCount);
+    }
+    if (moveBy)
+    {
+        const D3DMATRIX& m = *moveBy;
+        uint8_t* p = dst;
+        for (DWORD i = 0; i < vertCount; ++i, p += stride)
+        {
+            float* v = reinterpret_cast<float*>(p);
+            const float x = v[0], y = v[1], z = v[2];
+            v[0] = x * m._11 + y * m._21 + z * m._31 + m._41;
+            v[1] = x * m._12 + y * m._22 + z * m._32 + m._42;
+            v[2] = x * m._13 + y * m._23 + z * m._33 + m._43;
+        }
+        count(CModelMoved);
     }
     for (UINT r = 0; r < remapCount; ++r)
     {
@@ -1278,4 +1333,5 @@ void Batcher::append(Kind kind, D3DPRIMITIVETYPE type, DWORD fvf, const Source& 
     }
     m_vertCount += vertCount;
     m_indexCount += tris * 3;
+    return true;
 }

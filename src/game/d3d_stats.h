@@ -50,6 +50,7 @@ namespace D3DStats
         CFlushOther,    // end of the world view, Clear, state blocks, ...
         CModelDraw,     // untransformed draws batched (moved to world space)
         CModelVerts,
+        CModelMoved,    // ... of them small ones without normals moved to world space to join identity batches
         CModelDirect,   // untransformed draws in the world view that could not be batched
         CRecordRead,    // record cache misses: a seek and read in the game's data file
         CSkinDeferred,  // GpuSkinning: Granny deforms left to the GPU (bone matrices only)
