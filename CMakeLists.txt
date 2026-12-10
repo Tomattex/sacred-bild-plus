@@ -140,6 +140,7 @@ set(DDRAW_SOURCES
   src/net/adapters.cpp
   src/net/connection.cpp
   src/net/lan_client.cpp
+  src/net/object_refs.cpp
   src/net/lan_protocol.cpp
   src/net/lan_server.cpp
   src/net/matchmaker.cpp

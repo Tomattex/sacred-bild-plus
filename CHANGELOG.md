@@ -23,6 +23,8 @@
   one) the frame no longer waits ~0.6 ms for the animation update, ~10 % more frames per second.
 - The game no longer slows down after a few minutes of play near villages: once the ground tile cache was full, every
   newly visible tile searched all 32768 entries for the oldest one (~0.25 ms each); the oldest eighth now goes at once.
+- Network games no longer hang loading a world with tens of thousands of objects (a savegame full of spawned
+  creatures, a hero with many items): the client now reads the server's reply when it runs out of object ids.
 - Sacred ReBorn keeps the menu's 20 ms pause per frame: without it the menu crashed at about 40 % of the starts.
 - SacredBild keeps its game hooks when Sacred Gear loads first (`SacredGear.asi` through a loader): it finds the
   zoom and text lookup functions, which Gear detours, through calls to them.
