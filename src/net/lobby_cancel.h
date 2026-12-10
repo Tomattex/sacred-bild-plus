@@ -8,9 +8,9 @@ namespace Sacred
 
 // Cancel while connecting to the lobby (logging on, or back to it after leaving a game) cancels. The game only
 // dropped its own side of the connection and showed "connection aborted": TinCat's stayed up, the login went on and
-// the lobby opened anyway, to be left with its Back. Now the lobby connection is shut down (TinCat then drops it
-// itself) and the notices, after the player's own Cancel, aren't shown ("connection aborted", then "connection lost"
-// for the shut down connection): the Closed / Open Internet screen stays.
+// the lobby opened anyway, to be left with its Back. Now TinCat's socket is shut down too, the "connection lost" it
+// then reports is dropped (its handler's shutdown could hang the game, see lobby_cancel.cpp) and the game's
+// "connection aborted" after the player's own Cancel isn't shown: the Closed / Open Internet screen stays.
 namespace LobbyCancel
 {
     // After Connection and TincatShim (their hooks on tincat2.dll's imports sit behind this one), before NetTrace.

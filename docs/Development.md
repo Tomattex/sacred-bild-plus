@@ -83,6 +83,7 @@ What the game's code at those addresses does is in [`RE_NOTES.md`](RE_NOTES.md),
 | `src/net/net_trace.*` | `[Debug] NetTrace`: a timeline of TinCat's sockets and the game's wait loops in the log |
 | `src/net/matchmaker.*` | `[Net] Matchmaker` client: publishing (gameserver), listing and joining (sacred.exe) |
 | `src/net/lobby_cancel.*` | Cancel while connecting to the lobby ends TinCat's connection too and drops the notices it brings |
+| `src/net/net_messages.*` | The messages cNet's pump dispatches, for NetTrace and LobbyCancel (which drops one) |
 | `src/net/discord_rpc.*`, `src/game/discord_presence.*` | `[Discord] RichPresence`: the Discord client's local pipe, and what the player does (menu screen, hero, network game, difficulty, region) |
 | `matchmaker/` | The matchmaking server (Go) |
 | `tools/nettest/` | Test bench for the UDP connection and the matchmaker without the game: loss, delay, outages, address changes (`-DSACREDBILD_NETTEST=ON`) |

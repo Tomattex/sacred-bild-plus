@@ -3,6 +3,7 @@
 #include "game/ui_state.h"
 #include "log.h"
 #include "patch.h"
+#include "net/net_messages.h"
 #include "sacred/ui.h"
 
 #include <winsock2.h>
@@ -26,11 +27,10 @@ namespace
 
     // The texts' key hashes (see cUI_BusyDlg).
     constexpr uint32_t kConnecting = 0xC6290859;    // UI_BUSY_CONNECTING
-    // The notices a Cancel brings: the game's own "connection aborted" (lobby message 0x3a), and TinCat's for the
-    // connection the shutdown ends (0x39).
+    // The notices a Cancel brings: the game's own "connection aborted" (lobby message 0x3a), and the failed connect
+    // of one shut down before it was up.
     constexpr uint32_t kNotices[] = {
         0x97B68FE8,     // ERROR_TINCAT_CONNECTABORT
-        0xEB2EDDF1,     // UI_ERROR_CONNECTIONLOST
         0xA1C7D0D6,     // ERROR_TINCAT_CONNECT_FAILED
     };
     constexpr uint64_t kNoticeWindowMs = 5000;      // how long after a Cancel its notices are expected
@@ -90,18 +90,37 @@ namespace
         return g_closesocket(s);
     }
 
+    // TinCat's wrapper reports the connection a Cancel shut down as lost (message 0x39 from the local sender 17). Its
+    // handler (ENG 007E307A) shuts the whole network down (007F0520) on the pump's thread; a click on Log on right after
+    // does the same on the window's thread (0070D87D), and the two at once hung the game. Dropped, the game stays as
+    // after its own Cancel: Log on or Back shut the network down later, on the window's thread alone. (Shutting it down
+    // at the Cancel instead, on the window's thread, sent the player back to the main menu.)
+    constexpr uint16_t kConnectionLost = 0x39;
+    constexpr uint32_t kLocalSender = 17;
+    std::atomic<uint64_t> g_shutAt = 0;             // when a Cancel shut the lobby socket down
+
+    bool dropConnectionLost(uint16_t type, uint32_t sender, uint32_t)
+    {
+        const uint64_t at = g_shutAt.load();
+        if (type != kConnectionLost || sender != kLocalSender || !at || GetTickCount64() - at > kNoticeWindowMs)
+        {
+            return true;
+        }
+        g_shutAt = 0;
+        LOG("Lobby: TinCat's 'connection lost' for the cancelled connection is dropped");
+        return false;
+    }
+
     void cancel()
     {
-        SOCKET s = INVALID_SOCKET;
+        std::scoped_lock lock(g_mutex);     // TinCat's closesocket (hookCloseSocket) waits: the handle stays its
+        if (g_latest == INVALID_SOCKET || !g_latestLobby)
         {
-            std::scoped_lock lock(g_mutex);
-            if (g_latest == INVALID_SOCKET || !g_latestLobby)
-            {
-                return;
-            }
-            s = g_cancelled = g_latest;
+            return;
         }
-        shutdown(s, SD_BOTH);
+        g_cancelled = g_latest;
+        g_shutAt = GetTickCount64();
+        shutdown(g_cancelled, SD_BOTH);
         LOG("Lobby: Cancel while connecting, the lobby connection is shut down");
     }
 
@@ -140,7 +159,9 @@ void LobbyCancel::install()
     g_send = reinterpret_cast<SendFn>(Patch::iat(kTinCat, kWinsock, "send", reinterpret_cast<void*>(&hookSend)));
     g_closesocket = reinterpret_cast<CloseSocketFn>(
         Patch::iat(kTinCat, kWinsock, "closesocket", reinterpret_cast<void*>(&hookCloseSocket)));
-    if (g_connect && g_send && g_closesocket)
+    // Without dropping the "connection lost", a Cancel could hang the game (see dropConnectionLost).
+    const bool messages = g_connect && g_send && g_closesocket && NetMessages::add(&dropConnectionLost);
+    if (messages)
     {
         return;
     }
@@ -155,7 +176,8 @@ void LobbyCancel::install()
     restore("connect", g_connect);
     restore("send", g_send);
     restore("closesocket", g_closesocket);
-    LOG("Lobby: tincat2.dll's sockets not found: Cancel while connecting to the lobby stays as in the game");
+    LOG("Lobby: {} not found: Cancel while connecting to the lobby stays as in the game",
+        g_connect && g_send && g_closesocket ? "the pump's dispatch" : "tincat2.dll's sockets");
 }
 
 LobbyCancel::BoxEvent LobbyCancel::before(cUI_BusyDlg* box, Sacred::cEvent* event)

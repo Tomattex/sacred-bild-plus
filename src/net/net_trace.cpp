@@ -1,4 +1,5 @@
 #include "net/net_trace.h"
+#include "net/net_messages.h"
 #include "config/debug.h"
 #include "game/sacred_addr.h"
 #include "game/ui_nav.h"
@@ -301,46 +302,22 @@ namespace
     // --- what the game makes of it: each message the pump dispatches, and the pump's state ---
 
     // cNet's pump (thiscall on the network object, no arguments), called every frame by the menus and the engine; the
-    // dispatcher in it reads each message's type at `mov ax, [eax+0Eh]; mov ebx, esi` (eax the message, esi its first
-    // word: size in bits 0-21 with the header, sender in 27-31; ecx the header size).
+    // messages it dispatches come through NetMessages.
     uintptr_t g_pump = 0;           // ENG 007DC260
-    uintptr_t g_dispatchType = 0;   // ENG 007DCF75
     const Sig::Entry kSigs[] = {
         {"netPump", "6A FF 64 A1 00 00 00 00 68 ?? ?? ?? ?? 50 B8 E4 30 00 00", 0, Sig::Take::Match, &g_pump},
-        {"netDispatchType", "8B 44 24 2C 8B 30 8D 2C 01 66 8B 40 0E 8B DE 8B D0 81 E3 FF FF 3F 00", 9, Sig::Take::Match,
-            &g_dispatchType},
     };
 
     using PumpFn = uint32_t(__fastcall*)(uint8_t* net, void* edx);
     PumpFn g_origPump = nullptr;
-    uintptr_t g_dispatchBack = 0;
 
-    void __cdecl onMessage(const uint8_t* msg, uint32_t headerSize)
+    bool traceMessage(uint16_t type, uint32_t sender, uint32_t bytes)
     {
-        if (!active())
+        if (active())
         {
-            return;
+            LOG("NetTrace: message 0x{:x}, {} bytes, from {}", type, bytes, sender);
         }
-        uint32_t word = 0;
-        uint16_t type = 0;
-        std::memcpy(&word, msg, 4);
-        std::memcpy(&type, msg + 0xE, 2);
-        LOG("NetTrace: message 0x{:x}, {} bytes, from {}", type, (word & 0x3FFFFF) - headerSize, word >> 27);
-    }
-
-    __declspec(naked) void dispatchStub()
-    {
-        __asm {
-            pushad
-            push ecx
-            push eax
-            call onMessage
-            add esp, 8
-            popad
-            mov ax, word ptr [eax + 0x0E]
-            mov ebx, esi
-            jmp dword ptr [g_dispatchBack]
-        }
+        return true;
     }
 
     // What the pump tests before it closes the lobby and starts a joined game (0x7DC9A1..0x7DCA0A): flags +1..+7, +0x48
@@ -404,21 +381,13 @@ namespace
 
     bool installMessages()
     {
-        if (Sig::resolve(kSigs) != 0 || !Patch::verify(g_dispatchType, {0x66, 0x8B, 0x40, 0x0E, 0x8B, 0xDE}))
+        if (Sig::resolve(kSigs) != 0 || !NetMessages::add(&traceMessage))
         {
             return false;
         }
         Patch::begin();
         Patch::hook(g_origPump, g_pump, &hookPump, "cNet::pump");
-        if (!Patch::commit())
-        {
-            return false;
-        }
-        g_dispatchBack = g_dispatchType + 6;
-        uint8_t jmp[6] = {0xE9, 0, 0, 0, 0, 0x90};
-        const int32_t rel = static_cast<int32_t>(reinterpret_cast<uintptr_t>(&dispatchStub) - (g_dispatchType + 5));
-        std::memcpy(jmp + 1, &rel, sizeof(rel));
-        return Patch::write(g_dispatchType, jmp, sizeof(jmp));
+        return Patch::commit();
     }
 
     // --- floating texts in game ---
