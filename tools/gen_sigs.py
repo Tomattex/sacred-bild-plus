@@ -59,7 +59,7 @@ SACRED = [
     ('worldCursorUiTestCall', 0x00611EE3, 'code'),
     ('worldCursorSpecialRenderReturn', 0x00612E6F, 'code'),
     ('cEngine_worldMouse', 0x006172C0, 'func'),
-    ('cEngine_handleZoomInput', 0x0060DD20, 'func'),
+    ('cEngine_handleZoomInput', 0x0060DD20, 'call', 0x0060E6DC),   # through zoomInputCall: Gear detours the function itself
     ('zoomInputCall', 0x0060E6DC, 'code'),
     ('g_zoomPrevStep', 0x0095DCAC, 'data'),
     ('cWorldView_setZoom', 0x00628130, 'func'),
@@ -177,7 +177,7 @@ SACRED = [
     ('cUI_Book_lineAt', 0x006B3640, 'func'),
     ('cUI_Savegame_selectRow', 0x0071C360, 'func'),
     ('textResources_instance', 0x006725E0, 'func'),
-    ('textResources_get', 0x00672C90, 'func'),
+    ('textResources_get', 0x00672C90, 'call', 0x0041E626),         # through a call: Gear detours the function itself
     ('g_pFontManager', 0x00CDCA70, 'data'),
     ('cUI_EditControl_receiveEvent', 0x00737AC0, 'func'),
     ('cUI_EditControl_render', 0x007382F0, 'func'),

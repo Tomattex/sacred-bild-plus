@@ -22,6 +22,8 @@
 - `[Render] AnimationThreads` also poses the skeletons on several threads: with loot on the ground (every item has
   one) the frame no longer waits ~0.6 ms for the animation update, ~10 % more frames per second.
 - Sacred ReBorn keeps the menu's 20 ms pause per frame: without it the menu crashed at about 40 % of the starts.
+- SacredBild keeps its game hooks when Sacred Gear loads first (`SacredGear.asi` through a loader): it finds the
+  zoom and text lookup functions, which Gear detours, through calls to them.
 - `[Debug] Profiler` no longer crashes the game when a stack word points into an unmapped part of a module.
 
 ### Sacred Gear
