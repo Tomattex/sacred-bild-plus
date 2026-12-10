@@ -476,6 +476,9 @@ namespace
         ui.check(L"Faster math helpers", {L"Render", L"FastMath"}, Config::render.fastMath)
             .tip(L"Replace the game's slow x87 math (float to integer conversion, the teleporter ripple's sine and "
                  L"cosine) with faster code that gives the same results.");
+        ui.check(L"Faster animation math", {L"Render", L"GrannySimd"}, Config::render.grannySimd)
+            .tip(L"Replace the hottest x87 code of the animation library (bone name search, bone transforms and "
+                 L"skinning matrices) with SSE2 that gives the same results.");
 
         ui.group(L"Diagnostics");
         ui.combo(L"Crash dumps:", {L"Debug", L"CrashDump"}, {{L"Off", L"0"}, {L"Small", L"1"}, {L"All memory (large)", L"2"}},

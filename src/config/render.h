@@ -51,6 +51,8 @@ namespace Config
         bool soundLock = true;
         // Faster replacements for the game's x87 math (float -> integer conversion, the teleporter ripple's sin/cos).
         bool fastMath = true;
+        // SSE2 versions of granny.dll's bone name search, bone transforms and skinning matrices (game/granny_math.h).
+        bool grannySimd = true;
         // Read the game's pak files and music once in the background so the game's reads during play come from
         // Windows' file cache instead of the drive (~8 ms each from an idle SSD, on the render thread).
         bool warmFileCache = true;

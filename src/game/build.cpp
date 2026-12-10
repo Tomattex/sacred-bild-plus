@@ -7,6 +7,7 @@
 #include "game/d3d_stats.h"
 #include "game/discord_presence.h"
 #include "game/fast_math.h"
+#include "game/granny_simd.h"
 #include "game/file_cache.h"
 #include "game/floating_texts.h"
 #include "game/mapped_files.h"
@@ -171,6 +172,7 @@ void Sacred::installHooks()
     GroundQuads::install();
     SpriteQuads::install();
     ItemSparkles::install();
+    GrannySimd::install();
     GpuSkin::install();
     GrannyParallel::install();
     SkinCheck::install();

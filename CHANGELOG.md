@@ -19,6 +19,10 @@
 - Zoomed, no thin line of the ground (the snow under a cliff) shows past the edge of a building or cliff any more:
   the ground took only the whole units of the zoomed view's offset, while the game places those pieces with its
   fraction.
+- New setting `[Render] GrannySimd` (on by default; settings window: Advanced): SSE2 versions of the animation
+  library's hottest code (bone name search, bone transforms, skinning matrices), which is x87 only in granny.dll: each
+  1.5 to 2.3 times as fast, with the same results (checked against the game's granny.dll: identical at the game's
+  precision).
 - GPU skinning does less work per character: each piece's bounds come from a packed list, its pending entry is
   looked up once, and a character notes its skeleton as drawn once per frame (upstream measured 16.6 -> 15.9 ms per
   frame with 300 creatures in town).
