@@ -860,6 +860,11 @@
    "451BBE74": "007D294E",
    "451BBE74:sacredreborn.exe": "007D294E"
   },
+  "areaNeighbourJump": {
+   "452F85C7": "005FF8DD",
+   "451BBE74": "005FF93D",
+   "451BBE74:sacredreborn.exe": "005FF93D"
+  },
   "objectRefWaitPumpCall": {
    "452F85C7": "005FB28F",
    "451BBE74": "005FB2EF",

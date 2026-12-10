@@ -1,4 +1,5 @@
 #include "game/build.h"
+#include "game/area_sectors.h"
 #include "game/click_walk.h"
 #include "game/zoom.h"
 #include "game/controller.h"
@@ -168,6 +169,7 @@ void Sacred::installHooks()
     {
         LOG("Game hooks installed");
     }
+    AreaSectors::install();
     if (Config::debug.d3dStats)
     {
         WorldPasses::install();

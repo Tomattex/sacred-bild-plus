@@ -27,6 +27,8 @@
   creatures, a hero with many items): the client now reads the server's reply when it runs out of object ids.
 - Zoomed out inside a building, the map's placeholder objects (white squares, e.g. five where Shaddar's Tower's roof
   is) show the building piece they stand for.
+- Multi-Hit and other area attacks also hit the creatures in the next sector: the game searched a neighbouring
+  sector only when the spot was within 80 units of it (new setting `[Game] AreaSectors`, on by default).
 - Sacred ReBorn keeps the menu's 20 ms pause per frame: without it the menu crashed at about 40 % of the starts.
 - SacredBild keeps its game hooks when Sacred Gear loads first (`SacredGear.asi` through a loader): it finds the
   zoom and text lookup functions, which Gear detours, through calls to them.
