@@ -8,6 +8,7 @@
 #include "game/discord_presence.h"
 #include "game/fast_math.h"
 #include "game/file_cache.h"
+#include "game/floating_texts.h"
 #include "game/mapped_files.h"
 #include "game/file_io_stats.h"
 #include "game/sacred_addr.h"
@@ -180,6 +181,7 @@ void Sacred::installHooks()
     }
     AreaSectors::install();
     AutoSort::install();
+    FloatingTexts::install();
     if (Config::debug.d3dStats)
     {
         WorldPasses::install();

@@ -49,6 +49,7 @@ What the game's code at those addresses does is in [`RE_NOTES.md`](RE_NOTES.md),
 | `src/game/lobby_select.*` | The lobby server of online play, chosen on the multiplayer menu |
 | `src/game/ui_draw.*` | Rectangles and panels of SacredBild's own bits of UI, drawn through the UI's device |
 | `src/game/effects_bar.*` | The effects on the hero as icons with their time left beside the portrait (`[UI] EffectsBar`) |
+| `src/game/floating_texts.*` | The engine's 32 floating texts over the world (damage, gold, pickups): a new one takes the oldest's slot when all are in use |
 | `src/game/language.*` | Text and speech files of the game's language |
 | `src/game/granny_async.*` | Animation update on a worker thread (`[Render] AsyncAnimation`) |
 | `src/game/granny_parallel.*` | `[Render] AnimationThreads`: Granny's animation controls sampled and its skeletons posed on several threads, split by skeleton |

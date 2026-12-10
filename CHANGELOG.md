@@ -8,7 +8,12 @@
   the game read its ground and object paks 512 bytes at a time with a seek before each read, over a million system
   calls per world; files up to 64 MB are now read from memory (new setting `[Render] MappedFiles`, on by default).
 - `[Debug] NetTrace` logs a timeline of connecting to the lobby or a gameserver: each connection's sends and
-  receives, the messages the game handles and the game's waits for replies.
+  receives, the messages the game handles and the game's waits for replies; in game the floating texts over the
+  world other than damage numbers.
+- The floating texts over the world (damage numbers, gold, experience, the name of an item picked up) no longer
+  go missing in big fights (also in the original game): the game has 32 of them, each shown for about 4 s, and
+  dropped a new one while all were in use, which many hits a second on a group did within seconds (in a test 859
+  of 1145 were dropped). A new one now takes the place of the oldest, which has mostly faded by then.
 - Cancel while connecting to the lobby (logging on, or back to it after leaving a game) cancels: the game showed
   "connection aborted" but went on logging in and opened the lobby anyway, to be left again with Back.
 - Discord shows what you play under your name (new setting `[Discord] RichPresence`, on by default): the menu

@@ -3,6 +3,8 @@
 #include "game/sacred_addr.h"
 #include "game/ui_nav.h"
 #include "game/ui_state.h"
+#include "sacred/engine.h"
+#include "sacred/text.h"
 #include "log.h"
 #include "patch.h"
 #include "sig.h"
@@ -419,6 +421,101 @@ namespace
         return Patch::write(g_dispatchType, jmp, sizeof(jmp));
     }
 
+    // --- floating texts in game ---
+
+    // The texts floating up over the world (cEngine::floatingTexts) other than damage numbers: gold, experience, an
+    // item picked up. Each one the engine gets (receiveEvent's code 6, 00619093) is logged with what its text reads
+    // here and where it went: a free slot, the oldest one's (FloatingTexts makes room when all are in use) or none.
+    constexpr uint32_t kEngineEventKind = 6, kEngineCommands = 0x20, kFloatingText = 6;
+    constexpr uint32_t kGoldText = 0x3EC;
+
+    decltype(Sacred::Addr::cEngine_receiveEvent)::Ptr g_origEngineEvent = nullptr;
+
+    uint32_t eventWord(const Sacred::cEvent* event, size_t offset)
+    {
+        uint32_t value = 0;
+        std::memcpy(&value, reinterpret_cast<const uint8_t*>(event) + offset, 4);
+        return value;
+    }
+
+    bool floatingTextEvent(Sacred::cEvent* event)
+    {
+        if (!event || event->kind() != kEngineEventKind)
+        {
+            return false;
+        }
+        const auto group = reinterpret_cast<uint32_t(__fastcall* const*)(Sacred::cEvent*, void*)>(event->vtable)[2](event, nullptr);
+        return group == kEngineCommands && eventWord(event, 4) == kFloatingText;
+    }
+
+    int busyFloatingTexts(const Sacred::cEngine* engine)
+    {
+        int busy = 0;
+        for (const Sacred::cFloatingText* text : engine->floatingTexts)
+        {
+            busy += text && (text->flags & Sacred::cFloatingText::inUse) ? 1 : 0;
+        }
+        return busy;
+    }
+
+    // Whether a slot holds the text just started (age 0).
+    bool started(const Sacred::cEngine* engine, uint32_t text, uint32_t value)
+    {
+        for (const Sacred::cFloatingText* t : engine->floatingTexts)
+        {
+            if (t && (t->flags & Sacred::cFloatingText::inUse) && t->age == 0.0f && t->text == text &&
+                static_cast<uint32_t>(t->value) == value)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    std::string textOf(uint32_t id)
+    {
+        Sacred::cTextResources* texts = Sacred::cTextResources::instance();
+        const wchar_t* const* range = texts ? texts->text(id) : nullptr;
+        if (!range || !range[0] || range[1] <= range[0])
+        {
+            return {};
+        }
+        std::string out;
+        for (const wchar_t* c = range[0]; c < range[1] && *c; ++c)
+        {
+            out += *c < 0x80 ? static_cast<char>(*c) : '?';
+        }
+        return out;
+    }
+
+    uint32_t __fastcall hookEngineEvent(Sacred::cEngine* engine, void* edx, Sacred::cEvent* event)
+    {
+        if (!engine || !floatingTextEvent(event) || eventWord(event, 0x14) == 0)
+        {
+            return g_origEngineEvent(engine, edx, event);
+        }
+        const int busy = busyFloatingTexts(engine);
+        const uint32_t result = g_origEngineEvent(engine, edx, event);
+        // The engine may rewrite the text (-1 becomes 0): read it after.
+        const uint32_t text = eventWord(event, 0x14), value = eventWord(event, 0x18);
+        LOG("NetTrace: floating text {:x} ({}) value {} colour {:08x}, {} of {} in use: {}", text,
+            text == kGoldText ? "gold" : textOf(text), value, eventWord(event, 8), busy, Sacred::cEngine::floatingTextCount,
+            !started(engine, text, value) ? "NOT shown"
+                : busy == Sacred::cEngine::floatingTextCount ? "shown in the oldest one's place" : "shown");
+        return result;
+    }
+
+    bool installFloatingTexts()
+    {
+        if (!Sacred::Addr::cEngine_receiveEvent)
+        {
+            return false;
+        }
+        Patch::begin();
+        Patch::hook(g_origEngineEvent, Sacred::Addr::cEngine_receiveEvent, &hookEngineEvent, "cEngine::receiveEvent (NetTrace)");
+        return Patch::commit();
+    }
+
     // --- the game's wait loops ---
 
     // Consecutive Sleep calls from one place with (almost) nothing in between: a loop waiting for something.
@@ -478,9 +575,11 @@ void NetTrace::install()
         hook("closesocket", g_closesocket, &hookCloseSocket) && hook("gethostbyname", g_gethostbyname, &hookGetHostByName);
     g_sleep = reinterpret_cast<SleepFn>(Patch::iat("KERNEL32.dll", "Sleep", reinterpret_cast<void*>(&hookSleep)));
     const bool messages = installMessages();
-    LOG("NetTrace: {}, {}, {}", sockets ? "TinCat's sockets traced" : "TinCat's sockets not found",
+    const bool floatingTexts = installFloatingTexts();
+    LOG("NetTrace: {}, {}, {}, {}", sockets ? "TinCat's sockets traced" : "TinCat's sockets not found",
         g_sleep ? "the game's waits too" : "not the game's waits",
-        messages ? "and the messages the game handles" : "not the messages the game handles (pump not found)");
+        messages ? "the messages the game handles" : "not the messages the game handles (pump not found)",
+        floatingTexts ? "and the floating texts in game" : "not the floating texts (no cEngine::receiveEvent)");
     if (sockets)
     {
         LOG("NetTrace: {}", connectChain());

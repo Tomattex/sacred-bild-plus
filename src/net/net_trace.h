@@ -14,7 +14,9 @@ namespace Sacred
 // whenever they change. The game's wait loops: runs of Sleep calls from one place in sacred.exe (a loop that waits for
 // a reply) of 100 ms or more. With [Debug] D3DStats every hitch is logged, with where the thread was when the profiler
 // runs too. Clicks and Escape/Enter for a minute after a connect, to time what the player did (Cancel) against it,
-// and the message box: when one opens (its kind, where its Cancel is) and what it does with a mouse button.
+// and the message box: when one opens (its kind, where its Cancel is) and what it does with a mouse button. In game:
+// the floating texts over the world other than damage numbers (gold, experience, an item picked up), with whether a
+// slot took them.
 namespace NetTrace
 {
     // After the other hooks on tincat2.dll's imports (Connection, TincatShim), which then sit behind the trace.

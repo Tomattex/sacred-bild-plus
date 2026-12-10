@@ -77,6 +77,7 @@ set(DDRAW_SOURCES
   src/game/window_fit.cpp
   src/game/frame_hooks.cpp
   src/game/discord_presence.cpp
+  src/game/floating_texts.cpp
   src/game/gameserver.cpp
   src/game/granny_async.cpp
   src/game/granny_parallel.cpp
