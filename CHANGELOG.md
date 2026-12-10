@@ -14,6 +14,8 @@
   go missing in big fights (also in the original game): the game has 32 of them, each shown for about 4 s, and
   dropped a new one while all were in use, which many hits a second on a group did within seconds (in a test 859
   of 1145 were dropped). A new one now takes the place of the oldest, which has mostly faded by then.
+- The effects bar also shows the Potion of the Mentor and the Potion of Undead Death with the time they have left
+  (the icons of the taskbar's potion buttons; the cursor over one shows its name).
 - Cancel while connecting to the lobby (logging on, or back to it after leaving a game) cancels: the game showed
   "connection aborted" but went on logging in and opened the lobby anyway, to be left again with Back.
 - Discord shows what you play under your name (new setting `[Discord] RichPresence`, on by default): the menu

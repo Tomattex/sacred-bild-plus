@@ -51,6 +51,26 @@ namespace
     constexpr char kPoisonTexture[] = "SIM_POISON.TGA"; // the poison sign the game shows over its people
     constexpr uint32_t kPoisonText = 0x439;             // "Poison"
 
+    // The potions of Undead Death and of the Mentor (the black and the blue ones, TYPE_OBJECT_POTION_*_BLACK / _BLUE):
+    // the potion sends its drinker message code 6 or 7 (ENG 005CAA60), which adds kind 0x21 with amount 4 or 5 for the
+    // potion's time and gives that time as the effect's source (0052ED58). Shown with the icons of the taskbar's
+    // potion buttons and the names of the medium potions (a potion's type is its name's text id).
+    struct Potion
+    {
+        uint32_t amount;
+        uint32_t key;
+        int button;             // cUI_Taskbar2::potionButtons (Space Q W E R)
+        uint32_t text;
+    };
+    constexpr uint32_t kPotionKind = 0x21;
+    constexpr Potion kPotions[] = {
+        {4, 0x10001, 1, 0x1416},        // Q, "Potion of Undead Death"
+        {5, 0x10002, 2, 0x1417},        // W, "Potion of the Mentor"
+    };
+    // A potion button's icon: the taskbar's setup (ENG 006E6246) copies the UI image's texture into the button's +0x80
+    // and its rectangle into +0x54 (left), +0x58 (right), +0x5C (top), +0x60 (bottom).
+    constexpr size_t kButtonTexture = 0x80, kButtonRect = 0x54;
+
     // The bar in the minimap window's 1024x768 layout: a row left of the hero's portrait (the window's column,
     // 932..1024), growing to the left, a new row below after kPerRow; moved left of (or below) the windows that open
     // there.
@@ -71,11 +91,12 @@ namespace
 
     struct Group
     {
-        uint32_t key;           // the art's or spell's id, or kPoisonKey
+        uint32_t key;           // the art's or spell's id, kPoisonKey or a potion's key
         float left;             // the longest time of its effects
         uint32_t image;         // UI image of the icon, 0: texture instead
         uint32_t texture;       // texture handle, when there is no UI image
         uint32_t text;          // the name
+        int button = -1;        // a potion: the taskbar button whose icon it shows
     };
 
     bool readEffects(const cCreature* hero, Effect* out, size_t& count)
@@ -137,6 +158,13 @@ namespace
         return handle;
     }
 
+    const Potion* potion(const Effect& e)
+    {
+        const auto* found = std::find_if(std::begin(kPotions), std::end(kPotions),
+            [&](const Potion& p) { return e.kind == kPotionKind && e.amount == p.amount; });
+        return found != std::end(kPotions) ? found : nullptr;
+    }
+
     // The effects by what gave them, in the order they came.
     size_t collect(const Effect* effects, size_t count, Group* groups)
     {
@@ -146,7 +174,14 @@ namespace
             const Effect& e = effects[i];
             Group g{};
             const uint32_t source = e.source & 0xFFFF;
-            if (ability(source, g.image, g.text))
+            if (const Potion* p = potion(e))
+            {
+                // Before the abilities: its source is a time, which could be a spell's id.
+                g.key = p->key;
+                g.button = p->button;
+                g.text = p->text;
+            }
+            else if (ability(source, g.image, g.text))
             {
                 g.key = source;
             }
@@ -173,7 +208,7 @@ namespace
         return n;
     }
 
-    // The group's icon: its UI image (a part of a 256x256 sheet) or its whole texture.
+    // The group's icon: its UI image or its potion button's (a part of a 256x256 sheet), or its whole texture.
     bool drawIcon(IDirect3DDevice7* device, const Group& g, float x, float y)
     {
         cTextureManager* textures = cTextureManager::instance();
@@ -183,7 +218,24 @@ namespace
         }
         float uv[4] = {0.0f, 0.0f, 1.0f, 1.0f};
         uint32_t handle = g.texture;
-        if (g.image)
+        const bool sheet = g.image || g.button >= 0;
+        if (g.button >= 0)
+        {
+            const auto* taskbar = static_cast<const cUI_Taskbar2*>(UiState::window(W::taskbar));
+            if (!taskbar)
+            {
+                return false;
+            }
+            const auto* button = reinterpret_cast<const uint8_t*>(&taskbar->potionButtons[g.button]);
+            float rect[4];      // left, right, top, bottom
+            std::memcpy(&handle, button + kButtonTexture, sizeof(handle));
+            std::memcpy(rect, button + kButtonRect, sizeof(rect));
+            uv[0] = rect[0];
+            uv[1] = rect[2];
+            uv[2] = rect[1];
+            uv[3] = rect[3];
+        }
+        else if (g.image)
         {
             if (!Addr::uiImageTextures)
             {
@@ -192,6 +244,9 @@ namespace
             const uint8_t* record = reinterpret_cast<const uint8_t*>(Addr::uiImageTextures.get()) - 0x28 + g.image * 0x54;
             handle = *reinterpret_cast<const uint32_t*>(record + 0x28);
             std::memcpy(uv, record + 0x2C, sizeof(uv));
+        }
+        if (sheet)
+        {
             // Texture coordinates once the UI has started (0x761580), pixels of the sheet before; pulled in by half a
             // texel so the neighbouring images of the sheet don't bleed in.
             const float scale = uv[2] > 1.5f || uv[3] > 1.5f ? 1.0f / 256.0f : 1.0f;
@@ -340,8 +395,11 @@ void EffectsBar::draw(cUI_Manager* manager, IDirect3DDevice7* device)
         const Group& g = groups[i];
         const float x = right - kIcon - static_cast<float>(i % kPerRow) * kStep;
         const float y = top + static_cast<float>(i / kPerRow) * rowHeight;
-        UiDraw::quad(device, nullptr, x - 1, y - 1, x + kIcon + 1, y + kIcon + 1, nullptr, kFrameColor);
-        if (!drawIcon(device, g, x, y))
+        if (g.button < 0)
+        {
+            UiDraw::quad(device, nullptr, x - 1, y - 1, x + kIcon + 1, y + kIcon + 1, nullptr, kFrameColor);
+        }
+        if (!drawIcon(device, g, x, y))     // a potion button's icon is round, in a frame of its own
         {
             UiDraw::quad(device, nullptr, x, y, x + kIcon, y + kIcon, nullptr, kPanelColor);
         }
