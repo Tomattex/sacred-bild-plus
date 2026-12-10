@@ -90,6 +90,7 @@ set(DDRAW_SOURCES
   src/game/ground_quads.cpp
   src/game/sprite_quads.cpp
   src/game/inventory_cells.cpp
+  src/game/item_sparkles.cpp
   src/game/ground_mesh.cpp
   src/game/layout_check.cpp
   src/game/skin_check.cpp

@@ -210,6 +210,12 @@ namespace Sacred::Addr
     // ENG 0044A9D0; flagsLow, flagsHigh: one 64-bit argument
     inline Thiscall<uint32_t(void* self, IDirect3DDevice7* device, void* model, void* instance, uint32_t flagsLow,
         uint32_t flagsHigh)> cObject3D_drawModel{};
+    // The sparkles over an item on the ground, after its model: 3 to 8 (detail setting), each with a world matrix of
+    // its own and two textured D3DLVERTEX quads (strips of 4); `self` is the Granny renderer (texture handles at +0xBC,
+    // +0xC0), the position is passed by value.
+    // ENG 00408B70
+    inline Thiscall<void(void* self, IDirect3DDevice7* device, float x, float y, float z, int32_t timeOffset)>
+        cGranny_drawSparkles{};
     // Row walk (Sacred::RowPos): initRowWalk sets the view's even and odd rows from its top-left corner. The camera
     // position (view coordinates) is set by the same frame.
     // ENG 006328C0; pos: +4 x, +8 y

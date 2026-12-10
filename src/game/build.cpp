@@ -31,6 +31,7 @@
 #include "game/sprite_quads.h"
 #include "game/inventory_cells.h"
 #include "game/static_placeholders.h"
+#include "game/item_sparkles.h"
 #include "game/text_edit.h"
 #include "game/ui_anchor.h"
 #include "game/ui_windows.h"
@@ -164,6 +165,7 @@ void Sacred::installHooks()
     SoundVoices::install();
     GroundQuads::install();
     SpriteQuads::install();
+    ItemSparkles::install();
     GpuSkin::install();
     GrannyParallel::install();
     SkinCheck::install();

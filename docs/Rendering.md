@@ -38,6 +38,8 @@ state into one call; small textures are copied into shared atlas pages so draws 
 well (`[Render] Batch*`, `Atlas*`). The particle sprites of spells and hits and the sparkles of items on the ground
 are 3D quads drawn one by one (1,500 to 3,000 per frame in a big fight or with loot around): they are moved to world
 space on the CPU and merge the same way (with loot on the ground ~4,200 submitted draws per frame became ~1,100).
+The sparkles of an item reach the batcher in one call per texture instead of ~40 (1600x900, ~250 items: ~13,000 ->
+~4,700 calls per frame, ~117 -> ~122 fps).
 
 ## Ground kept on the GPU
 

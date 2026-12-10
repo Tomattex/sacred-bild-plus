@@ -321,6 +321,14 @@ texture than the one before, so the game's own batching rarely gets past one qua
   `0x629050` (thiscall (device)). A flush is `SetTexture(0, cTextureManager_get(handle)->surface)` and one
   `DrawIndexedPrimitive` (triangle list). Used by `drawWaterTiles` and both object passes; `BatchSprites` replaces
   the set-texture and end flushes like `BatchGround` does the ground's.
+- Item sparkles: `0x408B70` (thiscall (device, position by value, time offset), `ret 0x14`; `this` from `0x401660`,
+  the Granny renderer, texture handles `+0xBC`/`+0xC0`), called by `cObject3D_render` right after an item's
+  `drawModel`. Render flags `1`, `4`, `8`, `0x10`, `0x800` on and `0x20`, `0x100` off (additive, unlit, no Z writes),
+  then per sparkle (8, at lower detail `*0x182EE78` 5 or 3) a world matrix (the camera's billboard rotation at
+  `*0xCDCA1C + 0x250`, the sparkle's position as translation) and two D3DLVERTEX strips of 4 with their own textures:
+  `SetTransform`, `SetTexture`, `DrawPrimitive`, the only calls on its device argument. With ~200 items in view ~8,000
+  device calls per frame. `BatchSprites` passes a stand-in device that collects the quads; they are moved to world
+  space and drawn per texture (the blending makes their order irrelevant; checked before each item).
 - Render state cache: `0x643430` (thiscall (flag, on)) skips redundant changes of a flag word at device
   wrapper `+4`; `0x643470` applies them. Flags: `1` ZENABLE, `2` CULLMODE CCW/none, `4` ALPHABLENDENABLE,
   `8` SRCBLEND one/srcalpha, `0x10` DESTBLEND one/invsrcalpha, `0x20` LIGHTING, `0x40` ZFUNC greater/lessequal,

@@ -60,6 +60,8 @@ HOOKS = {
     0x0062E410: ('cWorldView::drawObjects', 1),
     0x0062FF60: ('cWorldView::drawObjects2', 1),
     0x0044A9D0: ('cObject3D::drawModel', 5),
+    # item_sparkles.cpp
+    0x00408B70: ('cGranny::drawSparkles', 5),
     0x006172C0: ('cEngine::worldMouse', 2),
     0x00623940: ('pixelsToWorld (cdecl)', 0),
     0x00623B60: ('worldToPixels (cdecl)', 0),
