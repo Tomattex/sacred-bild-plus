@@ -25,6 +25,8 @@
   newly visible tile searched all 32768 entries for the oldest one (~0.25 ms each); the oldest eighth now goes at once.
 - Network games no longer hang loading a world with tens of thousands of objects (a savegame full of spawned
   creatures, a hero with many items): the client now reads the server's reply when it runs out of object ids.
+- Zoomed out inside a building, the map's placeholder objects (white squares, e.g. five where Shaddar's Tower's roof
+  is) show the building piece they stand for.
 - Sacred ReBorn keeps the menu's 20 ms pause per frame: without it the menu crashed at about 40 % of the starts.
 - SacredBild keeps its game hooks when Sacred Gear loads first (`SacredGear.asi` through a loader): it finds the
   zoom and text lookup functions, which Gear detours, through calls to them.

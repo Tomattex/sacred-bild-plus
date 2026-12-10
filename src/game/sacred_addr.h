@@ -202,6 +202,7 @@ namespace Sacred::Addr
     // this order with drawWaterTiles between them.
     inline Thiscall<void(cWorldView* self, IDirect3DDevice7* device)> cWorldView_drawObjects{}; // ENG 0062E410
     inline Thiscall<void(cWorldView* self, IDirect3DDevice7* device)> cWorldView_drawObjects2{}; // ENG 0062FF60
+    inline uintptr_t objects2StaticSprite{};            // ENG 00630217: drawObjects2's static-object entry (kind 1)
     // Per 3D model: visibility test, cGranny_render (model) and cGranny_renderShadow.
     // ENG 0044A9D0; flagsLow, flagsHigh: one 64-bit argument
     inline Thiscall<uint32_t(void* self, IDirect3DDevice7* device, void* model, void* instance, uint32_t flagsLow,

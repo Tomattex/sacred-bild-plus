@@ -81,6 +81,7 @@ set(DDRAW_SOURCES
   src/game/granny_parallel.cpp
   src/game/language.cpp
   src/game/map_cache.cpp
+  src/game/static_placeholders.cpp
   src/game/sound_lock.cpp
   src/game/sound_voices.cpp
   src/game/fast_math.cpp

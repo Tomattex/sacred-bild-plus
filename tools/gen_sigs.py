@@ -127,6 +127,7 @@ SACRED = [
     ('cWorldView_drawWaterTiles', 0x0062DD00, 'func'),
     ('cWorldView_drawObjects', 0x0062E410, 'func'),
     ('cWorldView_drawObjects2', 0x0062FF60, 'func'),
+    ('objects2StaticSprite', 0x00630217, 'code'),
     ('cObject3D_drawModel', 0x0044A9D0, 'func'),
     ('cWorldView_initRowWalk', 0x006328C0, 'func'),
     ('g_viewCameraX', 0x00AD7998, 'data'),

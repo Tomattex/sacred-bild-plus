@@ -27,6 +27,7 @@
 #include "game/sound_lock.h"
 #include "game/sound_voices.h"
 #include "game/sprite_quads.h"
+#include "game/static_placeholders.h"
 #include "game/text_edit.h"
 #include "game/ui_anchor.h"
 #include "game/ui_windows.h"
@@ -154,6 +155,7 @@ void Sacred::installHooks()
     VersionLabel::install();
     LobbySelect::install();
     MapCache::install();
+    StaticPlaceholders::install();  // after MapCache: hooks recordCache itself only without it
     SoundLock::install();
     SoundVoices::install();
     GroundQuads::install();
