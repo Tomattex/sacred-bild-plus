@@ -40,6 +40,7 @@
 - The Paste button no longer shows over a mod's screen (a modal one, a mod window on the box, a replaced window).
 - An art or spell a mod teaches (`creature:learn`) is filed in its own cooldown group (arts and spells were
   swapped); heroes saved that way are put right when they load.
+- Buttons inside a CSS-scaled box (`transform: scale`) take their clicks, and the pad's, where they are drawn.
 
 ## 0.3.0
 
