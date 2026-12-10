@@ -30,6 +30,8 @@
 - The Paste button shows only over a text box that takes typing in an open window.
 - `gear.version` and the log show the DLL's real version instead of 0.1.0.
 - Realms work again next to SacredBild's lobby selector (Gear did not find the network menu's functions).
+- A hit is no longer cut to 65,534 damage (also with no mod loaded); the limit is now 20,000,000, and a `damage`
+  handler may return up to that.
 
 ## 0.3.0
 
