@@ -1,4 +1,5 @@
 #include "game/frame_hooks.h"
+#include "game/build.h"
 #include "game/controller.h"
 #include "game/d3d_stats.h"
 #include "game/effects_bar.h"
@@ -448,8 +449,8 @@ void FrameHooks::install()
     Patch::hook(g_origWaterUpdate, Addr::menuWater_update, &hookWaterUpdate, "menu water update");
     // The menu loop sleeps 20 ms every frame before drawing (jz over `push 14h; call Sleep` -> jmp), which at the
     // default timer resolution is ~31 ms: the menus ran at ~30 fps whatever [Display] FpsLimit said. paceFrame
-    // paces them now.
-    if (Patch::verify(Addr::menuLoopSleepJump, {0x74, 0x04, 0x6A, 0x14}) &&
+    // paces them now. Not on ReBorn: without the Sleep its menu crashes in the image loader at ~40 % of the starts.
+    if (!Sacred::reBorn() && Patch::verify(Addr::menuLoopSleepJump, {0x74, 0x04, 0x6A, 0x14}) &&
         Patch::value<uint8_t>(Addr::menuLoopSleepJump, 0xEB))
     {
         LOG("Menu loop: 20 ms sleep removed");
