@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1
 
 ### SacredBild
 
@@ -42,7 +42,7 @@
 - With loot on the ground, the sparkles over the items go to the batcher in one call per texture instead of ~40
   calls per item: ~4 % more frames per second with ~250 items.
 
-### Sacred Gear
+### Sacred Gear 0.8.1
 
 - A companion the player controls no longer fights back and flees on its own.
 - Savegame pictures show the world, not a black, old or hero-select frame.
