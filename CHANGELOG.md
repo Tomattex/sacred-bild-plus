@@ -19,6 +19,9 @@
 - Zoomed, no thin line of the ground (the snow under a cliff) shows past the edge of a building or cliff any more:
   the ground took only the whole units of the zoomed view's offset, while the game places those pieces with its
   fraction.
+- GPU skinning does less work per character: each piece's bounds come from a packed list, its pending entry is
+  looked up once, and a character notes its skeleton as drawn once per frame (upstream measured 16.6 -> 15.9 ms per
+  frame with 300 creatures in town).
 - The effects bar also shows the Potion of the Mentor and the Potion of Undead Death with the time they have left
   (the icons of the taskbar's potion buttons; the cursor over one shows its name).
 - Cancel while connecting to the lobby (logging on, or back to it after leaving a game) cancels: the game showed
