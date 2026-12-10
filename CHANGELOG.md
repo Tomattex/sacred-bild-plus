@@ -37,6 +37,8 @@
 - A game build without the text loader that the game's language (`settings.cfg` LANGUAGE) is hooked at keeps every
   other game hook; only the text stays the exe's own there.
 - `[Debug] Profiler` no longer crashes the game when a stack word points into an unmapped part of a module.
+- Sort Items no longer freezes a network game for 5 s (or longer, clicking on): the game slept on every second
+  click within 2 s, which a full backpack invites (nothing moves); such a click is now ignored.
 
 ### Sacred Gear
 

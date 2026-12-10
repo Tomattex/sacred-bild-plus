@@ -280,6 +280,8 @@ namespace Sacred::Addr
     inline uintptr_t initNetworkNagleTest{};            // ENG 007D310E
     // cObjectManager::areaCollect (005FF7C0): `jg` after `cmp eax, 50h` that skips a neighbour sector (area_sectors.cpp).
     inline uintptr_t areaNeighbourJump{};               // ENG 005FF8DD
+    // cUI_Inventory3::receiveEvent, Sort Items in a network game: `push 1388h; call [Sleep]` (auto_sort.cpp).
+    inline uintptr_t autoSortSleep{};                   // ENG 006C62DB
     // cObjectManager::allocate in a network game with no free object ref: asks the server for 1000 (requestRefs,
     // thiscall that ignores its object), then calls the message pump (this call) until a ref is free.
     inline uintptr_t objectRefWaitPumpCall{};           // ENG 005FB28F
