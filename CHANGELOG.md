@@ -52,6 +52,7 @@
 - Party heroes share the played hero's respawn point: a fallen party no longer comes back where a companion joined.
 - Party companions' kills (and their minions') count for the region boss and the kill statistics and fire
   `kill.recorded`.
+- A Soul Catcher no longer takes the corpses of party members, so a fallen companion can still be revived.
 
 ## 0.3.0
 
