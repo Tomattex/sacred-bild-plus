@@ -58,8 +58,8 @@ namespace
     {
         single,
         lan,
-        internet,       // Closed or Open Net
         closed,
+        open,
     };
 
     // The game's state for the presence, copied out under SEH (no C++ objects): the engine thread's world.
@@ -149,8 +149,8 @@ namespace
             out.difficulty = g_difficulty ? *g_difficulty : -1;
             cNetPlayers* players = cNetPlayers::instance();
             out.players = players ? players->count() : 0;
-            out.net = !out.players ? Net::single : players->closedNet ? Net::closed : players->internet ? Net::internet
-                                                                                                           : Net::lan;
+            out.net = !out.players ? Net::single : !players->internet ? Net::lan : players->openNet ? Net::open
+                                                                                                    : Net::closed;
             readRegion(hero->sector, out.region);
             return true;
         }
@@ -165,20 +165,23 @@ namespace
         DiscordRpc::Activity a;
         if (const auto* network = static_cast<const cUI_Network*>(UiState::menu(kNetworkMenu)))
         {
+            // The network menu's first frame sets openNet for Open Internet (cNetPlayers).
             const cNetPlayers* players = cNetPlayers::instance();
+            const char* internet = players && players->openNet ? "Open Net" : "Closed Net";
             switch (network->screen)
             {
             case cUI_Network::lan:
                 a.details = "Looking for a LAN game";
                 break;
             case cUI_Network::lobby:
-                a.details = "In the online lobby";
+                a.details = Fmt::format("In the {} lobby", internet);
                 break;
             case cUI_Network::character:
-                a.details = players && !players->internet ? "Choosing a hero for a LAN game" : "Choosing a hero to play online";
+                a.details = players && !players->internet ? std::string("Choosing a hero for a LAN game")
+                                                          : Fmt::format("Choosing a hero for {}", internet);
                 break;
             default:
-                a.details = "Logging on to play online";
+                a.details = Fmt::format("Logging on to {}", internet);
                 break;
             }
         }
@@ -202,8 +205,8 @@ namespace
         {
         case Net::single: state = "Single player"; break;
         case Net::lan: state = "LAN game"; break;
-        case Net::internet: state = "Online"; break;
         case Net::closed: state = "Closed Net"; break;
+        case Net::open: state = "Open Net"; break;
         }
         if (g.net != Net::single)
         {

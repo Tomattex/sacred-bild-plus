@@ -41,13 +41,17 @@ namespace Sacred
         uint8_t _05[0x2A - 5];
         uint8_t awaitingRefs;       // the message pump (ENG 007E4390) polls the connection until the refs are here
         uint8_t _2b[0x3818 - 0x2B];
-        // As Sacred Gear's World::networkMode reads them: the game was reached through the Internet screens (Closed
-        // or Open Net; 0 = LAN), and the lobby checked the player's identity (Closed Net).
+        // The game was reached through the Internet screens (Closed or Open Net; 0 = LAN), and the lobby checked the
+        // player's identity (both; the LAN menu clears it, ENG 0070BD33).
         uint8_t internet;
-        uint8_t closedNet;
+        uint8_t identityChecked;
+        uint8_t _381a;
+        // Open Net: set when the network menu was opened as Open Internet (its mode 6, 0070B60E). Closed Net's own
+        // steps ask for it unset: sending the hero to the server (007F1970), the identity's follow-up (007563C4).
+        uint8_t openNet;
     };
     static_assert(offsetof(cNetPlayers, refsRequested) == 4 && offsetof(cNetPlayers, awaitingRefs) == 0x2A);
-    static_assert(offsetof(cNetPlayers, internet) == 0x3818 && offsetof(cNetPlayers, closedNet) == 0x3819);
+    static_assert(offsetof(cNetPlayers, internet) == 0x3818 && offsetof(cNetPlayers, openNet) == 0x381B);
 }
 
 namespace GameServer
