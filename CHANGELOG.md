@@ -35,6 +35,8 @@
 - With Sacred ReBorn, the arrows and the buy button on the combo master's Runen page no longer crash the game.
 - A mod loading a savegame from the menu after leaving a game is no longer refused as 'a save or load is pending'.
 - `gear.game.load` and `gear.game.delete_save` report their real error instead of the slot number message.
+- Mods never save or load a single player savegame in a network game (a LAN game counted as single player, a load
+  from the menus was not checked); `gear.game.saves` marks network savegames (`network`), `load` refuses them.
 
 ## 0.3.0
 
