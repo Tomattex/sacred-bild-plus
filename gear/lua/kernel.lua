@@ -8248,6 +8248,17 @@ function admin.text_focus()
     return native.ui_text_focus()       -- (not `a and f()`: that would cut the four results to one)
 end
 function admin.type_text(text) return native.ui_type_text and native.ui_type_text(text) or 0 end
+-- Whether a mod's screen lies over the game's interface, so what Gear adds to a game control (the Paste button) must not
+-- show through it. admin.modal_open(): a modal document. admin.mod_ui_at(x, y): a mod's widget or window at the point
+-- (as drawn in the last frame; Gear's own do not count).
+function admin.modal_open() return uis.modal ~= nil end
+function admin.mod_ui_at(x, y)
+    for i = 1, ui_prev_regions.n do
+        local r = ui_prev_regions[i]
+        if r.mod ~= 'gear-mods' and x >= r.x and y >= r.y and x < r.x + r.w and y < r.y + r.h then return true end
+    end
+    return false
+end
 
 function admin.modal(on)
     keys_blocked = on == true
@@ -8773,8 +8784,8 @@ function kernel.effect_add(e)
 end
 
 -- `damage`: the final damage of a hit, as the engine is about to apply it (a hook inside its damage resolution). A handler gets
--- `hit = {damage, victim_type, attacker_type, site, victim, attacker}` (creature types, -1 for none; object ids, 0 for none) and may return another damage; the engine keeps 16 bit
--- (0 .. 65534). The first handler that returns a number answers.
+-- `hit = {damage, victim_type, attacker_type, site, victim, attacker}` (creature types, -1 for none; object ids, 0 for none) and may return another damage
+-- (0 .. 20000000). The first handler that returns a number answers.
 function kernel.damage(damage, victim_type, attacker_type, index, victim, attacker)
     local list = handlers['damage']
     local answer = nil

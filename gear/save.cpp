@@ -18,7 +18,6 @@ namespace
 
     constexpr uintptr_t kEngineFlags = 0x54;    // dword: 0x40 / 0x80 save queued / being written, 0x200 load queued
     constexpr uint32_t kSaveBits = 0xC0, kBusyBits = 0x2C0;
-    constexpr uintptr_t kNetPlayersMulti = 4;   // byte at g_pNetPlayers + 4: 0 in single player
     constexpr size_t kNameMax = 60;             // the engine copies the name unbounded into 64 bytes (engine+0x6A)
 
     // The savegame window's event (0x24 bytes, built by the factory 0x8080A0): vtable, code 0xF, sub 2 (save).
@@ -46,6 +45,12 @@ namespace
         ULONGLONG started = 0;
     };
     Job g_job;
+    ULONGLONG g_lastFrame = 0;      // when Save::frame last ran (game frames only)
+
+    bool framesRunning()
+    {
+        return g_lastFrame != 0 && GetTickCount64() - g_lastFrame < 2000;
+    }
     // A savegame window's save waiting for its picture: the world is drawn first, then (before the interface goes on
     // top of it, Save::renderCapture) the engine takes the picture, and the next frame sends the request.
     struct Waiting
@@ -71,19 +76,6 @@ namespace
         __try
         {
             out = *reinterpret_cast<const uint32_t*>(address);
-            return true;
-        }
-        __except (EXCEPTION_EXECUTE_HANDLER)
-        {
-            return false;
-        }
-    }
-
-    bool readU8(uintptr_t address, uint8_t& out)
-    {
-        __try
-        {
-            out = *reinterpret_cast<const uint8_t*>(address);
             return true;
         }
         __except (EXCEPTION_EXECUTE_HANDLER)
@@ -141,22 +133,8 @@ namespace
         return g_engine && readU32(reinterpret_cast<uintptr_t>(g_engine) + kEngineFlags, flags);
     }
 
-    bool singlePlayer()
-    {
-        uint8_t* players = nullptr;
-        if (!A::g_pNetPlayers)
-        {
-            return false;
-        }
-        uint32_t p = 0;
-        if (!readU32(A::g_pNetPlayers, p) || !p)
-        {
-            return false;
-        }
-        players = reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(p));
-        uint8_t multi = 1;
-        return readU8(reinterpret_cast<uintptr_t>(players) + kNetPlayersMulti, multi) && multi == 0;
-    }
+    // The game's own network flag (World::networkGame), not a byte of the players object: that one is 0 in LAN games.
+    bool singlePlayer() { return !World::networkGame(); }
 
     std::wstring pathOf(uint32_t slot)
     {
@@ -184,8 +162,14 @@ bool Save::available()
 
 bool Save::pending()
 {
+    if (g_job.active)
+    {
+        return true;
+    }
+    // The engine object is only known from the frames of a running game. In the menus (after leaving a game) the last pointer is stale
+    // and its flags are whatever the freed memory holds: that read "a save or load is pending" for a while and refused every load.
     uint32_t flags = 0;
-    return g_job.active || (engineFlags(flags) && (flags & kBusyBits) != 0);
+    return framesRunning() && engineFlags(flags) && (flags & kBusyBits) != 0;
 }
 
 // The checks of blocked() but the windows': for a save from the savegame window (it is open then).
@@ -385,6 +369,7 @@ void Save::renderCapture()
 void Save::frame(void* engine)
 {
     g_engine = engine;
+    g_lastFrame = GetTickCount64();
     uint32_t flags = 0;
     if (g_waiting.active)
     {

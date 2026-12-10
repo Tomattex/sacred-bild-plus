@@ -337,6 +337,18 @@ namespace Gear::Addr
     // stdcall (type), ret 4. ENG 0089095C: the vtable of the 0x44-byte creature events (orders) a creature's vtable
     // +0x18 takes. ENG 0182EE5C / 0182EE60: the two anti-cheat shadow pages of the local hero (see party.cpp).
     inline Sacred::Thiscall<void(void* stats, uint32_t amount)> cStats_addExperience{};
+    // ENG 0053E7C0: a creature's death, thiscall; ENG 00CD7A58: the simulation time its corpse timer (+0x104) counts from.
+    inline Sacred::Thiscall<void(void* creature)> cCreature_die{};
+    // ENG 0054CCC0: takes all 19 worn items off a creature and destroys them (a heavy blow that knocks a hero down).
+    // It returns at once for the creature with the player's flag (+0x200 bit 6), so only the hero played is spared.
+    inline Sacred::Thiscall<void(void* creature, uint32_t flag)> cCreature_loseGear{};
+    // ENG 005335E7: `call 00425290` before the Survival Bonus reset of any dying hero; ENG 005887F6: `call 007D84A0` (the
+    // players object) before the reset of the local id's death step. See party.cpp.
+    inline uintptr_t survivalRewardCall{};
+    inline uintptr_t survivalDeathCall{};
+    inline Sacred::Global<double> g_simTime{};
+    // ENG 005467A0: the motion a creature takes for a doing (0 stand, 1 and 2 move, ...), thiscall, ret 4.
+    inline Sacred::Thiscall<int(void* creature, int doing)> cCreature_motionFor{};
     // ENG 0057F8D0: the level an amount of experience gives, thiscall (stats, experience) -> level, ret 4.
     inline Sacred::Thiscall<uint32_t(void* stats, uint32_t experience)> cStats_levelOnExp{};
     // ENG 00556A30 / 00555E00 / 005D9860 / 005D8730 / 00546F80 / 0054E6D0: what the taskbar's weapon slot keys do
@@ -425,6 +437,8 @@ namespace Gear::Addr
     inline Sacred::Thiscall<void(void* stats, uint32_t id, uint32_t a3, uint32_t a4, uint32_t a5, uint32_t a6, uint32_t a7, uint32_t a8, uint32_t a9,
                                  uint32_t a10, uint32_t a11, uint32_t a12, uint32_t a13, uint32_t a14, uint32_t a15, uint32_t a16, uint32_t a17,
                                  uint32_t a18)> cKillStat_record{};
+    // ENG 005348D1: the `jne rel32` that skips cKillStat_record when neither the killer (EBX) nor its leader is the local hero (gear/killstat.cpp).
+    inline uintptr_t killCreditBranch{};
     // ENG 0043B1A0: the potion picker (gear/potionpick.cpp), stdcall (mode, flag, tier), ret 0xC: the item type of a random potion (the type is only
     // an address holder: the function is not cdecl).
     inline Sacred::Cdecl<uint32_t(int32_t mode, int32_t flag, int32_t tier)> potionPick{};

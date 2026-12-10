@@ -116,7 +116,8 @@ namespace Ui
 
     // Pictures: images of Gear's own (a savegame's thumbnail), drawn like the UI images (Kind::Image) by an id from
     // kPictureBase on. Lua thread: pictureCreate keeps the pixels (ARGB 4444, rows top to bottom) and returns the id;
-    // the texture is made when it is first drawn. pictureRelease drops it (its texture goes with the next frame).
+    // the texture is made when it is first drawn. pictureRelease drops it: the id stays drawable for a few frames (draws
+    // recorded before the release), then it and its texture go.
     constexpr uint32_t kPictureBase = 0x40000000;
     uint32_t pictureCreate(int width, int height, std::vector<uint16_t> pixels);
     // The same in 32 bits (ARGB, rows top to bottom, 0xAARRGGBB); `premultiplied`: the color channels are already scaled by

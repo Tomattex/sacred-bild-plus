@@ -300,6 +300,57 @@ namespace
         return shown == id || callTaskbarSetHero(taskbar, id);
     }
 
+    // The inventory window marks the container of the hero it shows (bit 8 of container +0x1162: set when the window opens, cleared
+    // when it closes, both through the hero id its backpack tab holds). While the bit is set, a hero's click pickup does not go to
+    // the backpack but into the cursor's hand. retargetTab moves the tab to another hero without moving the bit: the new hero's
+    // pickups then fill the hand of a closed window (the items vanish), and the bit stays on the old hero for good. Move it too.
+    void moveInventoryMark(uint32_t id)
+    {
+        constexpr uintptr_t kInventoryFlags = 0x1162, kMarkList = 0x116C, kMarkListUsed = 0x1170, kContainerSize = 0x1180;
+        constexpr uint8_t kShown = 8;
+        uintptr_t inv = 0;
+        if (!Addr::g_pInventory || !safeCopy(&inv, Addr::g_pInventory.get(), sizeof(inv)) || !inv)
+        {
+            return;
+        }
+        bool shown = false;
+        for (uint32_t h = 1; h <= Party::kLastHeroId; ++h)
+        {
+            const uintptr_t c = inv + h * kContainerSize;
+            uint8_t flags = 0;
+            if (h == id || !readAt(c, kInventoryFlags, flags) || !(flags & kShown))
+            {
+                continue;
+            }
+            shown = true;
+            uint32_t list = 0;
+            if (readAt(c, kMarkList, list))
+            {
+                writeAt(c, kMarkListUsed, list);
+            }
+            writeAt(c, kInventoryFlags, static_cast<uint8_t>(flags & ~kShown));
+        }
+        uint8_t now = 0;
+        const uintptr_t target = inv + id * kContainerSize;
+        if (readAt(target, kInventoryFlags, now))
+        {
+            if (shown)
+            {
+                writeAt(target, kInventoryFlags, static_cast<uint8_t>(now | kShown));
+            }
+            else if (now & kShown)
+            {
+                // a stale mark (the window is closed): the new hero's pickups must reach the backpack
+                uint32_t list = 0;
+                if (readAt(target, kMarkList, list))
+                {
+                    writeAt(target, kMarkListUsed, list);
+                }
+                writeAt(target, kInventoryFlags, static_cast<uint8_t>(now & ~kShown));
+            }
+        }
+    }
+
     bool retargetInventory(uint32_t id)
     {
         uintptr_t ui = 0;
@@ -362,6 +413,152 @@ namespace
     }
 
     bool callAddExperience(uintptr_t stats, uint32_t amount);
+
+    constexpr uintptr_t kDeathStage = 0xFE, kDeathTime = 0x104, kHirelingFlags = 0x2B7;
+    constexpr uint8_t kFlagGetsUp = 0x08;    // a hireling that gets up again by itself
+
+    decltype(Addr::cCreature_die)::Ptr g_origDie = nullptr;
+
+    // Survival Bonus (one time for the whole game) went back to 0 when any hero of the party died: the death reward code
+    // resets it for every hero id up to 16, and the death step of an action for the local id. The party's rule: only the
+    // main hero (id 1) resets it. Network games stay the game's.
+    using StatsFn = void*(__cdecl*)(uint32_t);
+    using PlayersFn = void*(__cdecl*)();
+    StatsFn g_origSurvivalStats = nullptr;
+    PlayersFn g_origSurvivalPlayers = nullptr;
+    // What the reset of another hero's death writes into (it sets +0x570C to 0 and counts a death at +0x56F4).
+    uint8_t g_spareStats[0x5730];
+    // What the death step compares the dying creature's id with (+0x14).
+    uint32_t g_mainHeroPlayers[6] = {0, 0, 0, 0, 0, 1};
+
+    void* __cdecl survivalStats(uint32_t dying)
+    {
+        return dying == 1 || World::networkGame() ? g_origSurvivalStats(dying) : g_spareStats;
+    }
+
+    void* __cdecl survivalPlayers()
+    {
+        return World::networkGame() ? g_origSurvivalPlayers() : g_mainHeroPlayers;
+    }
+
+    // Retargets the `call` at `site` if the code after it is the expected one; `original` receives the old target.
+    template <class F>
+    bool redirectChecked(uintptr_t site, std::initializer_list<uint8_t> after, F& original, F replacement)
+    {
+        const uint8_t* p = reinterpret_cast<const uint8_t*>(site);
+        if (!site || p[0] != 0xE8 || !std::equal(after.begin(), after.end(), p + 5))
+        {
+            return false;
+        }
+        int32_t rel = 0;
+        std::memcpy(&rel, p + 1, sizeof(rel));
+        original = reinterpret_cast<F>(site + 5 + rel);
+        return Patch::redirectCall(site, reinterpret_cast<const void*>(replacement));
+    }
+
+    bool installSurvivalRule()
+    {
+        // add esp, 4; mov ecx, eax; call
+        const bool reward = redirectChecked<StatsFn>(Addr::survivalRewardCall, {0x83, 0xC4, 0x04, 0x8B, 0xC8, 0xE8},
+                                                     g_origSurvivalStats, survivalStats);
+        // mov edx, [esi+4]; mov eax, [eax+0x14]; mov ecx, [edx+0xC]; cmp eax, ecx
+        const bool step = redirectChecked<PlayersFn>(Addr::survivalDeathCall,
+                                                     {0x8B, 0x56, 0x04, 0x8B, 0x40, 0x14, 0x8B, 0x4A, 0x0C, 0x3B, 0xC1},
+                                                     g_origSurvivalPlayers, survivalPlayers);
+        return reward && step;
+    }
+
+    decltype(Addr::cCreature_motionFor)::Ptr g_origMotionFor = nullptr;
+
+    constexpr uint32_t kTypeDaemon = 9, kEffectFlight = 50;
+    constexpr uintptr_t kEffects = kStats + 0x11A;    // vector {begin, end} of 0x20-byte entries, the effect id first
+
+    // A Daemon of the party in flight (Soaring Daemon) whom the player does not control.
+    bool flyingCompanion(uintptr_t c)
+    {
+        uint32_t type = 0, flags = 0, id = 0;
+        uintptr_t range[2] = {};
+        if (!readAt(c, kType, type) || type != kTypeDaemon || !readAt(c, kCreatureFlags, flags) ||
+            (flags & kFlagPlayerControlled) || !readAt(c, kId, id) || id > Party::kLastHeroId || World::networkGame() ||
+            memberObject(id) != c || !readAt(c, kEffects, range) || !range[0] || range[1] < range[0] ||
+            range[1] - range[0] > 0x20 * 512)
+        {
+            return false;
+        }
+        for (uintptr_t e = range[0]; e + 0x20 <= range[1]; e += 0x20)
+        {
+            uint32_t effect = 0;
+            if (readAt(e, 0, effect) && effect == kEffectFlight)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // The engine picks the flying motions only for the creature with the player's flag, so a companion in flight stood
+    // and walked on the ground. She has the flag for the length of this one question.
+    int __fastcall hookMotionFor(void* creature, void* edx, int doing)
+    {
+        const uintptr_t c = reinterpret_cast<uintptr_t>(creature);
+        uint32_t flags = 0;
+        if (!flyingCompanion(c) || !readAt(c, kCreatureFlags, flags) ||
+            !writeAt(c, kCreatureFlags, flags | kFlagPlayerControlled))
+        {
+            return g_origMotionFor(creature, edx, doing);
+        }
+        const int motion = g_origMotionFor(creature, edx, doing);
+        writeAt(c, kCreatureFlags, flags);
+        return motion;
+    }
+
+    // The engine's death. Under a Soul Catcher it sets the corpse's time back, so that the corpse is taken after about 2
+    // seconds: a fallen companion would be gone, with what it carries, before anything could revive it. A party member's
+    // corpse keeps the usual time.
+    void __fastcall hookDie(void* creature, void* edx)
+    {
+        const uintptr_t c = reinterpret_cast<uintptr_t>(creature);
+        uint16_t before = 0;
+        const bool first = readAt(c, kDeathStage, before) && before == 0;
+        g_origDie(creature, edx);
+
+        uint16_t stage = 0;
+        uint32_t id = 0;
+        float stamp = 0;
+        double now = 0;
+        if (!first || World::networkGame() || !readAt(c, kDeathStage, stage) || stage != 1 || !readAt(c, kId, id) ||
+            memberObject(id) != c || !readAt(c, kDeathTime, stamp) ||
+            !safeCopy(&now, Addr::g_simTime.get(), sizeof(now)) || static_cast<float>(now) - stamp < 0.5f)    // 1 s or more: set back
+        {
+            return;
+        }
+        uint8_t flags = 0;
+        if (id > Party::kLastHeroId && !(readAt(c, kHirelingFlags, flags) && (flags & kFlagGetsUp)))
+        {
+            return;    // a summoned creature: its corpse is free to take
+        }
+        if (writeAt(c, kDeathTime, static_cast<float>(now)))
+        {
+            LOG("Party: the corpse of member {} was kept from a Soul Catcher", id);
+        }
+    }
+
+    decltype(Addr::cCreature_loseGear)::Ptr g_origLoseGear = nullptr;
+
+    // A blow from a much stronger enemy knocks a hero down, and the engine then destroys all the hero wears, except for
+    // the creature with the player's flag. Companions are heroes of the same player and keep their gear too.
+    void __fastcall hookLoseGear(void* creature, void* edx, uint32_t flag)
+    {
+        const uintptr_t c = reinterpret_cast<uintptr_t>(creature);
+        uint32_t id = 0, flags = 0;
+        if (!World::networkGame() && readAt(c, kId, id) && heroObject(id) == c && sameOwnerAsLocal(c) &&
+            readAt(c, kCreatureFlags, flags) && !(flags & kFlagPlayerControlled))
+        {
+            LOG("Party: a heavy blow would have destroyed what hero {} wears: kept", id);
+            return;
+        }
+        g_origLoseGear(creature, edx, flag);
+    }
 
     decltype(Addr::cStats_addExperience)::Ptr g_origAddExperience = nullptr;
     double g_share = 0;
@@ -504,8 +701,95 @@ namespace
     uint32_t freeCompanionId();
 }
 
+namespace
+{
+    // A savegame written while a companion is played keeps the owner byte of everything at that companion's id, but a load
+    // makes hero 1 the local hero again: the other heroes (and what they own) then belong to nobody who runs them, and the
+    // party shows only hero 1. Gives everything owned by another hero id to the local hero.
+    void adoptStrayOwners(uint32_t local)
+    {
+        bool stray[Party::kLastHeroId + 1] = {};
+        bool any = false;
+        for (uint32_t h = 1; h <= Party::kLastHeroId; ++h)
+        {
+            uint8_t owner = 0;
+            const uintptr_t o = heroObject(h);
+            if (o && readAt(o, kOwner, owner) && owner != local && owner >= 1 && owner <= Party::kLastHeroId)
+            {
+                stray[owner] = true;
+                any = true;
+            }
+        }
+        if (!any)
+        {
+            return;
+        }
+        for (uint32_t h = 1; h <= Party::kLastHeroId; ++h)
+        {
+            if (stray[h])
+            {
+                LOG("Party: {} objects of hero {} given to hero {} (a savegame of a played companion)",
+                    reown(static_cast<uint8_t>(h), static_cast<uint8_t>(local)), h, local);
+            }
+        }
+    }
+
+    // A hero that dies in single player comes back at its own respawn point (+0x2B9), which the game moves on only for the
+    // hero being played: a companion would still have the place it was recruited or brought from (another campaign's
+    // start), and the party follows it there. The respawn point is the party's: it goes from the played hero to the others.
+    void shareRespawnPoint(uintptr_t from, uintptr_t to)
+    {
+        uint8_t home[13] = {};
+        if (from && to && from != to && safeCopy(home, reinterpret_cast<const void*>(from + kHome), sizeof(home)))
+        {
+            safeCopy(reinterpret_cast<void*>(to + kHome), home, sizeof(home));
+        }
+    }
+
+    // A companion in the engine's death state with health again (a level gained, a heal that lands late) looks alive to
+    // mods, so nothing revives it, and the engine still removes its body with all it carries. It stays at 0 until revived.
+    void keepFallenDead(uint32_t played)
+    {
+        for (uint32_t id = 1; id <= Party::kLastHeroId; ++id)
+        {
+            const uintptr_t o = id != played ? heroObject(id) : 0;
+            uint16_t action = 0;
+            int32_t health = 0;
+            if (o && sameOwnerAsLocal(o) && readAt(o, kAction, action) && action == 9 && readAt(o, kHealth, health) &&
+                health > 0 && writeAt(o, kHealth, int32_t{0}))
+            {
+                LOG("Party: fallen hero {} had {} health while dying: set back to 0", id, health);
+            }
+        }
+    }
+}
+
 void Party::install()
 {
+    if (Addr::cCreature_motionFor)
+    {
+        Patch::hook(g_origMotionFor, Addr::cCreature_motionFor, hookMotionFor, "cCreature_motionFor");
+    }
+    if (Addr::cCreature_loseGear)
+    {
+        Patch::hook(g_origLoseGear, Addr::cCreature_loseGear, hookLoseGear, "cCreature_loseGear");
+    }
+    else
+    {
+        LOG("Party: the gear loss function was not found: a heavy blow can destroy what companions wear");
+    }
+    if (Addr::cCreature_die && Addr::g_simTime)
+    {
+        Patch::hook(g_origDie, Addr::cCreature_die, hookDie, "cCreature_die");
+    }
+    else
+    {
+        LOG("Party: the death function was not found: a Soul Catcher can take companions' corpses");
+    }
+    if (!installSurvivalRule())
+    {
+        LOG("Party: a Survival Bonus reset was not found: a companion's death resets the bonus");
+    }
     if (!Addr::cStats_addExperience)
     {
         LOG("Party: the experience function was not found: no shared experience");
@@ -521,12 +805,23 @@ void Party::frame()
     {
         return;
     }
+    keepFallenDead(World::localId());
     // The backpack page follows the local id (a load puts it back to 1; the UI may be rebuilt).
     static ULONGLONG nextTab = 0;
     const uint32_t localNow = World::localId();
     if (localNow && GetTickCount64() >= nextTab)
     {
         nextTab = GetTickCount64() + 2000;
+        adoptStrayOwners(localNow);
+        const uintptr_t played = heroObject(localNow);
+        for (uint32_t h = 1; h <= Party::kLastHeroId; ++h)
+        {
+            const uintptr_t o = heroObject(h);
+            if (o && sameOwnerAsLocal(o))
+            {
+                shareRespawnPoint(played, o);
+            }
+        }
         retargetInventory(localNow);
         retargetTaskbar(localNow);
         // only the hero the player plays keeps the game's own reactions off (a savegame of a played companion, or a load)
@@ -616,6 +911,26 @@ std::vector<uint32_t> Party::mercenaries()
         }
     }
     return out;
+}
+
+bool Party::creditsKill(uintptr_t killer)
+{
+    if (!killer || World::networkGame())
+    {
+        return false;
+    }
+    uint32_t ids[2] = {};
+    readAt(killer, kId, ids[0]);
+    readAt(killer, kMaster, ids[1]);
+    for (const uint32_t id : ids)
+    {
+        const uintptr_t o = heroObject(id);
+        if (o && sameOwnerAsLocal(o))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 bool Party::isHero(uint32_t id)
@@ -959,6 +1274,7 @@ bool Party::control(uint32_t id, const char*& error)
     }
     const uintptr_t p = players();
     const uintptr_t e = engine();
+    shareRespawnPoint(from, to);
     // The gold is the party's: it goes with control (unless the heroes keep their own).
     uint32_t goldFrom = 0, goldTo = 0;
     if (g_sharedPurse && readAt(from, kGold, goldFrom) && readAt(to, kGold, goldTo))
@@ -990,6 +1306,7 @@ bool Party::control(uint32_t id, const char*& error)
     {
         LOG("Party: the inventory window's backpack page was not found");
     }
+    moveInventoryMark(id);
     if (!retargetTaskbar(id))
     {
         LOG("Party: the taskbar was not found");

@@ -1323,6 +1323,8 @@ namespace
             lua_setfield(L, -2, "world_date");
             lua_pushboolean(L, s.picture);
             lua_setfield(L, -2, "picture");
+            lua_pushboolean(L, s.network);
+            lua_setfield(L, -2, "network");
             lua_rawseti(L, -2, ++i);
         }
         return 1;
@@ -1380,7 +1382,9 @@ namespace
     {
         uint32_t slot = 0;
         const char* error = "the slot is a whole number 0..32766";
-        return pushResult(L, checkSlot(L, 1, slot) && Savegames::remove(slot, error), error);
+        // The call first: the message is read after it (argument order is unspecified, it used to be read before).
+        const bool ok = checkSlot(L, 1, slot) && Savegames::remove(slot, error);
+        return pushResult(L, ok, error);
     }
 
     // native.save_load(slot) -> true | nil, message
@@ -1388,7 +1392,9 @@ namespace
     {
         uint32_t slot = 0;
         const char* error = "the slot is a whole number 0..32766";
-        return pushResult(L, checkSlot(L, 1, slot) && Savegames::load(slot, error), error);
+        // The call first: the message is read after it (argument order is unspecified, it used to be read before).
+        const bool ok = checkSlot(L, 1, slot) && Savegames::load(slot, error);
+        return pushResult(L, ok, error);
     }
 
     std::string upperName(lua_State* L, int index)
@@ -5708,9 +5714,9 @@ LuaHost::Answer LuaHost::damage(int damage, int victimType, int attackerType, in
     else if (lua_isnumber(L, -1))
     {
         const lua_Number v = lua_tonumber(L, -1);
-        if (v == v)     // not NaN; anything outside 0 .. 65534 saturates in the stub (no wrap around)
+        if (v == v)     // not NaN; anything outside 0 .. SiteHook::kMaxDamage saturates
         {
-            out = v >= 65535 ? 65534 : v <= 0 ? 0 : static_cast<int>(v);
+            out = v >= SiteHook::kMaxDamage ? SiteHook::kMaxDamage : v <= 0 ? 0 : static_cast<int>(v);
             answer = Answer::Value;
         }
     }

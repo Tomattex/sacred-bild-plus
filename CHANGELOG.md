@@ -46,6 +46,34 @@
 - The Paste button shows only over a text box that takes typing in an open window.
 - `gear.version` and the log show the DLL's real version instead of 0.1.0.
 - Realms work again next to SacredBild's lobby selector (Gear did not find the network menu's functions).
+- A hit is no longer cut to 65,534 damage (also with no mod loaded); the limit is now 20,000,000, and a `damage`
+  handler may return up to that.
+- With Sacred ReBorn, the arrows and the buy button on the combo master's Runen page no longer crash the game.
+- A mod loading a savegame from the menu after leaving a game is no longer refused as 'a save or load is pending'.
+- `gear.game.load` and `gear.game.delete_save` report their real error instead of the slot number message.
+- Mods never save or load a single player savegame in a network game (a LAN game counted as single player, a load
+  from the menus was not checked); `gear.game.saves` marks network savegames (`network`), `load` refuses them.
+- The Paste button no longer shows over a mod's screen (a modal one, a mod window on the box, a replaced window).
+- An art or spell a mod teaches (`creature:learn`) is filed in its own cooldown group (arts and spells were
+  swapped); heroes saved that way are put right when they load.
+- Buttons inside a CSS-scaled box (`transform: scale`) take their clicks, and the pad's, where they are drawn.
+- The lookup picker (`gear.lookup.pick`) stays inside its tooltip frame and no longer hides the frame's sides.
+- Mod documents no longer lose their text for a frame when another document's font atlas is rebuilt (a released
+  picture stays drawable for a few frames).
+- Icon buttons (`ibtn`, `kit.ibtn`) sit centred in a flex row.
+- `kit.page` gives the body the full width: a kit window without a width sizes itself instead of shrinking away.
+- A controlled companion's pickups land in its backpack after control changed with the inventory window open (they
+  vanished into the cursor's hand).
+- Companions come back after loading a savegame written while a companion was played.
+- Party heroes share the played hero's respawn point: a fallen party no longer comes back where a companion joined.
+- Party companions' kills (and their minions') count for the region boss and the kill statistics and fire
+  `kill.recorded`.
+- A Soul Catcher no longer takes the corpses of party members, so a fallen companion can still be revived.
+- A party Daemon that is not the played hero flies with Soaring Daemon (it stood and walked on the ground).
+- Only the main hero's death resets the Survival Bonus, not a companion's.
+- A fallen companion stays at 0 health until it is revived (a level gained while dying made it look alive, and the
+  game removed it with all it carried).
+- Companions (and the main hero while a companion is played) keep their gear when a heavy blow knocks them down.
 
 ## 0.3.0
 

@@ -266,6 +266,24 @@ GEAR = [
     ('g_creatureEventVtable', 0x0089095C, 'data'),
     ('g_antiCheatShadow1', 0x0182EE5C, 'data'),
     ('g_antiCheatShadow2', 0x0182EE60, 'data'),
+    # A creature's death (thiscall (creature), no arguments): at stage 0 (+0xFE) it sets stage 1 and stamps +0x104 with the
+    # simulation time (a double, ENG 00CD7A58). Under a Soul Catcher (an object of type 0x365 nearby) the stamp is set back,
+    # so the corpse goes after about 2 seconds (party.cpp keeps party members out of that).
+    ('cCreature_die', 0x0053E7C0, 'func'),
+    # Takes all 19 worn items off a creature and destroys them (thiscall (creature, flag), ret 4: a heavy blow from a much
+    # stronger enemy knocks a hero down); it returns at once only for the creature with the player's flag (+0x200 bit 6),
+    # so party.cpp spares the party's other heroes.
+    ('cCreature_loseGear', 0x0054CCC0, 'func'),
+    ('g_simTime', 0x00CD7A58, 'data', 0x0053E880),
+    # The two places a hero's death puts the Survival Bonus time back to 0 (party.cpp keeps both to hero 1). The death
+    # reward code (in a function around 0x5335F0) does it for every hero id up to 16: `call 00425290` (the statistics,
+    # the dying id as argument) before `call 004246D0`. The death step of a creature's action (in 0x586D80) does it for
+    # the local id: `call` of the players object, whose +0x14 the dying creature's id is compared with.
+    ('survivalRewardCall', 0x005335E7, 'code'),
+    ('survivalDeathCall', 0x005887F6, 'code'),
+    # The motion a creature takes for a doing (thiscall (creature, 0 stand / 1, 2 move / 3, 4, 5), ret 4 -> motion id):
+    # a Daemon with effect 50 gets the flying ones only with the player's flag (party.cpp gives them to companions too).
+    ('cCreature_motionFor', 0x005467A0, 'func'),
     # Custom classes (gear/classes.cpp). classOf (fastcall (creature) -> hero class 1..9) picks the action handler of a hero's
     # combat arts; the motion player (thiscall (creature, slot, three floats), ret 0x10) starts a motion slot; the learn function
     # (thiscall (stats, 0x16-byte entry by value), ret 0x18) appends an ability; the model manager (global pointer) holds the
@@ -321,6 +339,9 @@ GEAR = [
     # The kill statistics record (gear/killstat.cpp): thiscall on the statistics block, 17 stack words (ret 0x44); the death handlers call it for
     # a kill of the local hero or of a creature it owns. The event `kill.recorded` follows it.
     ('cKillStat_record', 0x00424250, 'func'),
+    # The death handler's test before it records a kill (in cCreature::receiveEvent): the killer is the local hero, or its leader (+0x251) is; this is the
+    # `jne rel32` past the record. EBX holds the killer. Party companions count too (gear/killstat.cpp).
+    ('killCreditBranch', 0x005348D1, 'code'),
     # The potion picker (gear/potionpick.cpp): stdcall (mode, flag, tier), ret 0xC; merchants and the loot of dying creatures call it. The event
     # `potion.pick` asks the mods first.
     ('potionPick', 0x0043B1A0, 'func'),

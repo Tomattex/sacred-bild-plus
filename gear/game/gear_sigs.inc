@@ -123,6 +123,12 @@ static const Sig::Entry kGearSigs[] = {
     {"g_creatureEventVtable", "C7 44 24 18 ?? ?? ?? ?? 89 7C 24 2C 89 7C 24 30", 4, Sig::Take::Abs32, &Gear::Addr::g_creatureEventVtable}, // 0089095C, 0088E95C
     {"g_antiCheatShadow1", "8B 0D ?? ?? ?? ?? 8A 47 38 8B F0 8B 11 C1 E6 08", 2, Sig::Take::Abs32, &Gear::Addr::g_antiCheatShadow1}, // 0182EE5C, 0182CDDC
     {"g_antiCheatShadow2", "8B 86 B4 03 00 00 8B 0D ?? ?? ?? ?? D1 E7 8B D7", 8, Sig::Take::Abs32, &Gear::Addr::g_antiCheatShadow2}, // 0182EE60, 0182CDE0
+    {"cCreature_die", "64 A1 00 00 00 00 6A FF 68 ?? ?? ?? ?? 50 64 89 25 00 00 00 00 81 EC AC 00 00 00 53", 0, Sig::Take::Match, &Gear::Addr::cCreature_die}, // 0053E7C0, 0053E630
+    {"cCreature_loseGear", "64 A1 00 00 00 00 6A FF 68 ?? ?? ?? ?? 50 64 89 25 00 00 00 00 81 EC 8C 00 00 00 57 8B F9 8B 87 00 02 00 00 C1 E8 06 A8 01", 0, Sig::Take::Match, &Gear::Addr::cCreature_loseGear}, // 0054CCC0, 0054CB30
+    {"g_simTime", "DD 05 ?? ?? ?? ?? 8D 6E 18 68 65 03 00 00 D9 9E 04 01 00 00", 2, Sig::Take::Abs32, &Gear::Addr::g_simTime}, // 00CD7A58, 00CD59D8
+    {"survivalRewardCall", "C7 84 24 A0 07 00 00 ?? ?? ?? ?? 8B 45 0C 50 E8 ?? ?? ?? ??", 15, Sig::Take::Match, &Gear::Addr::survivalRewardCall}, // 005335E7, 00533457
+    {"survivalDeathCall", "E8 ?? ?? ?? ?? 8B 56 04 8B 40 14 8B 4A 0C 3B C1", 0, Sig::Take::Match, &Gear::Addr::survivalDeathCall}, // 005887F6, 005886B6
+    {"cCreature_motionFor", "51 53 55 56 57 8B 7C 24 18 8B F1 85 FF", 0, Sig::Take::Match, &Gear::Addr::cCreature_motionFor}, // 005467A0, 00546610
     {"cCreature_classOf", "8B 41 10 3D CC 00 00 00 7F 28 74 6C", 0, Sig::Take::Match, &Gear::Addr::cCreature_classOf}, // 005500D0, 0054FF40
     {"cCreature_playMotion", "55 8B EC 83 E4 F8 83 EC 44 D9 45 14", 0, Sig::Take::Match, &Gear::Addr::cCreature_playMotion}, // 00593320, 00593290
     {"cStats_learnAbility", "83 EC 38 53 8B D9 89 5C 24 08 55 8B 93 06 01 00 00", 0, Sig::Take::Match, &Gear::Addr::cStats_learnAbility}, // 00580750, 00580610
@@ -148,6 +154,7 @@ static const Sig::Entry kGearSigs[] = {
     {"abilityDescribe2", "81 EC 04 08 00 00 53 56 57 8B F1 E8 ?? ?? ?? ??", 0, Sig::Take::Match, &Gear::Addr::abilityDescribe2}, // 004D27B0, 004D25F0
     {"cUI_Control_getRect", "83 EC 30 66 8B 41 2C 66 8B 51 2E 53", 0, Sig::Take::Match, &Gear::Addr::cUI_Control_getRect}, // 00732350, 00731C70
     {"cKillStat_record", "83 EC 10 8B 44 24 18 53 55 8B E9 8B 5C 24 1C", 0, Sig::Take::Match, &Gear::Addr::cKillStat_record}, // 00424250, 00424120
+    {"killCreditBranch", "8B 8B 51 02 00 00 3B C8 0F 85 ?? ?? ?? ?? 8B CE", 8, Sig::Take::Match, &Gear::Addr::killCreditBranch}, // 005348D1, 00534741
     {"potionPick", "56 BE 05 00 00 00 E8 ?? ?? ?? ?? 99 B9 E8 03 00 00", 0, Sig::Take::Match, &Gear::Addr::potionPick}, // 0043B1A0, 0043B070
     {"cObjectFX_setup", "64 A1 00 00 00 00 6A FF 68 ?? ?? ?? ?? 50 64 89 25 00 00 00 00 56 8B F1", 0, Sig::Take::Match, &Gear::Addr::cObjectFX_setup}, // 005A0C50, 005A0BC0
     {"particleMgr_add", "83 EC 0C 53 55 56 8B E9 57 89 6C 24 18", 0, Sig::Take::Match, &Gear::Addr::particleMgr_add}, // 007CB830, 007CB110

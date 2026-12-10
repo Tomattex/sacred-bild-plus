@@ -1,6 +1,7 @@
 #include "memfault.h"
 #include "save.h"
 #include "ui.h"
+#include "replace.h"
 #include "itemicon.h"
 #include "text.h"
 #include "automation.h"
@@ -440,10 +441,16 @@ namespace
         IDirectDrawSurface7* surface = nullptr;
         int texWidth = 0, texHeight = 0;
         bool failed = false;
+        // pictureRelease: the id stays drawable for a few more frames (commands recorded before the release, in this frame or in a
+        // published one the render thread still draws, name it: an RmlUi font atlas that another document's render rebuilt), then it goes.
+        bool released = false;
+        uint64_t releasedAt = 0;    // g_frame at the release
     };
     std::mutex g_pictureLock;
     std::map<uint32_t, Picture> g_pictures;
+    std::vector<uint32_t> g_releasedPictures;              // released, still drawable for a few frames (Picture::released)
     std::vector<IDirectDrawSurface7*> g_deadSurfaces;      // released by the next draw (the render thread)
+    uint64_t g_frame = 0;                                  // one step per layer drawn (releaseDeadPictures)
     uint32_t g_nextPicture = Ui::kPictureBase;
 
     int powerOfTwo(int n)
@@ -596,11 +603,36 @@ namespace
     std::map<uint32_t, std::shared_ptr<const MeshData>> g_meshes;
     uint32_t g_nextMesh = 1;
 
+    // How many g_frame steps (one per layer drawn) a released picture's id stays drawable: the rest of the frame being drawn and the next
+    // published one, with room (three layers a frame).
+    constexpr uint64_t kReleasedPictureFrames = 8;
+
     void releaseDeadPictures()
     {
         std::vector<IDirectDrawSurface7*> dead;
         {
             std::scoped_lock lock(g_pictureLock);
+            ++g_frame;
+            size_t pending = 0;
+            for (const uint32_t id : g_releasedPictures)
+            {
+                auto it = g_pictures.find(id);
+                if (it == g_pictures.end())
+                {
+                    continue;
+                }
+                if (g_frame < it->second.releasedAt + kReleasedPictureFrames)
+                {
+                    g_releasedPictures[pending++] = id;
+                    continue;
+                }
+                if (it->second.surface)
+                {
+                    g_deadSurfaces.push_back(it->second.surface);
+                }
+                g_pictures.erase(it);
+            }
+            g_releasedPictures.resize(pending);
             dead.swap(g_deadSurfaces);
         }
         for (IDirectDrawSurface7* s : dead)
@@ -1971,6 +2003,10 @@ namespace
         {
             return false;           // the game leaves the focus on the box of a window that was closed
         }
+        if (Replace::hides(owner))
+        {
+            return false;           // not drawn: a mod's screen is in the window's place
+        }
         if (savegame)
         {
             const uintptr_t offset = control - owner;
@@ -2169,15 +2205,14 @@ void Ui::pictureRelease(uint32_t id)
 {
     std::scoped_lock lock(g_pictureLock);
     auto it = g_pictures.find(id);
-    if (it == g_pictures.end())
+    if (it == g_pictures.end() || it->second.released)
     {
         return;
     }
-    if (it->second.surface)
-    {
-        g_deadSurfaces.push_back(it->second.surface);
-    }
-    g_pictures.erase(it);
+    // Not erased yet: commands recorded before the release may still draw it (releaseDeadPictures erases it a few frames on).
+    it->second.released = true;
+    it->second.releasedAt = g_frame;
+    g_releasedPictures.push_back(id);
 }
 
 uint32_t Ui::pictureCreate32(int width, int height, std::vector<uint32_t> pixels, bool premultiplied)

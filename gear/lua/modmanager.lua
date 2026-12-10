@@ -1471,7 +1471,10 @@ gear.on('draw', function(state)
     paste_shown = false
     if screen.open then return end
     local x, y, w, h = admin.text_focus()
+    if admin.modal_open() then return end      -- a mod's modal screen: the box lies behind it
     if not x then return end
+    -- A mod's window over the spot: no button on top of it.
+    if admin.mod_ui_at(x + w - PASTE.pad - PASTE.icon_w / 2, y + h / 2) then return end
     paste_shown = true
     local bh = math.max(12, math.min(h - 6, 22))
     local icon = paste_icon()

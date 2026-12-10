@@ -145,7 +145,7 @@ of `gear.config` (declare your own with `---@type {my_setting: number}` on a loc
 | `'drops.roll'` | A creature's loot function is about to run; a handler may change the rarity bonus or return false to cancel the roll. |
 | `'drops.select'` | The loot function asks the equipment type picker for an item; a handler may change the category, level or quality, or name the item type. |
 | `'effect.add'` | The engine adds a value to a creature's effect entry; a handler may decide what is stored (see `GearEffectAdd`). |
-| `'damage'` | The final damage of a hit, before the engine applies it; a handler may return another damage (16 bit, 0 to 65534). |
+| `'damage'` | The final damage of a hit, before the engine applies it; a handler may return another damage (0 to 20,000,000). |
 | `'ability.hit'` | A hit of a creature that has a combat art or spell (or a copy, ids from 100) in flight: `(attacker, victim, art, damage)`; `art` is the id the hero used (a copy's own id). |
 | `'ability.route'` | A hero has a combat art in flight and the engine asks which class's code runs it: `(type, art, vanilla, action, id)`; return a hero type 1 to 9 or nil. |
 | `'motion.select'` | A hero is about to play a motion slot: `(type, slot, id)`; return another slot (0 to 255) or nil. |
@@ -154,7 +154,7 @@ of `gear.config` (declare your own with `---@type {my_setting: number}` on a loc
 | `'master.exchange'` | The player pressed the exchange button (the engine has taken the price): `(rune, ability, count)`; return true when the mod did the exchange, so the engine's own (runes in, chosen rune out) is skipped. |
 | `'master.describe'` | The rune exchange page is drawn: `(rune, ability, count)` for the shown rune's art or spell; return a level to have the page write the engine's own "name - Level n" for it at the left of the page, nil or false for no text. |
 | `'master.maximum'` | The rune exchange page is drawn: `(rune, ability, count)`; return true to have it write the red "Maximum Level Attained" under the result box. |
-| `'kill.recorded'` | The engine recorded a kill of the local hero or of a creature it owns (minion, summon): `(e)`, see `GearKillRecorded`. Fires for every such kill, also those that give no experience; runs inside the engine's death handling. |
+| `'kill.recorded'` | The engine recorded a kill of the local hero or of a creature it owns (minion, summon), in single player also of a party hero or its minion: `(e)`, see `GearKillRecorded`. Fires for every such kill, also those that give no experience; runs inside the engine's death handling. |
 | `'potion.pick'` | The engine picks the item type of a random potion (a merchant's stock, a creature's drop): `(e)`, see `GearPotionPick`; return an item type to use that one, or nil for the engine's pick. |
 | `'rune.usable'` | A hero type is checked for the class mask of an ability (reading a rune): `(type, ability, vanilla)`; return true or false, or nil to leave it. |
 | `'pfx.select'` | An art or spell is making an effect (the engine sets up an effect object of type `fx`): `(ctx)`, see `GearPfxContext`; return the id of a `gear.pfx` variant to use, or nil for the engine's own look. Asked for every effect while a handler exists, so keep it short. |
@@ -1327,7 +1327,7 @@ Boss modifiers of one creature (`creature:set_modifiers`). A field left out does
 |---|---|---|
 | `health` | `number` | Maximum health as a multiple of the creature's own (0.01 to 100000); the creature starts at full health. (optional) |
 | `max_hp` | `integer` | Maximum health as an absolute number (wins over `health`). (optional) |
-| `damage` | `number` | Multiplier of the damage the creature deals (0 to 1000; the engine keeps 16 bit: at most 65534 per hit). (optional) |
+| `damage` | `number` | Multiplier of the damage the creature deals (0 to 1000; a hit is at most 20,000,000). (optional) |
 | `taken` | `number` | Multiplier of the damage the creature takes (0 to 1000; 0.5 is a deflecting armour, 0 immunity). (optional) |
 | `deflect` | `number` | Chance 0 to 1 that a hit does no damage at all. (optional) |
 | `reflect` | `number` | Fraction (0 to 10) of the damage the creature takes that the attacker takes back. The attacker keeps at least 1 hit point (reflection never kills); nothing is reflected onto the creature itself. (optional) |
@@ -2704,6 +2704,7 @@ The savegame being played.
 | `level` | `integer` | The hero's level, 0 if unknown. |
 | `version` | `integer` | The savegame format (0x1B for Sacred Gold). |
 | `compatible` | `boolean` | Whether this game can load it (`version` is 0x1B). |
+| `network` | `boolean` | Saved in a network game: the game loads it only when hosting one (`load` refuses it). |
 | `time` | `number` | When it was saved (unix seconds, from the time the game wrote into it); 0 in old savegames. |
 | `mtime` | `number` | The file's last write (unix seconds). |
 | `size` | `number` | Bytes. |
@@ -2725,7 +2726,7 @@ The savegame's picture (128 x 96, what the game captured when it was saved) as a
 
 #### `gear.game.load(slot) -> boolean?, string?`
 
-Loads a savegame, as the savegame window's Load does: in a single player game or from the menus (the open savegame window closes). Refuses a savegame of another version.
+Loads a savegame, as the savegame window's Load does: in a single player game or from the menus (the open savegame window closes). Refuses a savegame of another version or of a network game, and refuses in a network game and its menus.
 
 - `slot`: `integer`
 - returns `ok` `boolean?`
