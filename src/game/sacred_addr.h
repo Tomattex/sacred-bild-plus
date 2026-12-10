@@ -117,10 +117,13 @@ namespace Sacred::Addr
     inline Thiscall<uint32_t(cUI_Popup* self, uint32_t a, uint32_t b, uint32_t c)> cUI_Popup_setTextId{};
     inline Thiscall<void(cUI_Popup* self)> cUI_Popup_layout{};  // ENG 006E7AF0
     inline Thiscall<void(cUI_Window2* self)> cUI_Window2_layoutChildren{}; // ENG 00727B30
-    // Draws the item held by the cursor at the cursor; every window that takes items (inventory, chest, cube,
-    // trade, merchant, blacksmith) calls it from its render with (device, 1).
+    // Draws an item grid: its cells (background, colored by state), its items and the item held by the cursor at
+    // the cursor; every window that takes items (inventory, chest, cube, trade, merchant, blacksmith) calls it from
+    // its render with (device, 1).
     // ENG 005DC430; flag: a short
     inline Thiscall<void(void* self, IDirect3DDevice7* device, int flag)> cInventoryEntry_render{};
+    // Its renderFlags.set(Z, off) before the colored cells of the grid (game/inventory_cells.h).
+    inline uintptr_t inventoryCellFlagsCall{};          // ENG 005DC903
 
     // UI-side reads of the cursor: cMouse_instance() followed by reads of +4/+8 only, and the calls of cMouse::getX
     // (ENG 00655850), getY (00655860) and getCursorPos. SacredBild gives them the cursor in the current UI frame.

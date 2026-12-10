@@ -27,6 +27,7 @@
 #include "game/sound_lock.h"
 #include "game/sound_voices.h"
 #include "game/sprite_quads.h"
+#include "game/inventory_cells.h"
 #include "game/text_edit.h"
 #include "game/ui_anchor.h"
 #include "game/ui_windows.h"
@@ -145,6 +146,7 @@ void Sacred::installHooks()
     Movie::install();
     Screenshot::install();
     TextEdit::install();
+    InventoryCells::install();
     VersionLabel::install();
     LobbySelect::install();
     MapCache::install();
