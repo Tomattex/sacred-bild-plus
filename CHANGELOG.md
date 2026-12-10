@@ -53,6 +53,7 @@
 - Party companions' kills (and their minions') count for the region boss and the kill statistics and fire
   `kill.recorded`.
 - A Soul Catcher no longer takes the corpses of party members, so a fallen companion can still be revived.
+- A party Daemon that is not the played hero flies with Soaring Daemon (it stood and walked on the ground).
 
 ## 0.3.0
 

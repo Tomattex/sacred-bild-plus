@@ -340,6 +340,8 @@ namespace Gear::Addr
     // ENG 0053E7C0: a creature's death, thiscall; ENG 00CD7A58: the simulation time its corpse timer (+0x104) counts from.
     inline Sacred::Thiscall<void(void* creature)> cCreature_die{};
     inline Sacred::Global<double> g_simTime{};
+    // ENG 005467A0: the motion a creature takes for a doing (0 stand, 1 and 2 move, ...), thiscall, ret 4.
+    inline Sacred::Thiscall<int(void* creature, int doing)> cCreature_motionFor{};
     // ENG 0057F8D0: the level an amount of experience gives, thiscall (stats, experience) -> level, ret 4.
     inline Sacred::Thiscall<uint32_t(void* stats, uint32_t experience)> cStats_levelOnExp{};
     // ENG 00556A30 / 00555E00 / 005D9860 / 005D8730 / 00546F80 / 0054E6D0: what the taskbar's weapon slot keys do
