@@ -38,6 +38,8 @@
 - Mods never save or load a single player savegame in a network game (a LAN game counted as single player, a load
   from the menus was not checked); `gear.game.saves` marks network savegames (`network`), `load` refuses them.
 - The Paste button no longer shows over a mod's screen (a modal one, a mod window on the box, a replaced window).
+- An art or spell a mod teaches (`creature:learn`) is filed in its own cooldown group (arts and spells were
+  swapped); heroes saved that way are put right when they load.
 
 ## 0.3.0
 

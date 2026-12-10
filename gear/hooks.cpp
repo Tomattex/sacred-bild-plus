@@ -36,6 +36,11 @@ namespace
         Drops::frame();
         Party::frame();
         Buffs::frame();
+        static unsigned frames = 0;
+        if (++frames % 32 == 0)
+        {
+            Classes::repairKinds();     // a savegame or hero file may bring entries an older learn() misfiled
+        }
         LuaHost::frame(dt);
     }
 }
