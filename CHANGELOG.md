@@ -37,6 +37,7 @@
 - `gear.game.load` and `gear.game.delete_save` report their real error instead of the slot number message.
 - Mods never save or load a single player savegame in a network game (a LAN game counted as single player, a load
   from the menus was not checked); `gear.game.saves` marks network savegames (`network`), `load` refuses them.
+- The Paste button no longer shows over a mod's screen (a modal one, a mod window on the box, a replaced window).
 
 ## 0.3.0
 
