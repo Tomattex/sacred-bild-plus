@@ -6,15 +6,17 @@ And as expected, this is obviously AI assisted.
 
 ## New features
 - Support for >60FPS in the menu.
-- Fullscreen mode.
-- Menus and loading screens fill the whole screen (no 4:3 bars).
-- Skip the intro logo movies.
+- Stretched fullscreen mode at native resolution.
+- DiscordRPC support.
+- Menus and loading screens fill the whole screen (so no 4:3 bars).
+- Skip intro & logo movies.
 - Lobby server switcher in the multiplayer menu.
-- Active effects next to the portrait, with time left and the name on hover (Mentor and Undead Death potions too).
-- Colors and icons in character names (right click the name field).
-- Text boxes: movable caret, selection, copy and paste.
-- Reworked settings window.
-- Discord shows what you play: hero, class, level, region, single player or online.
+- Active effects next to the portrait, with time left and the name on hover.
+- Right click the character name field to add colors and icons.
+- Selection, copy and paste support for text boxes.
+- Reworked launcher.
+
+## Optimizations
 - Worlds load about 2 seconds faster.
 - More FPS in big fights: spell effects and item sparkles drawn in batches, faster animation math.
 
