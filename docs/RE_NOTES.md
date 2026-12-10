@@ -807,6 +807,19 @@ second; SacredBild makes that `[Net] JoinTimeout`, 30 s by default); loading may
 (`+0x6C..+0x6E`, cleared by `cNetServer_onReceive`) kick the player; idle warning at 14 min, kick at 15 min
 (`+0x68` last activity, not the host).
 
+**The pump and joining** (`[Debug] NetTrace` logs both): the network pump `0x7DC260` (thiscall on the network object,
+no arguments) runs every frame from the menus (UI thread) and the engine; its dispatcher reads each message's type at
+`0x7DCF75` (`mov ax, [eax+0Eh]`; the message's first word: size with the header in bits 0-21, sender in 27-31) and
+jumps through the index table `0x7E4180` and the case table `0x7E3EB0`. A joined game starts in the pump
+(`0x7DC9A1`..`0x7DCA0A`) once the list at `net + 0x3A54` is filled, `net + 1` (or bit 7 of the client's
+`+0x40424`), `+7`, `+0x48` (set by message `0x14`, or `0x11` unless bit 1 of the client's `+0x40424`) and `+0x49`
+(message `0x132`, the hero from the server in Closed Net; LAN and Open Net have it set already) are set: it closes the
+lobby connection (`0x7D5B20`) and sends event `0x137` to cNet's handler `0x7D8950`. On a LAN all of that is there
+~120 ms after the connect. While the world loads, the engine thread draws the loading screen
+(`cEngine_renderThreadRun`, `0x60E542`: `dxDriver7_drawLoadingScreen`, then `push 0Ah` and the `Sleep` and pump at
+`0x60EFE8`); the main thread loads, and waits for the server in `Sleep(100)` loops (`0x8135DF`, `0x81387E`). Before
+the server's go-ahead the client sends ~300 KB (eight messages of 8-70 KB).
+
 ## Input, the world pick and the options window (controller)
 
 - The window thread: `WinMain` (`0x817B30`) creates the main window, calls `bringToFront` (`0x811440`, thiscall on

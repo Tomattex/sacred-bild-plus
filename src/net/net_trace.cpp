@@ -1,11 +1,14 @@
 #include "net/net_trace.h"
 #include "config/debug.h"
+#include "game/sacred_addr.h"
 #include "log.h"
 #include "patch.h"
+#include "sig.h"
 
 #include <winsock2.h>
 #include <intrin.h>
 
+#include <atomic>
 #include <cstdint>
 #include <cstring>
 #include <mutex>
@@ -42,6 +45,13 @@ namespace
         QueryPerformanceCounter(&c);
         return static_cast<double>(c.QuadPart) / perMs;
     }
+
+    // What the game does with its messages is logged for a minute after each connect (in game there are hundreds a
+    // second).
+    constexpr double kActiveMs = 60000.0;
+    std::atomic<double> g_activeUntil = 0.0;
+
+    bool active() { return nowMs() < g_activeUntil.load(std::memory_order_relaxed); }
 
     // --- TinCat's sockets ---
 
@@ -116,6 +126,7 @@ namespace
             sock.start = t0;
             sock.connected = result == 0;
         }
+        g_activeUntil = t0 + kActiveMs;
         LOG("NetTrace: {:x} {} connect: {} after {:.0f} ms", s, peer,
             result == 0 ? std::string("connected") : err == WSAEWOULDBLOCK ? std::string("under way (non-blocking)")
                                                                                : Fmt::format("error {}", err),
@@ -244,6 +255,107 @@ namespace
         return result;
     }
 
+    // --- what the game makes of it: each message the pump dispatches, and the pump's state ---
+
+    // cNet's pump (thiscall on the network object, no arguments), called every frame by the menus and the engine; the
+    // dispatcher in it reads each message's type at `mov ax, [eax+0Eh]; mov ebx, esi` (eax the message, esi its first
+    // word: size in bits 0-21 with the header, sender in 27-31; ecx the header size).
+    uintptr_t g_pump = 0;           // ENG 007DC260
+    uintptr_t g_dispatchType = 0;   // ENG 007DCF75
+    const Sig::Entry kSigs[] = {
+        {"netPump", "6A FF 64 A1 00 00 00 00 68 ?? ?? ?? ?? 50 B8 E4 30 00 00", 0, Sig::Take::Match, &g_pump},
+        {"netDispatchType", "8B 44 24 2C 8B 30 8D 2C 01 66 8B 40 0E 8B DE 8B D0 81 E3 FF FF 3F 00", 9, Sig::Take::Match,
+            &g_dispatchType},
+    };
+
+    using PumpFn = uint32_t(__fastcall*)(uint8_t* net, void* edx);
+    PumpFn g_origPump = nullptr;
+    uintptr_t g_dispatchBack = 0;
+
+    void __cdecl onMessage(const uint8_t* msg, uint32_t headerSize)
+    {
+        if (!active())
+        {
+            return;
+        }
+        uint32_t word = 0;
+        uint16_t type = 0;
+        std::memcpy(&word, msg, 4);
+        std::memcpy(&type, msg + 0xE, 2);
+        LOG("NetTrace: message 0x{:x}, {} bytes, from {}", type, (word & 0x3FFFFF) - headerSize, word >> 27);
+    }
+
+    __declspec(naked) void dispatchStub()
+    {
+        __asm {
+            pushad
+            push ecx
+            push eax
+            call onMessage
+            add esp, 8
+            popad
+            mov ax, word ptr [eax + 0x0E]
+            mov ebx, esi
+            jmp dword ptr [g_dispatchBack]
+        }
+    }
+
+    // What the pump tests before it closes the lobby and starts a joined game (0x7DC9A1..0x7DCA0A): flags +1..+7, +0x48
+    // (set by message 0x14 or 0x11), +0x49 (message 0x132, the hero from the server), a list at +0x3A54 that must
+    // not be empty, and the game client's (cGCclass) +0x2B and flag word +0x40424. Logged when any of it changes.
+    std::string pumpState(const uint8_t* net)
+    {
+        uint32_t listBegin = 0, listEnd = 0;
+        std::memcpy(&listBegin, net + 0x3A54, 4);
+        std::memcpy(&listEnd, net + 0x3A58, 4);
+        std::string text = Fmt::format("net {:02x} {:02x} {:02x} {:02x} {:02x} {:02x} {:02x} {:02x}, +2a {:02x}, +48 {:02x}, "
+            "+49 {:02x}, list {}", net[0], net[1], net[2], net[3], net[4], net[5], net[6], net[7], net[0x2A], net[0x48],
+            net[0x49], listEnd != listBegin ? "filled" : "empty");
+        if (const auto* client = Sacred::Addr::g_pGameClient ? reinterpret_cast<const uint8_t*>(*Sacred::Addr::g_pGameClient)
+                                                             : nullptr)
+        {
+            uint32_t flags = 0;
+            std::memcpy(&flags, client + 0x40424, 4);
+            text += Fmt::format(" | client +2b {:02x}, flags {:08x}", client[0x2B], flags);
+        }
+        return text;
+    }
+
+    std::string g_lastPumpState;    // the pump runs on one thread at a time (it takes the network mutex)
+
+    uint32_t __fastcall hookPump(uint8_t* net, void* edx)
+    {
+        if (net && active())
+        {
+            std::string state = pumpState(net);
+            if (state != g_lastPumpState)
+            {
+                LOG("NetTrace: pump state {}", state);
+                g_lastPumpState = std::move(state);
+            }
+        }
+        return g_origPump(net, edx);
+    }
+
+    bool installMessages()
+    {
+        if (Sig::resolve(kSigs) != 0 || !Patch::verify(g_dispatchType, {0x66, 0x8B, 0x40, 0x0E, 0x8B, 0xDE}))
+        {
+            return false;
+        }
+        Patch::begin();
+        Patch::hook(g_origPump, g_pump, &hookPump, "cNet::pump");
+        if (!Patch::commit())
+        {
+            return false;
+        }
+        g_dispatchBack = g_dispatchType + 6;
+        uint8_t jmp[6] = {0xE9, 0, 0, 0, 0, 0x90};
+        const int32_t rel = static_cast<int32_t>(reinterpret_cast<uintptr_t>(&dispatchStub) - (g_dispatchType + 5));
+        std::memcpy(jmp + 1, &rel, sizeof(rel));
+        return Patch::write(g_dispatchType, jmp, sizeof(jmp));
+    }
+
     // --- the game's wait loops ---
 
     // Consecutive Sleep calls from one place with (almost) nothing in between: a loop waiting for something.
@@ -302,6 +414,8 @@ void NetTrace::install()
         hook("send", g_send, &hookSend) && hook("recv", g_recv, &hookRecv) &&
         hook("closesocket", g_closesocket, &hookCloseSocket) && hook("gethostbyname", g_gethostbyname, &hookGetHostByName);
     g_sleep = reinterpret_cast<SleepFn>(Patch::iat("KERNEL32.dll", "Sleep", reinterpret_cast<void*>(&hookSleep)));
-    LOG("NetTrace: {}, {}", sockets ? "TinCat's sockets traced" : "TinCat's sockets not found",
-        g_sleep ? "the game's waits too" : "not the game's waits");
+    const bool messages = installMessages();
+    LOG("NetTrace: {}, {}, {}", sockets ? "TinCat's sockets traced" : "TinCat's sockets not found",
+        g_sleep ? "the game's waits too" : "not the game's waits",
+        messages ? "and the messages the game handles" : "not the messages the game handles (pump not found)");
 }
