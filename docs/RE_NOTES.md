@@ -820,6 +820,14 @@ lobby connection (`0x7D5B20`) and sends event `0x137` to cNet's handler `0x7D895
 `0x60EFE8`); the main thread loads, and waits for the server in `Sleep(100)` loops (`0x8135DF`, `0x81387E`). Before
 the server's go-ahead the client sends ~300 KB (eight messages of 8-70 KB).
 
+**Reading the paks**: the game reads `tiles.pak`, `mixed.pak`, `Items.pak`, `Items03.pak` and `sndProfiles.pak`
+through the C runtime (`fseek` `0x8498CD`, `ftell` `0x84A45D`, `fread` `0x849986`; `_lseek` `0x84F430`
+-> `SetFilePointer`, `_read` `0x84F5E4` -> `ReadFile`) with a 512-byte stream buffer and a seek (and a tell) before
+nearly every read, so each read is a `ReadFile` of 512 bytes: entering a world read `tiles.pak` (6.8 MB) 13 times
+over and `mixed.pak` (14 MB) 8.5 times over, ~1.2 million system calls, ~2 s with the files in Windows' cache; at
+start-up `Items.pak` and `Items03.pak` are read 7 times over. SacredBild maps files up to 64 MB that sacred.exe opens
+to read and answers their reads and seeks from memory (`[Render] MappedFiles`, `src/game/mapped_files.cpp`).
+
 ## Input, the world pick and the options window (controller)
 
 - The window thread: `WinMain` (`0x817B30`) creates the main window, calls `bringToFront` (`0x811440`, thiscall on

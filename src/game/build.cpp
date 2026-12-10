@@ -7,6 +7,7 @@
 #include "game/d3d_stats.h"
 #include "game/fast_math.h"
 #include "game/file_cache.h"
+#include "game/mapped_files.h"
 #include "game/file_io_stats.h"
 #include "game/sacred_addr.h"
 #include "game/focus.h"
@@ -182,6 +183,7 @@ void Sacred::installHooks()
         WorldPasses::install();
         FileIoStats::install();
     }
+    MappedFiles::install();     // after FileIoStats, which calls Windows directly: mapped handles never reach it
     Connection::install(false);
     ObjectRefs::install();
     UdpTransport::install(false);

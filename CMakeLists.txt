@@ -87,6 +87,7 @@ set(DDRAW_SOURCES
   src/game/fast_math.cpp
   src/game/file_io_stats.cpp
   src/game/file_cache.cpp
+  src/game/mapped_files.cpp
   src/game/ground_quads.cpp
   src/game/sprite_quads.cpp
   src/game/inventory_cells.cpp

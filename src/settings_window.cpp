@@ -465,6 +465,9 @@ namespace
         ui.check(L"Keep the game's files in memory", {L"Render", L"WarmFileCache"}, Config::render.warmFileCache)
             .tip(L"Read the game's pak files and music once in the background, so that the game's reads while playing "
                  L"come from Windows' file cache instead of the drive (each read from an idle drive was a hitch).");
+        ui.check(L"Read small files from memory", {L"Render", L"MappedFiles"}, Config::render.mappedFiles)
+            .tip(L"Read the game's smaller files (up to 64 MB, such as the ground's and the objects' paks) from memory "
+                 L"instead of a system call per read: entering a world read them 512 bytes at a time, over a million calls.");
         ui.check(L"Faster math helpers", {L"Render", L"FastMath"}, Config::render.fastMath)
             .tip(L"Replace the game's slow x87 math (float to integer conversion, the teleporter ripple's sine and "
                  L"cosine) with faster code that gives the same results.");

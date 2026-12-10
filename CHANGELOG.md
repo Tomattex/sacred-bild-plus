@@ -4,6 +4,9 @@
 
 ### SacredBild
 
+- Loading a world (single player, or joining a network game) takes ~2 s less, and the game starts up to ~1 s faster:
+  the game read its ground and object paks 512 bytes at a time with a seek before each read, over a million system
+  calls per world; files up to 64 MB are now read from memory (new setting `[Render] MappedFiles`, on by default).
 - `[Debug] NetTrace` logs a timeline of connecting to the lobby or a gameserver: each connection's sends and
   receives, the messages the game handles and the game's waits for replies.
 

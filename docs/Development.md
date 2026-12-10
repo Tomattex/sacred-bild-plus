@@ -64,6 +64,7 @@ What the game's code at those addresses does is in [`RE_NOTES.md`](RE_NOTES.md),
 | `src/game/sound_lock.*` | The sound system's kernel mutex as a user-mode lock (`[Render] SoundLock`) |
 | `src/game/sound_voices.*` | A sound effect with all 22 voices busy takes the one that ends soonest instead of being dropped |
 | `src/game/d3d_stats.*` | `[Debug] D3DStats` frame statistics |
+| `src/game/mapped_files.*` | Files up to 64 MB the game opens to read, mapped into memory and read from there (`[Render] MappedFiles`) |
 | `src/game/file_cache.*` | The pak files and music read once in the background into Windows' file cache (`[Render] WarmFileCache`) |
 | `src/game/file_io_stats.*` | `[Debug] D3DStats`: the game's and Miles' file opens and reads timed, slow ones logged |
 | `src/game/controller.*` | `[Controller]`: the pad driving the game through injected input and its own cursor (walking, attacks, windows) |
