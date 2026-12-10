@@ -42,6 +42,8 @@
   swapped); heroes saved that way are put right when they load.
 - Buttons inside a CSS-scaled box (`transform: scale`) take their clicks, and the pad's, where they are drawn.
 - The lookup picker (`gear.lookup.pick`) stays inside its tooltip frame and no longer hides the frame's sides.
+- Mod documents no longer lose their text for a frame when another document's font atlas is rebuilt (a released
+  picture stays drawable for a few frames).
 
 ## 0.3.0
 
