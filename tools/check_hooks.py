@@ -40,6 +40,7 @@ HOOKS = {
     0x00635FE0: ('layerRecordCache', 1),
     0x00635E50: ('recordCache', 1),
     0x00640410: ('recordMapFind (called)', 1),
+    0x0063D910: ('recordMapErase (called)', 1),
     0x0065E7A0: ('cTextureManager::init', 1),
     0x0080E680: ('cTextTable::load', 1),
     0x00676200: ('cMSS::cMSS', 3),
