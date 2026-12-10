@@ -380,6 +380,9 @@ namespace Gear::Addr
     // creature at [esp+0x18] before the push) and the party column's (the creature in edi). gear/classes.cpp redirects both.
     inline uintptr_t heroPortraitCall{};
     inline uintptr_t partyPortraitCall{};
+    // ENG 0044B5C9: the world draw of a 3D object asks the type manager (004262B0, thiscall (type)) for its type's texture (the record's
+    // +8; the object in esi) and gives the whole model that texture where there is one. gear/classes.cpp redirects it for set_model.
+    inline uintptr_t drawTypeTextureCall{};
     // ENG 00672A60: stdcall (text id, wchar_t* begin, end, capacity end), ret 0x10: sets a text resource; the buffer
     // (engine_alloc) becomes the engine's, which frees it. The heroes' names are the texts 0x26FF + hero id.
     inline uintptr_t textResources_set{};

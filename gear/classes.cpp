@@ -215,6 +215,36 @@ namespace
         }
     }
 
+    // The world draw gives the whole model its type's texture (004262B0: the type record's +8), where the type has one: a body of another
+    // type was drawn in the creature's own (a wolf's fur on an ogre), on a hero (whose type has none: its equipment dresses it) in none,
+    // white. A creature with a model of its own asks for the model's.
+    using TypeTextureFn = uint32_t(__fastcall*)(void* types, void* edx, uint32_t type);
+    TypeTextureFn g_typeTexture = nullptr;
+    uint32_t __stdcall drawTexture(void* types, uint32_t type, void* object)
+    {
+        if (g_ownAny.load(std::memory_order_relaxed) && object)
+        {
+            if (const uint32_t model = modelFor(reinterpret_cast<uintptr_t>(object)))
+            {
+                type = model;
+            }
+        }
+        return g_typeTexture(types, nullptr, type);
+    }
+
+    // Stand in for `call 004262B0` (thiscall on the type manager, one argument) and hand the object in esi on.
+    __declspec(naked) void drawTextureThunk()
+    {
+        __asm
+        {
+            push esi
+            push dword ptr [esp + 8]
+            push ecx
+            call drawTexture
+            ret 4
+        }
+    }
+
     bool reloadModel(uintptr_t address)
     {
         uint32_t flags = 0;
@@ -476,6 +506,11 @@ bool Classes::install()
     }
     if (Addr::creaturePortraitImage && Addr::heroPortraitCall) ok = Patch::redirectCall(Addr::heroPortraitCall, reinterpret_cast<const void*>(heroPortraitThunk)) && ok;
     if (Addr::creaturePortraitImage && Addr::partyPortraitCall) ok = Patch::redirectCall(Addr::partyPortraitCall, reinterpret_cast<const void*>(partyPortraitThunk)) && ok;
+    if (const uintptr_t site = Addr::drawTypeTextureCall; site && Patch::verify(site, {0xE8}))
+    {
+        g_typeTexture = reinterpret_cast<TypeTextureFn>(site + 5 + *reinterpret_cast<const int32_t*>(site + 1));
+        ok = Patch::redirectCall(site, reinterpret_cast<const void*>(drawTextureThunk)) && ok;
+    }
     if (Addr::cCreature_update) ok = Patch::hook(g_origUpdate, Addr::cCreature_update, hookUpdate, "cCreature_update") && ok;
     if (Addr::cCreature_playAnim) ok = Patch::hook(g_origCreatureAnim, Addr::cCreature_playAnim, hookCreatureAnim, "cCreature_playAnim") && ok;
     if (Addr::cCreature_showEquipment) ok = Patch::hook(g_origShowEquipment, Addr::cCreature_showEquipment, hookShowEquipment, "cCreature_showEquipment") && ok;

@@ -268,6 +268,9 @@ GEAR = [
     # (creature:set_model) shows that model's portrait.
     ('heroPortraitCall', 0x006D76B8, 'code'),
     ('partyPortraitCall', 0x006D8AEA, 'code'),
+    # The world draw's `call 004262B0` for the object's type texture (the object in esi): gear/classes.cpp redirects it, so a creature with
+    # a model of its own (creature:set_model) is drawn in that model's texture.
+    ('drawTypeTextureCall', 0x0044B5C9, 'code'),
     ('g_creatureEventVtable', 0x0089095C, 'data'),
     ('g_antiCheatShadow1', 0x0182EE5C, 'data'),
     ('g_antiCheatShadow2', 0x0182EE60, 'data'),

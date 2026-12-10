@@ -122,6 +122,7 @@ static const Sig::Entry kGearSigs[] = {
     {"creaturePortraitImage", "8B 4C 24 04 33 C0 49 81 F9 C9 02 00 00", 0, Sig::Take::Match, &Gear::Addr::creaturePortraitImage}, // 00435D30, 00435C00
     {"heroPortraitCall", "8B 4C 24 18 8B 41 10 8B 0D ?? ?? ?? ?? 50 E8 ?? ?? ?? ?? 85 C0", 14, Sig::Take::Match, &Gear::Addr::heroPortraitCall}, // 006D76B8
     {"partyPortraitCall", "8B 47 10 8B 0D ?? ?? ?? ?? 50 E8 ?? ?? ?? ?? 3B C5 0F 84", 10, Sig::Take::Match, &Gear::Addr::partyPortraitCall}, // 006D8AEA
+    {"drawTypeTextureCall", "8A 15 ?? ?? ?? ?? 8B 46 10 8B 0D ?? ?? ?? ?? 80 FA 01 50 0F 93 C3 E8", 22, Sig::Take::Match, &Gear::Addr::drawTypeTextureCall}, // 0044B5C9
     {"g_creatureEventVtable", "C7 44 24 18 ?? ?? ?? ?? 89 7C 24 2C 89 7C 24 30", 4, Sig::Take::Abs32, &Gear::Addr::g_creatureEventVtable}, // 0089095C, 0088E95C
     {"g_antiCheatShadow1", "8B 0D ?? ?? ?? ?? 8A 47 38 8B F0 8B 11 C1 E6 08", 2, Sig::Take::Abs32, &Gear::Addr::g_antiCheatShadow1}, // 0182EE5C, 0182CDDC
     {"g_antiCheatShadow2", "8B 86 B4 03 00 00 8B 0D ?? ?? ?? ?? D1 E7 8B D7", 8, Sig::Take::Abs32, &Gear::Addr::g_antiCheatShadow2}, // 0182EE60, 0182CDE0
