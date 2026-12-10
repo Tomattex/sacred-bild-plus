@@ -9,6 +9,7 @@
 #include "sacred/ui.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <cstdint>
 #include <cstdlib>
@@ -72,6 +73,7 @@ namespace
     bool g_inOpen = false;
     uint32_t g_openFlag = 0;
     uint32_t g_port = 0;                            // the port the lobby connection gets, 0: the options'
+    std::atomic<uint8_t*> g_net = nullptr;          // the network object (one for the whole run)
 
     bool validHost(const std::string& host)
     {
@@ -325,6 +327,7 @@ namespace
 
     void __fastcall hookOpenScreen(void* net, void* edx, uint32_t flag)
     {
+        g_net = static_cast<uint8_t*>(net);
         const bool outer = !g_inOpen;
         g_inOpen = true;
         g_openFlag = flag;
@@ -733,4 +736,10 @@ bool LobbySelect::message(UINT message, WPARAM wParam)
     // A click elsewhere closes the list and goes on to the menu.
     g_open = g_adding = false;
     return false;
+}
+
+uint16_t LobbySelect::lobbyPort()
+{
+    const uint8_t* net = g_net.load();
+    return static_cast<uint16_t>(net ? *reinterpret_cast<const uint32_t*>(net + kPortField) : kDefaultPort);
 }

@@ -1,6 +1,8 @@
 #include "net/net_trace.h"
 #include "config/debug.h"
 #include "game/sacred_addr.h"
+#include "game/ui_nav.h"
+#include "game/ui_state.h"
 #include "log.h"
 #include "patch.h"
 #include "sig.h"
@@ -112,11 +114,50 @@ namespace
         return it->second;
     }
 
+    // "module+offset" of a code address.
+    std::string where(const void* p)
+    {
+        HMODULE module = nullptr;
+        char path[MAX_PATH] = "?";
+        if (!GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                static_cast<const char*>(p), &module) ||
+            !GetModuleFileNameA(module, path, sizeof(path)))
+        {
+            return Fmt::format("{:08x} (no module)", reinterpret_cast<uintptr_t>(p));
+        }
+        const char* name = std::strrchr(path, '\\');
+        return Fmt::format("{}+{:x}", name ? name + 1 : path,
+            reinterpret_cast<uintptr_t>(p) - reinterpret_cast<uintptr_t>(module));
+    }
+
+    // Who answers TinCat's connect, and whether Winsock's own connect still starts as Windows ships it (mov edi, edi;
+    // push ebp; mov ebp, esp) or something jumps away from it.
+    std::string connectChain()
+    {
+        const auto* ws2 = reinterpret_cast<const uint8_t*>(GetProcAddress(GetModuleHandleA("ws2_32.dll"), "connect"));
+        std::string text = "connect import -> " + where(reinterpret_cast<const void*>(g_connect));
+        if (ws2)
+        {
+            text += Fmt::format(", ws2_32 connect at {} starts {:02x} {:02x} {:02x} {:02x} {:02x}", where(ws2), ws2[0],
+                ws2[1], ws2[2], ws2[3], ws2[4]);
+        }
+        return text;
+    }
+
     int WSAAPI hookConnect(SOCKET s, const sockaddr* addr, int len)
     {
         const double t0 = nowMs();
         const int result = g_connect(s, addr, len);
-        const int err = WSAGetLastError();
+        int err = WSAGetLastError();
+        if (result == SOCKET_ERROR && err == 0)
+        {
+            // Seen on the first lobby connect of a session, only with this trace on, though Winsock's connect itself
+            // and the import were untouched: the connect was under way (a second one got TinCat's "already
+            // connecting"), only its WSAEWOULDBLOCK was lost, and TinCat gave up ("IP: Cannot connect!" without a
+            // code). Cause not found.
+            LOG("NetTrace: {:x} connect failed without an error code, taken as under way; {}", s, connectChain());
+            err = WSAEWOULDBLOCK;
+        }
         const std::string peer = peerName(addr, len);
         {
             std::scoped_lock lock(g_mutex);
@@ -322,6 +363,22 @@ namespace
     }
 
     std::string g_lastPumpState;    // the pump runs on one thread at a time (it takes the network mutex)
+    std::string g_lastMessageBox;
+
+    // The message box, if one is open: its kind, text (key hash) and where its Cancel is (screen pixels, as the clicks
+    // are logged).
+    std::string messageBoxState()
+    {
+        const Sacred::cUI_BusyDlg* box = UiState::messageBox();
+        if (!box)
+        {
+            return "none";
+        }
+        float x = 0, y = 0;
+        return Fmt::format("{} mode {} text {:08x}, {} buttons, Cancel {}", UiNav::className(box), box->mode, box->text,
+            UiNav::buttonCount(const_cast<Sacred::cUI_BusyDlg*>(box)),
+            UiNav::cancelButton(x, y) ? Fmt::format("at {:.0f},{:.0f}", x, y) : std::string("none"));
+    }
 
     uint32_t __fastcall hookPump(uint8_t* net, void* edx)
     {
@@ -332,6 +389,12 @@ namespace
             {
                 LOG("NetTrace: pump state {}", state);
                 g_lastPumpState = std::move(state);
+            }
+            std::string box = messageBoxState();
+            if (box != g_lastMessageBox)
+            {
+                LOG("NetTrace: message box {}", box);
+                g_lastMessageBox = std::move(box);
             }
         }
         return g_origPump(net, edx);
@@ -418,4 +481,49 @@ void NetTrace::install()
     LOG("NetTrace: {}, {}, {}", sockets ? "TinCat's sockets traced" : "TinCat's sockets not found",
         g_sleep ? "the game's waits too" : "not the game's waits",
         messages ? "and the messages the game handles" : "not the messages the game handles (pump not found)");
+    if (sockets)
+    {
+        LOG("NetTrace: {}", connectChain());
+    }
+}
+
+void NetTrace::message(unsigned message, uintptr_t wParam, intptr_t lParam)
+{
+    if (!Config::debug.netTrace || !active())
+    {
+        return;
+    }
+    if (message == WM_LBUTTONDOWN)
+    {
+        LOG("NetTrace: click at {},{}", static_cast<short>(LOWORD(lParam)), static_cast<short>(HIWORD(lParam)));
+    }
+    else if (message == WM_KEYDOWN && (wParam == VK_ESCAPE || wParam == VK_RETURN))
+    {
+        LOG("NetTrace: {} pressed", wParam == VK_ESCAPE ? "Escape" : "Enter");
+    }
+}
+
+void NetTrace::messageBoxEvent(uint32_t mode, Sacred::cEvent* event, uint32_t result)
+{
+    if (!Config::debug.netTrace || !active())
+    {
+        return;
+    }
+    if (const Sacred::cEventUi* ui = Sacred::cEventUi::of(event); ui && ui->id == Sacred::cUI_BusyDlg::messageBox)
+    {
+        if (mode == 4 && ui->command == 2 && ui->args[0] == 4)
+        {
+            return;     // hiding the hidden box: loading a world asks for it every few ms
+        }
+        LOG("NetTrace: message box mode {} got command {} ({} {} {:08x})", mode, ui->command, ui->args[0],
+            ui->args[1], ui->args[2]);
+        return;
+    }
+    const Sacred::cEventMouse* mouse = Sacred::cEventMouse::of(event);
+    if (!mouse || mode == 4)
+    {
+        return;     // mode 4: the hidden box in game, which sees every click on the world
+    }
+    LOG("NetTrace: message box mode {} got mouse {} at {},{} (layout), returned {}", mode,
+        mouse->vtable == Sacred::Addr::cEventMouseDown_vtable ? "down" : "up", mouse->x, mouse->y, result);
 }

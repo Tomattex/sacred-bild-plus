@@ -66,6 +66,24 @@ namespace Sacred
     };
     static_assert(offsetof(cEventMouse, x) == 0x08 && offsetof(cEventMouse, y) == 0x0C);
 
+    // A message from the game to a UI window, by its name (kind 5). The message box (cUI_BusyDlg::messageBox, its
+    // receiveEvent 00721380) takes command 1: set the text (args[0]), 2: set the mode (args[0]) and text (args[2]).
+    struct cEventUi : cEvent
+    {
+        static constexpr uint32_t uiKind = 5;
+
+        uint32_t id;
+        uint32_t command;
+        uint32_t args[3];
+
+        // `event` as a UI message, nullptr if it is another kind.
+        static cEventUi* of(cEvent* event)
+        {
+            return event && event->kind() == uiKind ? static_cast<cEventUi*>(event) : nullptr;
+        }
+    };
+    static_assert(offsetof(cEventUi, id) == 0x04 && offsetof(cEventUi, args) == 0x0C);
+
     struct cUI_Control2
     {
         // The virtual functions SacredBild calls or wraps. They return what they leave in EAX as uint32_t, so
@@ -399,21 +417,27 @@ namespace Sacred
     // (font vtable +0x28 of 'A'), row i spans textRect.x .. +width and textRect.y - 4 + (i + 1) * (h + 4) .. + h.
     // Surface row i is portal i, underworld row i portal portalCount + i; one can be picked if its bit is set in
     // `portals`, else it is drawn dark. The underworld list leaves rows 7..12 empty.
+    // The game opens and changes the box with cEventUi messages (id messageBox). Its text is a key of the game's text
+    // tables as a hash (00672740: 0080EAA0 of the key's name, | 0x80000000).
     struct cUI_BusyDlg : cUI_Window2
     {
-        static constexpr uint32_t surfacePortals = 5;   // mode
+        static constexpr uint32_t busy = 2;             // mode: a wait with Cancel ("UI_BUSY_...")
+        static constexpr uint32_t surfacePortals = 5;
         static constexpr uint32_t underworldPortals = 6;
+        static constexpr uint32_t messageBox = 0x39;    // cEventUi id
         static constexpr uint16_t portalFont = 3;
         static constexpr int portalCount = 14;          // 13 without the add-on (g_hasAddon)
 
         uint8_t _84[0x154 - 0x84];
         uint32_t mode;
         UiRect textRect;
-        uint8_t _164[0x170 - 0x164];
+        uint32_t text;
+        uint8_t _168[0x170 - 0x168];
         uint32_t portals;           // bit per portal: it can be picked
         uint8_t _174[0x644 - 0x174];
     };
     static_assert(offsetof(cUI_BusyDlg, mode) == 0x154 && offsetof(cUI_BusyDlg, textRect) == 0x158);
+    static_assert(offsetof(cUI_BusyDlg, text) == 0x164);
     static_assert(offsetof(cUI_BusyDlg, portals) == 0x170 && sizeof(cUI_BusyDlg) == 0x644);
 
     // The network screens (made by ENG 0070BF10 for cUI_Network): their controls are members, not children; each

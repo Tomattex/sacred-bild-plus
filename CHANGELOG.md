@@ -9,6 +9,8 @@
   calls per world; files up to 64 MB are now read from memory (new setting `[Render] MappedFiles`, on by default).
 - `[Debug] NetTrace` logs a timeline of connecting to the lobby or a gameserver: each connection's sends and
   receives, the messages the game handles and the game's waits for replies.
+- Cancel while connecting to the lobby (logging on, or back to it after leaving a game) cancels: the game showed
+  "connection aborted" but went on logging in and opened the lobby anyway, to be left again with Back.
 
 ## 0.3.1
 

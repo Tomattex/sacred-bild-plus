@@ -44,6 +44,7 @@
 #include "net/lan_client.h"
 #include "net/matchmaker.h"
 #include "net/object_refs.h"
+#include "net/lobby_cancel.h"
 #include "net/tincat_shim.h"
 #include "net/udp_transport.h"
 #include "overlay/overlay.h"
@@ -189,6 +190,7 @@ void Sacred::installHooks()
     UdpTransport::install(false);
     Matchmaker::install(false);
     TincatShim::install(false);
+    LobbyCancel::install();
     NetTrace::install();
     LanClient::install();
 }

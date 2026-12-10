@@ -145,6 +145,7 @@ set(DDRAW_SOURCES
   src/net/address.cpp
   src/net/adapters.cpp
   src/net/connection.cpp
+  src/net/lobby_cancel.cpp
   src/net/net_trace.cpp
   src/net/lan_client.cpp
   src/net/object_refs.cpp

@@ -8,6 +8,7 @@
 #include "game/text_edit.h"
 #include "input/inject.h"
 #include "input/input_mode.h"
+#include "net/net_trace.h"
 #include "overlay/overlay.h"
 #include "config/display.h"
 #include "log.h"
@@ -187,6 +188,7 @@ namespace
             return fitted;
         }
         noteInput(message, wParam);
+        NetTrace::message(message, wParam, lParam);
         // Over a mod's widget the wheel scrolls it (Sacred Gear), not the game.
         if (message == WM_MOUSEWHEEL && GearNav::wheel(GET_WHEEL_DELTA_WPARAM(wParam)))
         {
