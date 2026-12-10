@@ -157,6 +157,7 @@ function GearWorld.pickup_refused() end
 ---@field layer? integer Default: the hero's layer.
 ---@field like? Creature|integer A creature whose allegiance the new one takes (`creature:copy_allegiance`); if that fails the new creature is removed and spawn fails. A plain create has the faction of its type, which can differ from a creature the game placed (a soldier hostile to the hero by its spawn, neutral by its type).
 ---@field label? any Kept for the creature this session (`creature:label()`).
+---@field temporary? boolean true: the creature is never written into a savegame (`creature:set_temporary`).
 ---@field modifiers? GearModifiers Boss modifiers (`creature:set_modifiers`) set on the new creature; if they are refused the creature is removed again and spawn fails.
 
 --- Boss modifiers of one creature (`creature:set_modifiers`). A field left out does nothing.
@@ -386,6 +387,19 @@ function Creature:remove() end
 ---@return boolean? ok
 ---@return string? error
 function Creature:teleport(x, y, layer) end
+
+--- A temporary creature is never written into a savegame, nor is what it carries: after a load it is gone, dead or alive. For creatures a mod
+--- makes for the moment (extra monsters), so that savegames do not grow with them. The mark is not saved and ends with the game; a mod that
+--- wants such creatures back after a load makes them again. Items they dropped are ordinary items and are saved. The mark is kept on this
+--- computer only (the savegame it writes). Heroes cannot be temporary.
+---@param on boolean? Default true.
+---@return boolean? ok
+---@return string? error
+function Creature:set_temporary(on) end
+
+--- Whether the creature is marked as temporary (`set_temporary`).
+---@return boolean
+function Creature:is_temporary() end
 
 --- Whether the creature is a hero (a player's or a companion).
 ---@return boolean

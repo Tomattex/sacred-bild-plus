@@ -33,6 +33,7 @@ save_block, save_calls, save_results = nil, {}, {}
 net_kills = {}
 created_list, created_active, created_suppressed = {}, false, false
 allegiance_copies = {}
+temporary_marks = {}
 chat_queue = {}
 hero_saves = {}
 local op_ids, op_ready, op_sent, op_in = {0x1E0, 0x1E1}, false, {}, {}
@@ -161,6 +162,9 @@ local native = {
     teleport = function(id, x, y) objects[id].x, objects[id].y = x, y; return true end,
     set_health = function(id, hp) objects[id].hp = hp; return true end,
     copy_allegiance = function(id, from) allegiance_copies[#allegiance_copies + 1] = {id, from}; return true end,
+    set_temporary = function(id, on) if id <= 16 then return nil, 'a hero cannot be temporary' end; temporary_marks[id] = on or nil; return true end,
+    is_temporary = function(id) return temporary_marks[id] == true end,
+    clear_temporary = function() temporary_marks = {} end,
     set_gold = function(id, g) objects[id].gold = g; return true end,
     pipe_open = function(name) return 7 end,
     pipe_close = function() end,
@@ -1575,7 +1579,15 @@ do
         local like = mpapi.world.spawn(3, 5, 5, {layer = 0, like = objects[960] and mpapi.world.object(960)})
         ok(like ~= nil and #allegiance_copies == 1 and allegiance_copies[1][1] == like.id and allegiance_copies[1][2] == 960, 'spawn {like}: the new creature takes the allegiance of the source')
         ok(like:copy_allegiance(960) == true and #allegiance_copies == 2 and allegiance_copies[2][1] == like.id, 'creature:copy_allegiance')
-        objects[960], objects[like.id] = nil, nil
+        ok(like:is_temporary() == false, 'is_temporary: a plain spawn is saved')
+        local temp = mpapi.world.spawn(3, 6, 6, {layer = 0, temporary = true})
+        ok(temp ~= nil and temp:is_temporary() == true, 'spawn {temporary}: the new creature is left out of savegames')
+        ok(temp:set_temporary(false) == true and temp:is_temporary() == false, 'creature:set_temporary(false) clears the mark')
+        ok(temp:set_temporary() == true and temp:is_temporary() == true, 'creature:set_temporary() marks')
+        local refused, why = mpapi.world.object(1):set_temporary(true)
+        ok(refused == nil and why ~= nil, 'creature:set_temporary: a hero is refused')
+        objects[960], objects[like.id], objects[temp.id] = nil, nil, nil
+        temporary_marks = {}
     hero_id, objects[1], objects[2], objects[900] = saved_hero, saved1, saved2, nil
 end
 

@@ -128,6 +128,7 @@ static const Sig::Entry kGearSigs[] = {
     {"g_simTime", "DD 05 ?? ?? ?? ?? 8D 6E 18 68 65 03 00 00 D9 9E 04 01 00 00", 2, Sig::Take::Abs32, &Gear::Addr::g_simTime}, // 00CD7A58, 00CD59D8
     {"survivalRewardCall", "C7 84 24 A0 07 00 00 ?? ?? ?? ?? 8B 45 0C 50 E8 ?? ?? ?? ??", 15, Sig::Take::Match, &Gear::Addr::survivalRewardCall}, // 005335E7, 00533457
     {"survivalDeathCall", "E8 ?? ?? ?? ?? 8B 56 04 8B 40 14 8B 4A 0C 3B C1", 0, Sig::Take::Match, &Gear::Addr::survivalDeathCall}, // 005887F6, 005886B6
+    {"objectSaveSlotLoad", "C7 44 24 38 00 00 00 00 8B 3C AA 85 FF", 8, Sig::Take::Match, &Gear::Addr::objectSaveSlotLoad}, // 0060236E, 006023CE
     {"cCreature_motionFor", "51 53 55 56 57 8B 7C 24 18 8B F1 85 FF", 0, Sig::Take::Match, &Gear::Addr::cCreature_motionFor}, // 005467A0, 00546610
     {"cCreature_classOf", "8B 41 10 3D CC 00 00 00 7F 28 74 6C", 0, Sig::Take::Match, &Gear::Addr::cCreature_classOf}, // 005500D0, 0054FF40
     {"cCreature_playMotion", "55 8B EC 83 E4 F8 83 EC 44 D9 45 14", 0, Sig::Take::Match, &Gear::Addr::cCreature_playMotion}, // 00593320, 00593290

@@ -37,6 +37,8 @@
 ### Sacred Gear
 
 - `gear.ui.texture_names()` lists the textures of the game's Texture.pak (the names `gear.ui.texture_image` takes).
+- `creature:set_temporary()` and `gear.world.spawn(..., {temporary = true})`: creatures a mod makes for the moment are
+  left out of savegames, with what they carry, so saves do not grow with them.
 
 ## 0.3.1
 
