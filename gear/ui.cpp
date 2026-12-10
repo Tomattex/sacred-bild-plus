@@ -1833,6 +1833,18 @@ bool Ui::install()
     return ok;
 }
 
+std::vector<std::string> Ui::textureNames()
+{
+    loadTextureIndex();
+    std::vector<std::string> out;
+    out.reserve(g_textureIndex.size());
+    for (const auto& entry : g_textureIndex)
+    {
+        out.push_back(entry.first);
+    }
+    return out;
+}
+
 uint32_t Ui::textureImage(const std::string& name)
 {
     loadTextureIndex();

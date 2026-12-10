@@ -4733,6 +4733,12 @@ A texture of the game's Texture.pak by its file name (`GUI_MOVE_RUNDUM.TGA`, any
 - `name`: `string`
 - returns `id` `integer?`
 
+#### `gear.ui.texture_names() -> string[]`
+
+The names of every texture of the game's Texture.pak (upper case, sorted): the names `texture_image` takes. About 15000, models' skins among them.
+
+- returns `string[]`
+
 #### `gear.ui.images(filter) -> GearImageInfo[]`
 
 The UI images whose sheet name contains `filter` (any case), all of them without a filter.
