@@ -14,6 +14,9 @@
   go missing in big fights (also in the original game): the game has 32 of them, each shown for about 4 s, and
   dropped a new one while all were in use, which many hits a second on a group did within seconds (in a test 859
   of 1145 were dropped). A new one now takes the place of the oldest, which has mostly faded by then.
+- The lobby server picked in the multiplayer menu is the one connected to: after one server was used, the next pick
+  was ignored once, because the game's own note of the used server in Settings.cfg looked like a change made
+  outside SacredBild and brought the previous server back.
 - The mouse wheel zooms smoothly again after loading or saving: the game left the keyboard focus on the savegame
   window's name box, which counted as typing, so the wheel went to the game's own zoom (one jump per notch).
 - Zoomed, no thin line of the ground (the snow under a cliff) shows past the edge of a building or cliff any more:
