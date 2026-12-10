@@ -48,6 +48,7 @@
 - `kit.page` gives the body the full width: a kit window without a width sizes itself instead of shrinking away.
 - A controlled companion's pickups land in its backpack after control changed with the inventory window open (they
   vanished into the cursor's hand).
+- Companions come back after loading a savegame written while a companion was played.
 
 ## 0.3.0
 
