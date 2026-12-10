@@ -55,6 +55,8 @@
 - A Soul Catcher no longer takes the corpses of party members, so a fallen companion can still be revived.
 - A party Daemon that is not the played hero flies with Soaring Daemon (it stood and walked on the ground).
 - Only the main hero's death resets the Survival Bonus, not a companion's.
+- A fallen companion stays at 0 health until it is revived (a level gained while dying made it look alive, and the
+  game removed it with all it carried).
 
 ## 0.3.0
 
