@@ -136,7 +136,7 @@ static const Sig::Entry kAddressSigs[] = {
     {"menuWater_update", "51 56 8B F1 D9 86 64 19 00 00 D8 64 24 0C D9 96 64 19 00 00", 0, Sig::Take::Match, &Sacred::Addr::menuWater_update}, // 0075EF40
     {"weatherRender", "64 A1 00 00 00 00 6A FF 68 ?? ?? ?? ?? 50 64 89 25 00 00 00 00 83 EC 38", 0, Sig::Take::Match, &Sacred::Addr::weatherRender}, // 004190D0, 004190B0, 004190B0
     {"renderLimiterReturn", "83 C4 0C 8B 46 54 F6 C4 80 74 0B 8B 4E 54", 0, Sig::Take::Match, &Sacred::Addr::renderLimiterReturn}, // 0060EA6E, 0060EB0E, 0060EB0E
-    {"menuLoopSleepJump", "A8 01 74 04 6A 14 FF D3 6A 01 E8", 2, Sig::Take::Match, &Sacred::Addr::menuLoopSleepJump}, // 0075713C
+    {"menuLoopSleepJump", "D9 5C 24 14 A8 01 74 04 6A 14 FF D3", 6, Sig::Take::Match, &Sacred::Addr::menuLoopSleepJump}, // 0075713C, 00756A1C, 00756A1C
     {"captureLockBackReturn", "85 C0 0F 84 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 8B 85 A0 01 00 00", 0, Sig::Take::Match, &Sacred::Addr::captureLockBackReturn}, // 006136AB, 0061374B, 0061374B
     {"dxDriver7_startCapture", "B8 04 28 00 00 E8 ?? ?? ?? ?? 8B 84 24 08 28 00 00 53 56 8B F1 33 DB 57", 0, Sig::Take::Match, &Sacred::Addr::dxDriver7_startCapture}, // 00648660
     {"pixelsToWorld", "8B 4C 24 0C 8B 44 24 10 8B 54 24 08", 0, Sig::Take::Match, &Sacred::Addr::pixelsToWorld}, // 00623940, 00623A20, 00623A20

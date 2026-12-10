@@ -103,6 +103,7 @@ SACRED = [
     ('menuWater_update', 0x0075EF40, 'func'),
     ('weatherRender', 0x004190D0, 'func'),
     ('renderLimiterReturn', 0x0060EA6E, 'code'),
+    ('menuLoopSleepJump', 0x0075713C, 'code'),    # the `jz` over the menu loop's Sleep(20) in cUI_Manager
     ('captureLockBackReturn', 0x006136AB, 'code'),
     ('dxDriver7_startCapture', 0x00648660, 'func'),
     # world view
