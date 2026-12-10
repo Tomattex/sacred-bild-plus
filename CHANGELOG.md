@@ -49,6 +49,7 @@
 - A controlled companion's pickups land in its backpack after control changed with the inventory window open (they
   vanished into the cursor's hand).
 - Companions come back after loading a savegame written while a companion was played.
+- Party heroes share the played hero's respawn point: a fallen party no longer comes back where a companion joined.
 
 ## 0.3.0
 
