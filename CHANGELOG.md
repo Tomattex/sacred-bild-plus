@@ -23,6 +23,20 @@
   one) the frame no longer waits ~0.6 ms for the animation update, ~10 % more frames per second.
 - The blue and red backgrounds of items in the inventory, chests and shops no longer vanish now and then (also in
   the original game: a draw before them could leave the alpha test on, which threw them away).
+- The game no longer slows down after a few minutes of play near villages: once the ground tile cache was full, every
+  newly visible tile searched all 32768 entries for the oldest one (~0.25 ms each); the oldest eighth now goes at once.
+- Network games no longer hang loading a world with tens of thousands of objects (a savegame full of spawned
+  creatures, a hero with many items): the client now reads the server's reply when it runs out of object ids.
+- Zoomed out inside a building, the map's placeholder objects (white squares, e.g. five where Shaddar's Tower's roof
+  is) show the building piece they stand for.
+- Multi-Hit and other area attacks also hit the creatures in the next sector: the game searched a neighbouring
+  sector only when the spot was within 80 units of it (new setting `[Game] AreaSectors`, on by default).
+- Sacred ReBorn keeps the menu's 20 ms pause per frame: without it the menu crashed at about 40 % of the starts.
+- SacredBild keeps its game hooks when Sacred Gear loads first (`SacredGear.asi` through a loader): it finds the
+  zoom and text lookup functions, which Gear detours, through calls to them.
+- A game build without the text loader that the game's language (`settings.cfg` LANGUAGE) is hooked at keeps every
+  other game hook; only the text stays the exe's own there.
+- `[Debug] Profiler` no longer crashes the game when a stack word points into an unmapped part of a module.
 
 ### Sacred Gear
 

@@ -665,6 +665,11 @@
    "451BBE74": "0060EB0E",
    "451BBE74:sacredreborn.exe": "0060EB0E"
   },
+  "menuLoopSleepJump": {
+   "452F85C7": "0075713C",
+   "451BBE74": "00756A1C",
+   "451BBE74:sacredreborn.exe": "00756A1C"
+  },
   "captureLockBackReturn": {
    "452F85C7": "006136AB",
    "451BBE74": "0061374B",
@@ -770,6 +775,11 @@
    "451BBE74": "006300D0",
    "451BBE74:sacredreborn.exe": "006300D0"
   },
+  "objects2StaticSprite": {
+   "452F85C7": "00630217",
+   "451BBE74": "00630387",
+   "451BBE74:sacredreborn.exe": "00630387"
+  },
   "cObject3D_drawModel": {
    "452F85C7": "0044A9D0",
    "451BBE74": "0044ABA0",
@@ -804,6 +814,11 @@
    "452F85C7": "00640410",
    "451BBE74": "006404C0",
    "451BBE74:sacredreborn.exe": "006404C0"
+  },
+  "recordMapErase": {
+   "452F85C7": "0063D910",
+   "451BBE74": "0063DA10",
+   "451BBE74:sacredreborn.exe": "0063DA10"
   },
   "g_recordStamp": {
    "452F85C7": "00CD7A50",
@@ -844,6 +859,21 @@
    "452F85C7": "007D310E",
    "451BBE74": "007D294E",
    "451BBE74:sacredreborn.exe": "007D294E"
+  },
+  "areaNeighbourJump": {
+   "452F85C7": "005FF8DD",
+   "451BBE74": "005FF93D",
+   "451BBE74:sacredreborn.exe": "005FF93D"
+  },
+  "objectRefWaitPumpCall": {
+   "452F85C7": "005FB28F",
+   "451BBE74": "005FB2EF",
+   "451BBE74:sacredreborn.exe": "005FB2EF"
+  },
+  "cObjectManager_requestRefs": {
+   "452F85C7": "00600E20",
+   "451BBE74": "00600E80",
+   "451BBE74:sacredreborn.exe": "00600E80"
   },
   "cTextTable_load": {
    "452F85C7": "0080E680",

@@ -22,7 +22,7 @@ static const Sig::Entry kAddressSigs[] = {
     {"worldCursorUiTestCall", "E8 ?? ?? ?? ?? 84 C0 0F 85 ?? ?? ?? ?? 39 5C 24 18 0F 84 ?? ?? ?? ?? 33 C0", 0, Sig::Take::Match, &Sacred::Addr::worldCursorUiTestCall}, // 00611EE3, 00611F83, 00611F83
     {"worldCursorSpecialRenderReturn", "E8 ?? ?? ?? ?? 8B C8 E8 ?? ?? ?? ?? EB 19 8B 44 24 54 8B 8C 24 10 01 00 00", 0, Sig::Take::Match, &Sacred::Addr::worldCursorSpecialRenderReturn}, // 00612E6F, 00612F0F, 00612F0F
     {"cEngine_worldMouse", "64 A1 00 00 00 00 6A FF 68 ?? ?? ?? ?? 50 64 89 25 00 00 00 00 81 EC D8 00 00 00 53 55 56 8B F1", 0, Sig::Take::Match, &Sacred::Addr::cEngine_worldMouse}, // 006172C0, 00617360, 00617360
-    {"cEngine_handleZoomInput", "56 57 8B F1 E8 ?? ?? ?? ?? 80 38 00 75 61 A0 ?? ?? ?? ?? 84 C0", 0, Sig::Take::Match, &Sacred::Addr::cEngine_handleZoomInput}, // 0060DD20, 0060DDC0, 0060DDC0
+    {"cEngine_handleZoomInput", "8B CE E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 53 8B B9 CC 00 00 00", 3, Sig::Take::Rel32, &Sacred::Addr::cEngine_handleZoomInput}, // 0060DD20, 0060DDC0, 0060DDC0
     {"zoomInputCall", "8B CE E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 53 8B B9 CC 00 00 00", 2, Sig::Take::Match, &Sacred::Addr::zoomInputCall}, // 0060E6DC, 0060E77C, 0060E77C
     {"g_zoomPrevStep", "8B 4C 86 08 D9 81 60 0B 00 00 D9 05 ?? ?? ?? ??", 12, Sig::Take::Abs32, &Sacred::Addr::g_zoomPrevStep}, // 0095DCAC, 0095BCC4, 0095BCC4
     {"cWorldView_setZoom", "83 EC 50 53 56 8B F1 32 DB 57 D9 86 60 0B 00 00", 0, Sig::Take::Match, &Sacred::Addr::cWorldView_setZoom}, // 00628130, 00628210, 00628210
@@ -137,7 +137,7 @@ static const Sig::Entry kAddressSigs[] = {
     {"menuWater_update", "51 56 8B F1 D9 86 64 19 00 00 D8 64 24 0C D9 96 64 19 00 00", 0, Sig::Take::Match, &Sacred::Addr::menuWater_update}, // 0075EF40
     {"weatherRender", "64 A1 00 00 00 00 6A FF 68 ?? ?? ?? ?? 50 64 89 25 00 00 00 00 83 EC 38", 0, Sig::Take::Match, &Sacred::Addr::weatherRender}, // 004190D0, 004190B0, 004190B0
     {"renderLimiterReturn", "83 C4 0C 8B 46 54 F6 C4 80 74 0B 8B 4E 54", 0, Sig::Take::Match, &Sacred::Addr::renderLimiterReturn}, // 0060EA6E, 0060EB0E, 0060EB0E
-    {"menuLoopSleepJump", "A8 01 74 04 6A 14 FF D3 6A 01 E8", 2, Sig::Take::Match, &Sacred::Addr::menuLoopSleepJump}, // 0075713C
+    {"menuLoopSleepJump", "D9 5C 24 14 A8 01 74 04 6A 14 FF D3", 6, Sig::Take::Match, &Sacred::Addr::menuLoopSleepJump}, // 0075713C, 00756A1C, 00756A1C
     {"captureLockBackReturn", "85 C0 0F 84 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 8B 85 A0 01 00 00", 0, Sig::Take::Match, &Sacred::Addr::captureLockBackReturn}, // 006136AB, 0061374B, 0061374B
     {"dxDriver7_startCapture", "B8 04 28 00 00 E8 ?? ?? ?? ?? 8B 84 24 08 28 00 00 53 56 8B F1 33 DB 57", 0, Sig::Take::Match, &Sacred::Addr::dxDriver7_startCapture}, // 00648660
     {"pixelsToWorld", "8B 4C 24 0C 8B 44 24 10 8B 54 24 08", 0, Sig::Take::Match, &Sacred::Addr::pixelsToWorld}, // 00623940, 00623A20, 00623A20
@@ -160,6 +160,7 @@ static const Sig::Entry kAddressSigs[] = {
     {"cWorldView_drawWaterTiles", "83 EC 54 55 56 57 8B F9 E8 ?? ?? ?? ?? 8B E8 89 6C 24 2C", 0, Sig::Take::Match, &Sacred::Addr::cWorldView_drawWaterTiles}, // 0062DD00, 0062DE70, 0062DE70
     {"cWorldView_drawObjects", "81 EC D4 01 00 00 53 55 56 8B F1 8A 0D ?? ?? ?? ??", 0, Sig::Take::Match, &Sacred::Addr::cWorldView_drawObjects}, // 0062E410, 0062E580, 0062E580
     {"cWorldView_drawObjects2", "55 8B EC 83 E4 F8 81 EC 04 02 00 00", 0, Sig::Take::Match, &Sacred::Addr::cWorldView_drawObjects2}, // 0062FF60, 006300D0, 006300D0
+    {"objects2StaticSprite", "8B 4B 04 51 8B 4E 04 E8 ?? ?? ?? ?? 89 44 24 1C", 0, Sig::Take::Match, &Sacred::Addr::objects2StaticSprite}, // 00630217, 00630387, 00630387
     {"cObject3D_drawModel", "56 8B F1 57 8B 7C 24 0C F6 46 14 02", 0, Sig::Take::Match, &Sacred::Addr::cObject3D_drawModel}, // 0044A9D0, 0044ABA0, 0044ABA0
     {"cWorldView_initRowWalk", "A0 ?? ?? ?? ?? 83 EC 24 A8 01 53 56 8B F1 75 59", 0, Sig::Take::Match, &Sacred::Addr::cWorldView_initRowWalk}, // 006328C0, 00632A30, 00632A30
     {"g_viewCameraX", "8B 80 C4 9D 00 00 8B 4E 18 03 C8 A1 ?? ?? ?? ??", 12, Sig::Take::Abs32, &Sacred::Addr::g_viewCameraX}, // 00AD7998, 00AD5918, 00AD5918
@@ -167,6 +168,7 @@ static const Sig::Entry kAddressSigs[] = {
     {"layerRecordCache", "8B 44 24 04 83 EC 44 53 55 56 57 33 FF", 0, Sig::Take::Match, &Sacred::Addr::layerRecordCache}, // 00635FE0, 006360E0, 006360E0
     {"recordCache", "8B 44 24 04 81 EC A0 00 00 00 85 C0", 0, Sig::Take::Match, &Sacred::Addr::recordCache}, // 00635E50, 00635F50, 00635F50
     {"recordMapFind", "8B 01 56 57 8B 7C 24 0C 8B 48 04 8B D0 85 C9 74 15 8B 37 39 71 10 72 07", 0, Sig::Take::Match, &Sacred::Addr::recordMapFind}, // 00640410, 006404C0, 006404C0
+    {"recordMapErase", "8B CD 8B C4 89 30 E8 ?? ?? ?? ?? 8B 44 24 14 5F", 7, Sig::Take::Rel32, &Sacred::Addr::recordMapErase}, // 0063D910, 0063DA10, 0063DA10
     {"g_recordStamp", "8B 15 ?? ?? ?? ?? 5F 89 45 30 88 5D 02 88 5D 01", 2, Sig::Take::Abs32, &Sacred::Addr::g_recordStamp}, // 00CD7A50, 00CD59D0, 00CD59D0
     {"cMutex_lock", "8B 01 6A FF 50 FF 15 ?? ?? ?? ?? C3 90 90 90 90", 0, Sig::Take::Match, &Sacred::Addr::cMutex_lock}, // 0066FA00, 0066FCE0, 0066FCE0
     {"cMutex_unlock", "8B 01 50 FF 15 ?? ?? ?? ?? C3 90 90 90 90 90 90 56", 0, Sig::Take::Match, &Sacred::Addr::cMutex_unlock}, // 0066FA10, 0066FCF0, 0066FCF0
@@ -177,6 +179,9 @@ static const Sig::Entry kAddressSigs[] = {
     {"cParticleSystemStargateUw_vtable", "68 9C 04 00 00 8B CB 89 5C 24 28 E8 ?? ?? ?? ?? 33 ED B8 FF FF FF 8F 8D BB D4 CA 00 00 B9 08 00 00 00 8D 74 24 20 89 6C 24 20 89 6C 24 24 89 6C 24 28 89 6C 24 2C 89 44 24 30 89 6C 24 34 89 6C 24 38 C7 44 24 3C 00 00 80 3F 89 6C 24 48 F3 A5 8D BB F4 CA 00 00 B9 08 00 00 00 8D 74 24 20 89 6C 24 20 89 6C 24 24 89 6C 24 28 89 6C 24 2C 89 44 24 30 89 6C 24 34 89 6C 24 38 89 6C 24 3C C7 03 ?? ?? ?? ??", 129, Sig::Take::Abs32, &Sacred::Addr::cParticleSystemStargateUw_vtable}, // 00899118, 00897118, 00897118
     {"g_pGameClient", "8A 8E 18 38 00 00 8B 56 40 51 8B 0D ?? ?? ?? ??", 12, Sig::Take::Abs32, &Sacred::Addr::g_pGameClient}, // 0182EBF0, 0182CB70, 0182CB70
     {"initNetworkNagleTest", "8B 9E 14 04 04 00 8B 17 33 C0 83 FB 02", 10, Sig::Take::Match, &Sacred::Addr::initNetworkNagleTest}, // 007D310E, 007D294E, 007D294E
+    {"areaNeighbourJump", "0F 8F ?? ?? ?? ?? EB 09 8B 54 24 64 33 F6 66 8B 32", 0, Sig::Take::Match, &Sacred::Addr::areaNeighbourJump}, // 005FF8DD, 005FF93D, 005FF93D
+    {"objectRefWaitPumpCall", "84 C0 0F 84 ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B C8 E8 ?? ?? ?? ?? 6A 00 FF D3", 15, Sig::Take::Match, &Sacred::Addr::objectRefWaitPumpCall}, // 005FB28F, 005FB2EF, 005FB2EF
+    {"cObjectManager_requestRefs", "75 0C 68 E8 03 00 00 8B CE E8 ?? ?? ?? ?? 8B 1D ?? ?? ?? ??", 10, Sig::Take::Rel32, &Sacred::Addr::cObjectManager_requestRefs}, // 00600E20, 00600E80, 00600E80
     {"cMSS_ctor", "6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00 50 64 89 25 00 00 00 00 81 EC 14 01 00 00", 0, Sig::Take::Match, &Sacred::Addr::cMSS_ctor}, // 00676200, 006764E0, 006764E0
     {"g_soundPakPath", "68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 08 3B C3 89 86 F0 B7 00 00", 1, Sig::Take::Abs32, &Sacred::Addr::g_soundPakPath}, // 009D760C, 009D5624, 009D5624
     {"g_language", "EB 21 8B 94 24 04 02 00 00 A1 ?? ?? ?? ?? 6A 01", 10, Sig::Take::Abs32, &Sacred::Addr::g_language}, // 017E7D34, 017E5CB4, 017E5CB4
@@ -200,7 +205,7 @@ static const Sig::Entry kAddressSigs[] = {
     {"cUI_Book_lineAt", "83 EC 3C 53 55 56 57 8B F1 E8 ?? ?? ?? ?? 89 44 24 1C", 0, Sig::Take::Match, &Sacred::Addr::cUI_Book_lineAt}, // 006B3640, 006B3320, 006B3320
     {"cUI_Savegame_selectRow", "53 55 56 8B F1 57 BD 04 00 00 00 8D BE 94 45 00 00", 0, Sig::Take::Match, &Sacred::Addr::cUI_Savegame_selectRow}, // 0071C360, 0071BBF0, 0071BBF0
     {"textResources_instance", "64 A1 00 00 00 00 6A FF 68 ?? ?? ?? ?? 50 A1 ?? ?? ?? ?? 64 89 25 00 00 00 00 83 EC 0C", 0, Sig::Take::Match, &Sacred::Addr::textResources_instance}, // 006725E0, 006728C0, 006728C0
-    {"textResources_get", "8B 44 24 04 56 83 F8 FF 8B F1 74 4A", 0, Sig::Take::Match, &Sacred::Addr::textResources_get}, // 00672C90, 00672F70, 00672F70
+    {"textResources_get", "E8 ?? ?? ?? ?? 8B 00 50 68 ?? ?? ?? ?? EB 34 8B 06 85 C0 74 28", 1, Sig::Take::Rel32, &Sacred::Addr::textResources_get}, // 00672C90, 00672F70, 00672F70
     {"cUI_EditControl_receiveEvent", "6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00 50 64 89 25 00 00 00 00 83 EC 1C 53 8B 5C 24 30 55 56 57 8B F1 53 C6 44 24 17 00", 0, Sig::Take::Match, &Sacred::Addr::cUI_EditControl_receiveEvent}, // 00737AC0
     {"cUI_EditControl_render", "8B 44 24 04 81 EC 38 06 00 00 53 55 56 57 8B F1 50 E8", 0, Sig::Take::Match, &Sacred::Addr::cUI_EditControl_render}, // 007382F0
     {"editRenderFontCall", "66 8B 86 8A 04 00 00 50 E8 ?? ?? ?? ?? 8B C8 E8 ?? ?? ?? ?? 8B E8 85 ED", 15, Sig::Take::Match, &Sacred::Addr::editRenderFontCall}, // 0073850B

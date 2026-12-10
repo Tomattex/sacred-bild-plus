@@ -383,6 +383,12 @@ AMD user-mode driver 12 %, DDrawCompat 10 %, ntdll 9 %, msvcrt 6 % (memcpy), d3d
   functions insert/evict; the constructor `0x6335F0` and `0x633E80` (unload) create/clear the maps.
   `RecordIndex` puts a `gtl::flat_hash_map` (id -> node) in front, behind a reader/writer lock; it is dropped
   whenever the map's head or size differs from what the index last saw (eviction, clear, new object).
+  The layer cache (stamp at node +0x24) evicts one node per insert once it holds `limit` nodes (the `cmp ecx, imm`
+  that the resolution patch raises to 0x8000) by walking the whole tree for the oldest stamp: ~250 us per miss at
+  32768 nodes (30 % of the render thread near villages in a player's profile). The hook evicts the oldest eighth in
+  one walk (the game's erase `0x63D910`, found through the call in the function) when the next insert would reach
+  the limit: ~1 us per miss, a ~1 ms walk every limit/8 misses. The function's code is checked first (stamp read,
+  limit compare, erase call), else the game evicts as before.
 - `0x66FA00`/`0x66FA10` wrap `WaitForSingleObject`/`ReleaseMutex` on kernel mutexes (~2 %).
 - Atlas pages are 8192 wide: with 4096 pages, ~1,100 batches per frame ended on a switch between pages (~430
   textures per frame do not fit one).
@@ -709,6 +715,12 @@ games is the game's own code on top of Winsock:
   `NETWORK_IP_ADDRESS` if it is one of them. `detectLocalIps` reads the IP address table through SNMP
   (`inetmib1.dll`) and keeps at most **three** addresses (skipping 0, 127.x and x.x.x.254/255); without SNMP it
   falls back to `gethostbyname`, one address. sacred.exe has the same code (`0x804A60`, table at `0x182ECF0`).
+- **Object refs** (network games): the server hands out object ids in blocks (message 0x153, 1000 each).
+  `cObjectManager` allocate (`0x5FAFE0`) with none free asks once (`0x600E20`), then loops on the message pump
+  (`0x7E4390`) and the free slot getter (`0x600AA0`). The pump polls the connection only while `cNetPlayers+0x2A`
+  is set (`+4`: a request is out; the reply clears both), which a request from the allocation does not set: a
+  vanilla hang when a big world uses most of a block's ids and a hero with many items loads. `net/object_refs.cpp`
+  redirects that pump call (`0x5FB28F`) to set the flag and to ask again if no request is out.
 - **Wire format** (`CompressMemory` / `UncompressMemory` `0x801580`): u32 header = payload size, bit 27 set if
   not compressed. Payloads under 0x50 bytes are XOR-chained (`plain = (prevCipher + 0xB5D6C7A3) ^ cipher`,
   seeded with the size, the last size % 4 bytes raw), larger ones zlib. The receiver accepts both for any size.

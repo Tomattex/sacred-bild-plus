@@ -5,6 +5,7 @@
 #include "config/ddraw.h"
 #include "config/debug.h"
 #include "config/display.h"
+#include "config/game.h"
 #include "config/launcher.h"
 #include "config/net.h"
 #include "config/render.h"
@@ -225,6 +226,11 @@ namespace
         ui.combo(L"Format:", {L"Screenshot", L"Format"}, {{L"PNG", L"png"}, {L"JPEG (smaller)", L"jpg"}},
               Config::screenshot.jpeg ? L"jpg" : L"png")
             .tip(L"Print Screen and Ctrl+B save the whole screen as Capture\\shotNNNN.png (or .jpg) in the game folder.");
+        ui.group(L"Game");
+        ui.check(L"Area attacks reach into the next sector", {L"Game", L"AreaSectors"}, Config::game.areaSectors)
+            .tip(L"The game's area collector (Multi-Hit, area attacks) searches a neighbouring sector only when the spot "
+                 L"is within 80 units of it, so a bigger area missed the creatures next door. On: the eight neighbouring "
+                 L"sectors are always searched (each creature is still tested against the area). Off: as the game does.");
 
         ui.page(L"Graphics");
         ui.group(L"Renderer");

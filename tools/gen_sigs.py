@@ -59,7 +59,7 @@ SACRED = [
     ('worldCursorUiTestCall', 0x00611EE3, 'code'),
     ('worldCursorSpecialRenderReturn', 0x00612E6F, 'code'),
     ('cEngine_worldMouse', 0x006172C0, 'func'),
-    ('cEngine_handleZoomInput', 0x0060DD20, 'func'),
+    ('cEngine_handleZoomInput', 0x0060DD20, 'call', 0x0060E6DC),   # through zoomInputCall: Gear detours the function itself
     ('zoomInputCall', 0x0060E6DC, 'code'),
     ('g_zoomPrevStep', 0x0095DCAC, 'data'),
     ('cWorldView_setZoom', 0x00628130, 'func'),
@@ -104,6 +104,7 @@ SACRED = [
     ('menuWater_update', 0x0075EF40, 'func'),
     ('weatherRender', 0x004190D0, 'func'),
     ('renderLimiterReturn', 0x0060EA6E, 'code'),
+    ('menuLoopSleepJump', 0x0075713C, 'code'),    # the `jz` over the menu loop's Sleep(20) in cUI_Manager
     ('captureLockBackReturn', 0x006136AB, 'code'),
     ('dxDriver7_startCapture', 0x00648660, 'func'),
     # world view
@@ -127,6 +128,7 @@ SACRED = [
     ('cWorldView_drawWaterTiles', 0x0062DD00, 'func'),
     ('cWorldView_drawObjects', 0x0062E410, 'func'),
     ('cWorldView_drawObjects2', 0x0062FF60, 'func'),
+    ('objects2StaticSprite', 0x00630217, 'code'),
     ('cObject3D_drawModel', 0x0044A9D0, 'func'),
     ('cWorldView_initRowWalk', 0x006328C0, 'func'),
     ('g_viewCameraX', 0x00AD7998, 'data'),
@@ -135,6 +137,7 @@ SACRED = [
     ('layerRecordCache', 0x00635FE0, 'func'),
     ('recordCache', 0x00635E50, 'func'),
     ('recordMapFind', 0x00640410, 'func'),
+    ('recordMapErase', 0x0063D910, 'call', 0x00636138),    # layerRecordCache's eviction (map_cache.cpp); its own start is a short thunk
     ('g_recordStamp', 0x00CD7A50, 'data'),
     # the sound system's mutex
     ('cMutex_lock', 0x0066FA00, 'func'),
@@ -150,6 +153,11 @@ SACRED = [
     # network
     ('g_pGameClient', 0x0182EBF0, 'data'),
     ('initNetworkNagleTest', 0x007D310E, 'code'),
+    # the area collector (005FF7C0): its 'neighbour sector near enough' jump (area_sectors.cpp)
+    ('areaNeighbourJump', 0x005FF8DD, 'code'),
+    # the wait for free object refs in cObjectManager::allocate (object_refs.cpp)
+    ('objectRefWaitPumpCall', 0x005FB28F, 'code'),
+    ('cObjectManager_requestRefs', 0x00600E20, 'call', 0x005FB269),
     # language files (language.cpp)
     ('cTextTable_load', 0x0080E680, 'func'),
     ('textTableAllocCall', 0x0080E6F0, 'code'),
@@ -177,7 +185,7 @@ SACRED = [
     ('cUI_Book_lineAt', 0x006B3640, 'func'),
     ('cUI_Savegame_selectRow', 0x0071C360, 'func'),
     ('textResources_instance', 0x006725E0, 'func'),
-    ('textResources_get', 0x00672C90, 'func'),
+    ('textResources_get', 0x00672C90, 'call', 0x0041E626),         # through a call: Gear detours the function itself
     ('g_pFontManager', 0x00CDCA70, 'data'),
     ('cUI_EditControl_receiveEvent', 0x00737AC0, 'func'),
     ('cUI_EditControl_render', 0x007382F0, 'func'),

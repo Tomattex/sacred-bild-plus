@@ -81,6 +81,7 @@ set(DDRAW_SOURCES
   src/game/granny_parallel.cpp
   src/game/language.cpp
   src/game/map_cache.cpp
+  src/game/static_placeholders.cpp
   src/game/sound_lock.cpp
   src/game/sound_voices.cpp
   src/game/fast_math.cpp
@@ -96,6 +97,7 @@ set(DDRAW_SOURCES
   src/game/gpu_skin.cpp
   src/game/world_passes.cpp
   src/game/aim_assist.cpp
+  src/game/area_sectors.cpp
   src/game/controller.cpp
   src/game/hero_move.cpp
   src/game/click_walk.cpp
@@ -141,6 +143,7 @@ set(DDRAW_SOURCES
   src/net/adapters.cpp
   src/net/connection.cpp
   src/net/lan_client.cpp
+  src/net/object_refs.cpp
   src/net/lan_protocol.cpp
   src/net/lan_server.cpp
   src/net/matchmaker.cpp

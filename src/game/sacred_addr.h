@@ -205,6 +205,7 @@ namespace Sacred::Addr
     // this order with drawWaterTiles between them.
     inline Thiscall<void(cWorldView* self, IDirect3DDevice7* device)> cWorldView_drawObjects{}; // ENG 0062E410
     inline Thiscall<void(cWorldView* self, IDirect3DDevice7* device)> cWorldView_drawObjects2{}; // ENG 0062FF60
+    inline uintptr_t objects2StaticSprite{};            // ENG 00630217: drawObjects2's static-object entry (kind 1)
     // Per 3D model: visibility test, cGranny_render (model) and cGranny_renderShadow.
     // ENG 0044A9D0; flagsLow, flagsHigh: one 64-bit argument
     inline Thiscall<uint32_t(void* self, IDirect3DDevice7* device, void* model, void* instance, uint32_t flagsLow,
@@ -250,6 +251,8 @@ namespace Sacred::Addr
     inline Thiscall<LayerRecord*(cMapData* self, uint32_t id)> layerRecordCache{}; // ENG 00635FE0
     inline Thiscall<uint8_t*(cMapData* self, uint32_t id)> recordCache{}; // ENG 00635E50
     inline Thiscall<uint8_t*(RecordMap* map, const uint32_t* id)> recordMapFind{}; // ENG 00640410
+    // std::map::erase(iterator) on a RecordMap, as layerRecordCache calls it to evict (found through that call).
+    inline Thiscall<uint8_t*(RecordMap* map, uint8_t* node)> recordMapErase{};     // ENG 0063D910
     inline Global<uint32_t> g_recordStamp{};            // ENG 00CD7A50; the current time
 
     // The sound system's kernel mutex wrapper (sacred/sound.h).
@@ -275,6 +278,12 @@ namespace Sacred::Addr
     // cGCclass_initNetwork sets TinCat's drv_disable_nagle (TCP_NODELAY on the game connection) to
     // "data flow == LAN" (cGCclass::dataFlow == 2): `cmp ebx, 2; sete al` after `xor eax, eax`.
     inline uintptr_t initNetworkNagleTest{};            // ENG 007D310E
+    // cObjectManager::areaCollect (005FF7C0): `jg` after `cmp eax, 50h` that skips a neighbour sector (area_sectors.cpp).
+    inline uintptr_t areaNeighbourJump{};               // ENG 005FF8DD
+    // cObjectManager::allocate in a network game with no free object ref: asks the server for 1000 (requestRefs,
+    // thiscall that ignores its object), then calls the message pump (this call) until a ref is free.
+    inline uintptr_t objectRefWaitPumpCall{};           // ENG 005FB28F
+    inline Thiscall<void(cObjectManager* self, uint32_t count)> cObjectManager_requestRefs{}; // ENG 00600E20
 
     // cWorldView0 vtable slot 5: draws the isometric world (arg: device).
     inline Thiscall<void(cWorldView* self, IDirect3DDevice7* device)> cWorldView0_render{}; // ENG 00632140

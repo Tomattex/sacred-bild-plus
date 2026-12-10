@@ -1,4 +1,5 @@
 #include "game/build.h"
+#include "game/area_sectors.h"
 #include "game/click_walk.h"
 #include "game/zoom.h"
 #include "game/controller.h"
@@ -28,6 +29,7 @@
 #include "game/sound_voices.h"
 #include "game/sprite_quads.h"
 #include "game/inventory_cells.h"
+#include "game/static_placeholders.h"
 #include "game/text_edit.h"
 #include "game/ui_anchor.h"
 #include "game/ui_windows.h"
@@ -37,6 +39,7 @@
 #include "net/connection.h"
 #include "net/lan_client.h"
 #include "net/matchmaker.h"
+#include "net/object_refs.h"
 #include "net/tincat_shim.h"
 #include "net/udp_transport.h"
 #include "overlay/overlay.h"
@@ -113,7 +116,12 @@ bool Sacred::resolveAddresses()
     }
     else
     {
-        missing += Sig::resolve(kOptionalAddressSigs);
+        // Only the language files use these (Language::install); a build without them keeps the exe's text.
+        const size_t optionalMissing = Sig::resolve(kOptionalAddressSigs);
+        if (optionalMissing)
+        {
+            LOG("{} optional addresses not found: the text stays the exe's own", optionalMissing);
+        }
     }
     if (missing)
     {
@@ -150,6 +158,7 @@ void Sacred::installHooks()
     VersionLabel::install();
     LobbySelect::install();
     MapCache::install();
+    StaticPlaceholders::install();  // after MapCache: hooks recordCache itself only without it
     SoundLock::install();
     SoundVoices::install();
     GroundQuads::install();
@@ -162,12 +171,14 @@ void Sacred::installHooks()
     {
         LOG("Game hooks installed");
     }
+    AreaSectors::install();
     if (Config::debug.d3dStats)
     {
         WorldPasses::install();
         FileIoStats::install();
     }
     Connection::install(false);
+    ObjectRefs::install();
     UdpTransport::install(false);
     Matchmaker::install(false);
     TincatShim::install(false);
