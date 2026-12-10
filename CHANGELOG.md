@@ -33,6 +33,8 @@
 - A hit is no longer cut to 65,534 damage (also with no mod loaded); the limit is now 20,000,000, and a `damage`
   handler may return up to that.
 - With Sacred ReBorn, the arrows and the buy button on the combo master's Runen page no longer crash the game.
+- A mod loading a savegame from the menu after leaving a game is no longer refused as 'a save or load is pending'.
+- `gear.game.load` and `gear.game.delete_save` report their real error instead of the slot number message.
 
 ## 0.3.0
 
