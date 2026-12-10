@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### SacredBild
+
+- `[Debug] NetTrace` logs a timeline of connecting to the lobby or a gameserver: each connection's sends and
+  receives and the game's waits for replies.
+
 ## 0.3.1
 
 ### SacredBild

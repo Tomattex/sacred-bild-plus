@@ -488,6 +488,9 @@ namespace
         ui.sameLine();
         ui.check(L"Skinning check", {L"Debug", L"SkinCheck"}, Config::debug.skinCheck)
             .tip(L"Compare Granny's character skinning with SacredBild's own, logged every 10 seconds.");
+        ui.check(L"Network trace", {L"Debug", L"NetTrace"}, Config::debug.netTrace)
+            .tip(L"Log a timeline of connecting to the lobby or a gameserver: the connections' sends and receives and the "
+                 L"game's waits for replies. With frame statistics every hitch is logged too.");
         ui.check(L"Animation threads check", {L"Debug", L"AnimationCheck"}, Config::debug.animationCheck)
             .enabledIf([](const Form& f) { return f.value(L"Render", L"AnimationThreads") != L"1"; })
             .tip(L"Every 2 seconds, sample the characters' animations and pose their skeletons on one thread and on the "

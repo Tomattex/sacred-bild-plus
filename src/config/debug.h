@@ -18,6 +18,8 @@ namespace Config
         // With [Render] AnimationThreads: every 2 s the controls are sampled and the skeletons posed on one thread and on
         // the threads from the same state and the results compared; a difference keeps that walk on one thread.
         bool animationCheck = false;
+        // A timeline of connecting to the lobby or a gameserver in the log: TinCat's sockets and the game's wait loops.
+        bool netTrace = false;
     };
     inline Debug debug;
 }

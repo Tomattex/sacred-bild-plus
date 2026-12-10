@@ -39,6 +39,7 @@
 #include "game/ui_canvas.h"
 #include "game/world_passes.h"
 #include "net/connection.h"
+#include "net/net_trace.h"
 #include "net/lan_client.h"
 #include "net/matchmaker.h"
 #include "net/object_refs.h"
@@ -186,5 +187,6 @@ void Sacred::installHooks()
     UdpTransport::install(false);
     Matchmaker::install(false);
     TincatShim::install(false);
+    NetTrace::install();
     LanClient::install();
 }
