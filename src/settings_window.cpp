@@ -4,6 +4,7 @@
 #include "config/controller.h"
 #include "config/ddraw.h"
 #include "config/debug.h"
+#include "config/discord.h"
 #include "config/display.h"
 #include "config/game.h"
 #include "config/launcher.h"
@@ -397,6 +398,10 @@ namespace
             .enabledIf([](const Form& f) { return !f.value(L"Net", L"Matchmaker").empty(); })
             .tip(L"Hosting: list your games at the matchmaker. Its web page shows their name and players, not your "
                  L"address; the SacredBild players it lists them for get the address, as they need it to connect.");
+        ui.group(L"Discord");
+        ui.check(L"Show what you play in Discord", {L"Discord", L"RichPresence"}, Config::discord.richPresence)
+            .tip(L"Discord shows under your name what you do in Sacred: the menus, single player or online, your "
+                 L"hero (name, class, level, difficulty) and the region. Needs the Discord app running on this PC.");
 
         ui.page(L"Advanced");
         ui.text(L"Leave these as they are unless something doesn't work or you are measuring.");

@@ -5,6 +5,7 @@
 #include "game/zoom.h"
 #include "game/controller.h"
 #include "game/d3d_stats.h"
+#include "game/discord_presence.h"
 #include "game/fast_math.h"
 #include "game/file_cache.h"
 #include "game/mapped_files.h"
@@ -193,4 +194,5 @@ void Sacred::installHooks()
     LobbyCancel::install();
     NetTrace::install();
     LanClient::install();
+    DiscordPresence::install();
 }

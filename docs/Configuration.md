@@ -76,6 +76,7 @@ Start is Play. Text fields need the keyboard.
 | Net | Prefer | IPv6 | Joining over UDP a host with IPv4 and IPv6 addresses: `IPv6` or `IPv4` is tried first, the other one as well after a second without an answer. |
 | Net | Matchmaker | | Matchmaking server, name or address with optional `:port` (default 2107); empty = none. |
 | Net | Publish | 1 | Hosting with a `Matchmaker`: the game is listed there. |
+| Discord | RichPresence | 1 | Discord shows what the player does (menus, single player or online, hero name, class, level and difficulty, region); needs the Discord app on the same PC. |
 | DDraw | Backend | d3d9 | `d3d9` = SacredBild's own Direct3D 9Ex backend; `chain` = the ddraw below. |
 | DDraw | Chain | `SacredBild\DDrawCompat.dll` | `Backend=chain`: ddraw loaded behind SacredBild; empty = system ddraw. |
 | DDraw | D3D9 | | `Backend=d3d9`: `d3d9.dll` to use (e.g. DXVK), relative to the game folder or absolute. Empty or not loadable: a `d3d9.dll` next to the exe, then Windows' own. |

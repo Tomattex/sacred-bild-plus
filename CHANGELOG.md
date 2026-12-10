@@ -11,6 +11,9 @@
   receives, the messages the game handles and the game's waits for replies.
 - Cancel while connecting to the lobby (logging on, or back to it after leaving a game) cancels: the game showed
   "connection aborted" but went on logging in and opened the lobby anyway, to be left again with Back.
+- Discord shows what you play under your name (new setting `[Discord] RichPresence`, on by default): the menu
+  screen, or in game the hero's name, class and level, single player or the kind of network game with its players,
+  the difficulty and the region, with the time since.
 
 ## 0.3.1
 

@@ -40,8 +40,14 @@ namespace Sacred
         uint8_t refsRequested;      // free object refs are asked of the server and not here yet
         uint8_t _05[0x2A - 5];
         uint8_t awaitingRefs;       // the message pump (ENG 007E4390) polls the connection until the refs are here
+        uint8_t _2b[0x3818 - 0x2B];
+        // As Sacred Gear's World::networkMode reads them: the game was reached through the Internet screens (Closed
+        // or Open Net; 0 = LAN), and the lobby checked the player's identity (Closed Net).
+        uint8_t internet;
+        uint8_t closedNet;
     };
     static_assert(offsetof(cNetPlayers, refsRequested) == 4 && offsetof(cNetPlayers, awaitingRefs) == 0x2A);
+    static_assert(offsetof(cNetPlayers, internet) == 0x3818 && offsetof(cNetPlayers, closedNet) == 0x3819);
 }
 
 namespace GameServer

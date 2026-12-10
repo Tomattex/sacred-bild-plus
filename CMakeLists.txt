@@ -76,6 +76,7 @@ set(DDRAW_SOURCES
   src/game/focus.cpp
   src/game/window_fit.cpp
   src/game/frame_hooks.cpp
+  src/game/discord_presence.cpp
   src/game/gameserver.cpp
   src/game/granny_async.cpp
   src/game/granny_parallel.cpp
@@ -146,6 +147,7 @@ set(DDRAW_SOURCES
   src/net/adapters.cpp
   src/net/connection.cpp
   src/net/lobby_cancel.cpp
+  src/net/discord_rpc.cpp
   src/net/net_trace.cpp
   src/net/lan_client.cpp
   src/net/object_refs.cpp

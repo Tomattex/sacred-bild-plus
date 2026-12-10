@@ -943,3 +943,18 @@ void TextEdit::drawOverlay(IDirect3DDevice7* device)
         static_cast<int16_t>(g_nameRect[3])};
     drawPalette(g_paletteTextColor, g_paletteFont, device, box, g_paletteLimit);
 }
+
+std::wstring TextEdit::plain(const std::wstring& text)
+{
+    std::wstring out;
+    for (size_t i = 0; i < text.size();)
+    {
+        const size_t length = codeLength(text, i);
+        if (length == 1)
+        {
+            out += text[i];
+        }
+        i += length;
+    }
+    return out;
+}
