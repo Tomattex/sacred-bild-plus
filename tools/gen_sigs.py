@@ -155,6 +155,8 @@ SACRED = [
     ('initNetworkNagleTest', 0x007D310E, 'code'),
     # the area collector (005FF7C0): its 'neighbour sector near enough' jump (area_sectors.cpp)
     ('areaNeighbourJump', 0x005FF8DD, 'code'),
+    # Sort Items' Sleep(5000) in a network game (auto_sort.cpp)
+    ('autoSortSleep', 0x006C62DB, 'code'),
     # the wait for free object refs in cObjectManager::allocate (object_refs.cpp)
     ('objectRefWaitPumpCall', 0x005FB28F, 'code'),
     ('cObjectManager_requestRefs', 0x00600E20, 'call', 0x005FB269),

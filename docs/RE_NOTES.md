@@ -872,6 +872,14 @@ second; SacredBild makes that `[Net] JoinTimeout`, 30 s by default); loading may
   1..3 selects one (`0x729940`). `cUI_TabControl`: vector of 0x18-byte pages at `+0x78` / `+0x7C` (`+0x10` the tab
   button, `+0x14` the page window), active page `+0x84` (uint16), `setActivePage` `0x729260`; receiveEvent `0x728350`
   hit-tests the tabs at their absolute rect moved 4 pixels down, visible or not.
+- Sort Items (the backpack button, tooltip key `UI_TOOLTIP_AUTOSORT`): `cUI_Inventory3::receiveEvent` (`0x6C6295`)
+  counts the clicks (`0x17EA078`); in a network game an odd click within 2000 of the last sort (`0x182EC18` against
+  window `+0x214`) calls `Sleep(5000)` (`0x6C62DB`) before sorting. The sort is
+  `cInventoryEntry::autoSortItems` (`0x5DB6B0`, thiscall (flag)): it lays the items out again and, when they do
+  not fit, logs "out of space: undo!" and restores the grid. SacredBild jumps from the Sleep to the handler's exit
+  (`0x6C63B6`), so such a click is ignored. cNet's event handler (`0x7D8950`, which the sort's result also goes
+  through) has the same 2 s / 5 s brake in two other branches: before it starts a process (`0x7D8C44`) and after a
+  TinCat build number check (`0x7D9096`).
 - The cursor (`cMouse_renderCursor` `0x655450`, image `0x6548A0`): while it carries an item (cursor image flag 2)
   it draws the item's model in 3D at the cursor, projected into the UI's 1024x768 viewport.
 

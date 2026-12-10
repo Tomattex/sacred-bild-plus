@@ -98,6 +98,7 @@ set(DDRAW_SOURCES
   src/game/world_passes.cpp
   src/game/aim_assist.cpp
   src/game/area_sectors.cpp
+  src/game/auto_sort.cpp
   src/game/controller.cpp
   src/game/hero_move.cpp
   src/game/click_walk.cpp

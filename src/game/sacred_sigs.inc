@@ -180,6 +180,7 @@ static const Sig::Entry kAddressSigs[] = {
     {"g_pGameClient", "8A 8E 18 38 00 00 8B 56 40 51 8B 0D ?? ?? ?? ??", 12, Sig::Take::Abs32, &Sacred::Addr::g_pGameClient}, // 0182EBF0, 0182CB70, 0182CB70
     {"initNetworkNagleTest", "8B 9E 14 04 04 00 8B 17 33 C0 83 FB 02", 10, Sig::Take::Match, &Sacred::Addr::initNetworkNagleTest}, // 007D310E, 007D294E, 007D294E
     {"areaNeighbourJump", "0F 8F ?? ?? ?? ?? EB 09 8B 54 24 64 33 F6 66 8B 32", 0, Sig::Take::Match, &Sacred::Addr::areaNeighbourJump}, // 005FF8DD, 005FF93D, 005FF93D
+    {"autoSortSleep", "8B 8E 14 02 00 00 81 C1 D0 07 00 00 3B C1 73 0B 68 88 13 00 00 FF 15", 16, Sig::Take::Match, &Sacred::Addr::autoSortSleep}, // 006C62DB
     {"objectRefWaitPumpCall", "84 C0 0F 84 ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B C8 E8 ?? ?? ?? ?? 6A 00 FF D3", 15, Sig::Take::Match, &Sacred::Addr::objectRefWaitPumpCall}, // 005FB28F, 005FB2EF, 005FB2EF
     {"cObjectManager_requestRefs", "75 0C 68 E8 03 00 00 8B CE E8 ?? ?? ?? ?? 8B 1D ?? ?? ?? ??", 10, Sig::Take::Rel32, &Sacred::Addr::cObjectManager_requestRefs}, // 00600E20, 00600E80, 00600E80
     {"cMSS_ctor", "6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00 50 64 89 25 00 00 00 00 81 EC 14 01 00 00", 0, Sig::Take::Match, &Sacred::Addr::cMSS_ctor}, // 00676200, 006764E0, 006764E0
