@@ -129,7 +129,8 @@ function K.buttons(...) return '<div class="row right">' .. table.concat({...}) 
 
 -- kit.page(markup, {head}) -> the markup of a whole document around `markup` (windows, absolute positioned), for gear.ui.rml.load_string.
 function K.page(markup, o)
-    return '<rml><head>' .. ((o and o.head) or '') .. '</head><body>' .. markup .. '</body></rml>'
+    -- (A <body> is as wide as its content unless told otherwise, and an absolutely positioned window with no width then shrinks to nothing: the body fills the screen.)
+    return '<rml><head><style>body { width: 100%; }</style>' .. ((o and o.head) or '') .. '</head><body>' .. markup .. '</body></rml>'
 end
 
 -- kit.confirm{title, text, yes = 'OK', no = 'Cancel', danger, on_result} -> dialog: a modal question in the middle of the screen. Call `dialog:draw()` from the
