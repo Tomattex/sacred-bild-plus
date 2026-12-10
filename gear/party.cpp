@@ -300,6 +300,57 @@ namespace
         return shown == id || callTaskbarSetHero(taskbar, id);
     }
 
+    // The inventory window marks the container of the hero it shows (bit 8 of container +0x1162: set when the window opens, cleared
+    // when it closes, both through the hero id its backpack tab holds). While the bit is set, a hero's click pickup does not go to
+    // the backpack but into the cursor's hand. retargetTab moves the tab to another hero without moving the bit: the new hero's
+    // pickups then fill the hand of a closed window (the items vanish), and the bit stays on the old hero for good. Move it too.
+    void moveInventoryMark(uint32_t id)
+    {
+        constexpr uintptr_t kInventoryFlags = 0x1162, kMarkList = 0x116C, kMarkListUsed = 0x1170, kContainerSize = 0x1180;
+        constexpr uint8_t kShown = 8;
+        uintptr_t inv = 0;
+        if (!Addr::g_pInventory || !safeCopy(&inv, Addr::g_pInventory.get(), sizeof(inv)) || !inv)
+        {
+            return;
+        }
+        bool shown = false;
+        for (uint32_t h = 1; h <= Party::kLastHeroId; ++h)
+        {
+            const uintptr_t c = inv + h * kContainerSize;
+            uint8_t flags = 0;
+            if (h == id || !readAt(c, kInventoryFlags, flags) || !(flags & kShown))
+            {
+                continue;
+            }
+            shown = true;
+            uint32_t list = 0;
+            if (readAt(c, kMarkList, list))
+            {
+                writeAt(c, kMarkListUsed, list);
+            }
+            writeAt(c, kInventoryFlags, static_cast<uint8_t>(flags & ~kShown));
+        }
+        uint8_t now = 0;
+        const uintptr_t target = inv + id * kContainerSize;
+        if (readAt(target, kInventoryFlags, now))
+        {
+            if (shown)
+            {
+                writeAt(target, kInventoryFlags, static_cast<uint8_t>(now | kShown));
+            }
+            else if (now & kShown)
+            {
+                // a stale mark (the window is closed): the new hero's pickups must reach the backpack
+                uint32_t list = 0;
+                if (readAt(target, kMarkList, list))
+                {
+                    writeAt(target, kMarkListUsed, list);
+                }
+                writeAt(target, kInventoryFlags, static_cast<uint8_t>(now & ~kShown));
+            }
+        }
+    }
+
     bool retargetInventory(uint32_t id)
     {
         uintptr_t ui = 0;
@@ -990,6 +1041,7 @@ bool Party::control(uint32_t id, const char*& error)
     {
         LOG("Party: the inventory window's backpack page was not found");
     }
+    moveInventoryMark(id);
     if (!retargetTaskbar(id))
     {
         LOG("Party: the taskbar was not found");
