@@ -50,6 +50,8 @@
   vanished into the cursor's hand).
 - Companions come back after loading a savegame written while a companion was played.
 - Party heroes share the played hero's respawn point: a fallen party no longer comes back where a companion joined.
+- Party companions' kills (and their minions') count for the region boss and the kill statistics and fire
+  `kill.recorded`.
 
 ## 0.3.0
 

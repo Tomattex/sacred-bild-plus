@@ -148,6 +148,7 @@ static const Sig::Entry kGearSigs[] = {
     {"abilityDescribe2", "81 EC 04 08 00 00 53 56 57 8B F1 E8 ?? ?? ?? ??", 0, Sig::Take::Match, &Gear::Addr::abilityDescribe2}, // 004D27B0, 004D25F0
     {"cUI_Control_getRect", "83 EC 30 66 8B 41 2C 66 8B 51 2E 53", 0, Sig::Take::Match, &Gear::Addr::cUI_Control_getRect}, // 00732350, 00731C70
     {"cKillStat_record", "83 EC 10 8B 44 24 18 53 55 8B E9 8B 5C 24 1C", 0, Sig::Take::Match, &Gear::Addr::cKillStat_record}, // 00424250, 00424120
+    {"killCreditBranch", "8B 8B 51 02 00 00 3B C8 0F 85 ?? ?? ?? ?? 8B CE", 8, Sig::Take::Match, &Gear::Addr::killCreditBranch}, // 005348D1, 00534741
     {"potionPick", "56 BE 05 00 00 00 E8 ?? ?? ?? ?? 99 B9 E8 03 00 00", 0, Sig::Take::Match, &Gear::Addr::potionPick}, // 0043B1A0, 0043B070
     {"cObjectFX_setup", "64 A1 00 00 00 00 6A FF 68 ?? ?? ?? ?? 50 64 89 25 00 00 00 00 56 8B F1", 0, Sig::Take::Match, &Gear::Addr::cObjectFX_setup}, // 005A0C50, 005A0BC0
     {"particleMgr_add", "83 EC 0C 53 55 56 8B E9 57 89 6C 24 18", 0, Sig::Take::Match, &Gear::Addr::particleMgr_add}, // 007CB830, 007CB110
