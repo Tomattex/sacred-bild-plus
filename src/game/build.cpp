@@ -112,7 +112,12 @@ bool Sacred::resolveAddresses()
     }
     else
     {
-        missing += Sig::resolve(kOptionalAddressSigs);
+        // Only the language files use these (Language::install); a build without them keeps the exe's text.
+        const size_t optionalMissing = Sig::resolve(kOptionalAddressSigs);
+        if (optionalMissing)
+        {
+            LOG("{} optional addresses not found: the text stays the exe's own", optionalMissing);
+        }
     }
     if (missing)
     {

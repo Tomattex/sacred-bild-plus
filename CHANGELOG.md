@@ -24,6 +24,8 @@
 - Sacred ReBorn keeps the menu's 20 ms pause per frame: without it the menu crashed at about 40 % of the starts.
 - SacredBild keeps its game hooks when Sacred Gear loads first (`SacredGear.asi` through a loader): it finds the
   zoom and text lookup functions, which Gear detours, through calls to them.
+- A game build without the text loader that the game's language (`settings.cfg` LANGUAGE) is hooked at keeps every
+  other game hook; only the text stays the exe's own there.
 - `[Debug] Profiler` no longer crashes the game when a stack word points into an unmapped part of a module.
 
 ### Sacred Gear
