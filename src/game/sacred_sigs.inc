@@ -162,6 +162,7 @@ static const Sig::Entry kAddressSigs[] = {
     {"cWorldView_drawObjects2", "55 8B EC 83 E4 F8 81 EC 04 02 00 00", 0, Sig::Take::Match, &Sacred::Addr::cWorldView_drawObjects2}, // 0062FF60, 006300D0, 006300D0
     {"objects2StaticSprite", "8B 4B 04 51 8B 4E 04 E8 ?? ?? ?? ?? 89 44 24 1C", 0, Sig::Take::Match, &Sacred::Addr::objects2StaticSprite}, // 00630217, 00630387, 00630387
     {"cObject3D_drawModel", "56 8B F1 57 8B 7C 24 0C F6 46 14 02", 0, Sig::Take::Match, &Sacred::Addr::cObject3D_drawModel}, // 0044A9D0, 0044ABA0, 0044ABA0
+    {"cGranny_drawSparkles", "55 8B EC 81 EC 94 01 00 00 53 56 57 8B F9 E8 ?? ?? ?? ?? 8B F0 6A 01 6A 01 8B CE E8", 0, Sig::Take::Match, &Sacred::Addr::cGranny_drawSparkles}, // 00408B70
     {"cWorldView_initRowWalk", "A0 ?? ?? ?? ?? 83 EC 24 A8 01 53 56 8B F1 75 59", 0, Sig::Take::Match, &Sacred::Addr::cWorldView_initRowWalk}, // 006328C0, 00632A30, 00632A30
     {"g_viewCameraX", "8B 80 C4 9D 00 00 8B 4E 18 03 C8 A1 ?? ?? ?? ??", 12, Sig::Take::Abs32, &Sacred::Addr::g_viewCameraX}, // 00AD7998, 00AD5918, 00AD5918
     {"g_viewCameraY", "89 0D ?? ?? ?? ?? 2B CD 89 4C 24 3C 8B 4E 08 8D 54 24 34", 2, Sig::Take::Abs32, &Sacred::Addr::g_viewCameraY}, // 00AD799C, 00AD591C, 00AD591C

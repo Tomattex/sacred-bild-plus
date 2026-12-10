@@ -429,7 +429,7 @@ namespace
             .tip(L"Hand the ground's quads to the merging directly instead of through three device calls per quad.");
         ui.check(L"Merge the sprites' quads directly", {L"Render", L"BatchSprites"}, Config::render.batchSprites)
             .tip(L"Hand the objects' and water's quads to the merging directly instead of through two device calls each time "
-                 L"the texture changes.");
+                 L"the texture changes, and the sparkles over items on the ground in one call per texture.");
         ui.check(L"Texture atlas:", {L"Render", L"Atlas"}, Config::render.atlas)
             .tip(L"Copy small textures into large shared pages so draws with different textures can be merged too.");
         ui.indent();

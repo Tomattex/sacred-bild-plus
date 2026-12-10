@@ -39,6 +39,8 @@
 - `[Debug] Profiler` no longer crashes the game when a stack word points into an unmapped part of a module.
 - Sort Items no longer freezes a network game for 5 s (or longer, clicking on): the game slept on every second
   click within 2 s, which a full backpack invites (nothing moves); such a click is now ignored.
+- With loot on the ground, the sparkles over the items go to the batcher in one call per texture instead of ~40
+  calls per item: ~4 % more frames per second with ~250 items.
 
 ### Sacred Gear
 

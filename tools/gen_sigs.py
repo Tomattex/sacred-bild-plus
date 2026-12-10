@@ -130,6 +130,7 @@ SACRED = [
     ('cWorldView_drawObjects2', 0x0062FF60, 'func'),
     ('objects2StaticSprite', 0x00630217, 'code'),
     ('cObject3D_drawModel', 0x0044A9D0, 'func'),
+    ('cGranny_drawSparkles', 0x00408B70, 'func'),
     ('cWorldView_initRowWalk', 0x006328C0, 'func'),
     ('g_viewCameraX', 0x00AD7998, 'data'),
     ('g_viewCameraY', 0x00AD799C, 'data', 0x00632410),           # mov [g_viewCameraY], ecx (ReBorn patched its other uses)
