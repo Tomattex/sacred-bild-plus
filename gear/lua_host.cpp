@@ -1029,6 +1029,20 @@ namespace
         return 1;
     }
 
+    // native.texture_names() -> {name, ...}: the textures of the game's Texture.pak, sorted
+    int nativeTextureNames(lua_State* L)
+    {
+        const auto names = Ui::textureNames();
+        lua_createtable(L, static_cast<int>(names.size()), 0);
+        int i = 0;
+        for (const auto& name : names)
+        {
+            lua_pushlstring(L, name.data(), name.size());
+            lua_rawseti(L, -2, ++i);
+        }
+        return 1;
+    }
+
     // native.world_cursor(exclude id) -> object id (0: none), world x, y, layer, pixel x, y | nil
     int nativeWorldCursor(lua_State* L)
     {
@@ -2823,6 +2837,56 @@ namespace
         }
         lua_pushboolean(L, 1);
         return 1;
+    }
+
+    // native.set_temporary(id, on) -> true | nil, message
+    int nativeSetTemporary(lua_State* L)
+    {
+        const char* error = nullptr;
+        if (!World::setTemporary(checkId(L, 1), lua_toboolean(L, 2) != 0, error))
+        {
+            return pushFailure(L, error);
+        }
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+
+    // native.is_temporary(id) -> boolean
+    int nativeIsTemporary(lua_State* L)
+    {
+        lua_pushboolean(L, World::temporary(checkId(L, 1)));
+        return 1;
+    }
+
+    // native.clear_temporary(): the game ends or another one is loaded
+    int nativeClearTemporary(lua_State*)
+    {
+        World::clearTemporary();
+        return 0;
+    }
+
+    // native.set_model(id, type) -> true | nil, message; native.model_of(id) -> type (0: none)
+    int nativeSetModel(lua_State* L)
+    {
+        const char* error = "no such creature";
+        if (!Classes::setModel(checkId(L, 1), static_cast<uint32_t>(luaL_optnumber(L, 2, 0)), error))
+        {
+            return pushFailure(L, error);
+        }
+        lua_pushboolean(L, 1);
+        return 1;
+    }
+    int nativeModelOf(lua_State* L)
+    {
+        lua_pushnumber(L, Classes::modelOf(checkId(L, 1)));
+        return 1;
+    }
+
+    // native.clear_models(): the game ends or another one is loaded (not a switch of the played hero)
+    int nativeClearModels(lua_State*)
+    {
+        Classes::clearModels();
+        return 0;
     }
 
     // native.set_max_health(id, max, hp?) -> true | nil, message: a creature's maximum health, and its current health (default: the
@@ -4917,6 +4981,7 @@ namespace
             {"art_in_flight", nativeArtInFlight},
             {"world_cursor", nativeWorldCursor},
             {"texture_image", nativeTextureImage},
+            {"texture_names", nativeTextureNames},
             {"motion_active", nativeMotionActive},
             {"creature_learn", nativeCreatureLearn},
             {"creature_forget", nativeCreatureForget},
@@ -4991,6 +5056,12 @@ namespace
             {"remove", nativeRemove},
             {"set_health", nativeSetHealth},
             {"copy_allegiance", nativeCopyAllegiance},
+            {"set_temporary", nativeSetTemporary},
+            {"is_temporary", nativeIsTemporary},
+            {"clear_temporary", nativeClearTemporary},
+            {"set_model", nativeSetModel},
+            {"model_of", nativeModelOf},
+            {"clear_models", nativeClearModels},
             {"set_max_health", nativeSetMaxHealth},
             {"set_gold", nativeSetGold},
             {"party_available", nativePartyAvailable},

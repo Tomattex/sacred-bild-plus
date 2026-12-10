@@ -4,6 +4,7 @@
 #include "config/controller.h"
 #include "config/ddraw.h"
 #include "config/debug.h"
+#include "config/discord.h"
 #include "config/display.h"
 #include "config/game.h"
 #include "config/launcher.h"
@@ -397,6 +398,10 @@ namespace
             .enabledIf([](const Form& f) { return !f.value(L"Net", L"Matchmaker").empty(); })
             .tip(L"Hosting: list your games at the matchmaker. Its web page shows their name and players, not your "
                  L"address; the SacredBild players it lists them for get the address, as they need it to connect.");
+        ui.group(L"Discord");
+        ui.check(L"Show what you play in Discord", {L"Discord", L"RichPresence"}, Config::discord.richPresence)
+            .tip(L"Discord shows under your name what you do in Sacred: the menus, single player or online, your "
+                 L"hero (name, class, level, difficulty) and the region. Needs the Discord app running on this PC.");
 
         ui.page(L"Advanced");
         ui.text(L"Leave these as they are unless something doesn't work or you are measuring.");
@@ -465,9 +470,15 @@ namespace
         ui.check(L"Keep the game's files in memory", {L"Render", L"WarmFileCache"}, Config::render.warmFileCache)
             .tip(L"Read the game's pak files and music once in the background, so that the game's reads while playing "
                  L"come from Windows' file cache instead of the drive (each read from an idle drive was a hitch).");
+        ui.check(L"Read small files from memory", {L"Render", L"MappedFiles"}, Config::render.mappedFiles)
+            .tip(L"Read the game's smaller files (up to 64 MB, such as the ground's and the objects' paks) from memory "
+                 L"instead of a system call per read: entering a world read them 512 bytes at a time, over a million calls.");
         ui.check(L"Faster math helpers", {L"Render", L"FastMath"}, Config::render.fastMath)
             .tip(L"Replace the game's slow x87 math (float to integer conversion, the teleporter ripple's sine and "
                  L"cosine) with faster code that gives the same results.");
+        ui.check(L"Faster animation math", {L"Render", L"GrannySimd"}, Config::render.grannySimd)
+            .tip(L"Replace the hottest x87 code of the animation library (bone name search, bone transforms and "
+                 L"skinning matrices) with SSE2 that gives the same results.");
 
         ui.group(L"Diagnostics");
         ui.combo(L"Crash dumps:", {L"Debug", L"CrashDump"}, {{L"Off", L"0"}, {L"Small", L"1"}, {L"All memory (large)", L"2"}},
@@ -488,6 +499,9 @@ namespace
         ui.sameLine();
         ui.check(L"Skinning check", {L"Debug", L"SkinCheck"}, Config::debug.skinCheck)
             .tip(L"Compare Granny's character skinning with SacredBild's own, logged every 10 seconds.");
+        ui.check(L"Network trace", {L"Debug", L"NetTrace"}, Config::debug.netTrace)
+            .tip(L"Log a timeline of connecting to the lobby or a gameserver: the connections' sends and receives and the "
+                 L"game's waits for replies. With frame statistics every hitch is logged too.");
         ui.check(L"Animation threads check", {L"Debug", L"AnimationCheck"}, Config::debug.animationCheck)
             .enabledIf([](const Form& f) { return f.value(L"Render", L"AnimationThreads") != L"1"; })
             .tip(L"Every 2 seconds, sample the characters' animations and pose their skeletons on one thread and on the "

@@ -5,8 +5,12 @@
 #include "game/zoom.h"
 #include "game/controller.h"
 #include "game/d3d_stats.h"
+#include "game/discord_presence.h"
 #include "game/fast_math.h"
+#include "game/granny_simd.h"
 #include "game/file_cache.h"
+#include "game/floating_texts.h"
+#include "game/mapped_files.h"
 #include "game/file_io_stats.h"
 #include "game/sacred_addr.h"
 #include "game/focus.h"
@@ -39,9 +43,11 @@
 #include "game/ui_canvas.h"
 #include "game/world_passes.h"
 #include "net/connection.h"
+#include "net/net_trace.h"
 #include "net/lan_client.h"
 #include "net/matchmaker.h"
 #include "net/object_refs.h"
+#include "net/lobby_cancel.h"
 #include "net/tincat_shim.h"
 #include "net/udp_transport.h"
 #include "overlay/overlay.h"
@@ -166,6 +172,7 @@ void Sacred::installHooks()
     GroundQuads::install();
     SpriteQuads::install();
     ItemSparkles::install();
+    GrannySimd::install();
     GpuSkin::install();
     GrannyParallel::install();
     SkinCheck::install();
@@ -176,15 +183,20 @@ void Sacred::installHooks()
     }
     AreaSectors::install();
     AutoSort::install();
+    FloatingTexts::install();
     if (Config::debug.d3dStats)
     {
         WorldPasses::install();
         FileIoStats::install();
     }
+    MappedFiles::install();     // after FileIoStats, which calls Windows directly: mapped handles never reach it
     Connection::install(false);
     ObjectRefs::install();
     UdpTransport::install(false);
     Matchmaker::install(false);
     TincatShim::install(false);
+    LobbyCancel::install();
+    NetTrace::install();
     LanClient::install();
+    DiscordPresence::install();
 }

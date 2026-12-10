@@ -1,6 +1,8 @@
 #pragma once
 #include <windows.h>
 
+#include <string>
+
 struct IDirect3DDevice7;
 
 // Editing in the game's text fields (cUI_EditControl: savegame and character names, the chat line, the network
@@ -19,4 +21,6 @@ namespace TextEdit
     bool message(UINT& message, WPARAM& wParam);
     // After the UI manager drew, in its UI scope: the name field's palette, over the rest of the UI.
     void drawOverlay(IDirect3DDevice7* device);
+    // The text as it reads, without the font's codes (colours, sprites).
+    std::wstring plain(const std::wstring& text);
 }

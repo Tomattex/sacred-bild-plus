@@ -2,6 +2,7 @@
 #include "game/build.h"
 #include "game/controller.h"
 #include "game/d3d_stats.h"
+#include "game/discord_presence.h"
 #include "game/effects_bar.h"
 #include "game/device_proxy.h"
 #include "game/focus.h"
@@ -267,6 +268,7 @@ namespace
         GpuSkin::onFrame();
         Focus::onFrame();
         Controller::onFrame();
+        DiscordPresence::onFrame();
         logGameState();
         if (DeviceProxy* proxy = DeviceProxy::instance())
         {

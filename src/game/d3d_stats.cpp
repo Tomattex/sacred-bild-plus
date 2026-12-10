@@ -1,4 +1,5 @@
 #include "game/d3d_stats.h"
+#include "config/debug.h"
 #include "log.h"
 #include "profiler.h"
 
@@ -382,7 +383,7 @@ void D3DStats::onFrame()
         if (g_avgFrameMs > 0.0 && frameMs > std::max(2.0 * g_avgFrameMs, g_avgFrameMs + 8.0))
         {
             ++g_hitches;
-            if (g_hitchLogs++ < 5)
+            if (g_hitchLogs++ < 5 || Config::debug.netTrace)
             {
                 LOG("Hitch: {:.1f} ms (average {:.1f}), thread ran {:.1f} | world {:.1f} ui {:.1f} flip {:.1f} lockBack {:.1f} "
                     "sound lock {:.1f} animation wait {:.1f} file I/O {:.1f} | outside: own {:.1f} game before world {:.1f} after world {:.1f} "

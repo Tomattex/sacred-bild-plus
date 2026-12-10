@@ -21,29 +21,41 @@ namespace Sacred
         const Vtable* vtable;
         uint8_t _04[0x0C - 0x04];
         uint32_t id;                // ids with bit 31 set are not objects
-        uint8_t _10[0x1C - 0x10];
+        uint32_t type;              // the type record; a hero's is its class (heroClass)
+        uint8_t _14[0x18 - 0x14];
+        uint16_t sector;            // the world sector it is in
+        uint8_t _1a[0x1C - 0x1A];
         int32_t x, y;               // world position (the walk at ENG 004FB7E0 steps it)
 
         // This object as a cCreature, nullptr if it is none (MSVC's dynamic_cast on the game's type descriptors).
         cCreature* asCreature();
     };
     static_assert(offsetof(cObject::Vtable, pickCategory) == 0x24);
-    static_assert(offsetof(cObject, id) == 0x0C);
+    static_assert(offsetof(cObject, id) == 0x0C && offsetof(cObject, type) == 0x10 && offsetof(cObject, sector) == 0x18);
     static_assert(offsetof(cObject, x) == 0x1C && offsetof(cObject, y) == 0x20);
 
     struct cCreature : cObject
     {
+        // A hero's type: 1 Seraphim, 2 Gladiator, 3 Battle Mage, 4 Dark Elf, 5 Wood Elf, 6 Vampiress (7 while in her
+        // vampire form), 8 Dwarf, 9 Daemon.
+        static constexpr uint32_t heroClasses = 10;
+
         // cCreature's vtable adds, at +0x18, the order handler that cEngine::sendOrder hands its orders to.
 
+        uint8_t _24[0x3C - sizeof(cObject)];
+        uint32_t nameText;          // a hero's name: the text id (cTextResources) 0x26FF + its id
+        uint8_t _40[0x3FE - 0x40];
+        uint16_t level;             // (the "External Data Transfer" dump, ENG 007F49A0, reads it so)
+        uint8_t _400[0x4D4 - 0x400];
         // The hero's portrait (ENG 006D73D0) shows health / maxHealth and pulses below a quarter (the low-health
         // mark; the options object's +8, default 0.25, is the same mark). ENG 00549460 reads +0x4D0 + 4 * i.
-        uint8_t _24[0x4D4 - sizeof(cObject)];
         int32_t maxHealth;
         int32_t health;
 
         // Whether `target` is alive and hostile to this creature (the cursor's attack symbol).
         bool isEnemy(cCreature* target) { return Addr::cCreature_isEnemy(this, target) & 0xFF; }
     };
+    static_assert(offsetof(cCreature, nameText) == 0x3C && offsetof(cCreature, level) == 0x3FE);
     static_assert(offsetof(cCreature, maxHealth) == 0x4D4 && offsetof(cCreature, health) == 0x4D8);
 
     // The object manager (one instance).

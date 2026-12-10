@@ -76,6 +76,8 @@ set(DDRAW_SOURCES
   src/game/focus.cpp
   src/game/window_fit.cpp
   src/game/frame_hooks.cpp
+  src/game/discord_presence.cpp
+  src/game/floating_texts.cpp
   src/game/gameserver.cpp
   src/game/granny_async.cpp
   src/game/granny_parallel.cpp
@@ -85,8 +87,11 @@ set(DDRAW_SOURCES
   src/game/sound_lock.cpp
   src/game/sound_voices.cpp
   src/game/fast_math.cpp
+  src/game/granny_math.cpp
+  src/game/granny_simd.cpp
   src/game/file_io_stats.cpp
   src/game/file_cache.cpp
+  src/game/mapped_files.cpp
   src/game/ground_quads.cpp
   src/game/sprite_quads.cpp
   src/game/inventory_cells.cpp
@@ -144,6 +149,10 @@ set(DDRAW_SOURCES
   src/net/address.cpp
   src/net/adapters.cpp
   src/net/connection.cpp
+  src/net/lobby_cancel.cpp
+  src/net/net_messages.cpp
+  src/net/discord_rpc.cpp
+  src/net/net_trace.cpp
   src/net/lan_client.cpp
   src/net/object_refs.cpp
   src/net/lan_protocol.cpp
@@ -249,6 +258,15 @@ if(SACREDGEAR)
       COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:SacredGear> "${SACRED_GAME_DIR}/SacredGear.dll"
       COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_PDB_FILE:SacredGear> "${SACRED_GAME_DIR}/SacredGear.pdb")
   endif()
+endif()
+
+# The SSE2 replacements for granny.dll's math against the original code (src/game/granny_math.h):
+# `grannysimd <path to granny.dll> [bench]`, exit code 0 = passed.
+option(SACREDBILD_GRANNYSIMD "Build tools/grannysimd" OFF)
+if(SACREDBILD_GRANNYSIMD)
+  add_executable(grannysimd tools/grannysimd/grannysimd.cpp src/game/granny_math.cpp)
+  target_include_directories(grannysimd PRIVATE src)
+  target_compile_options(grannysimd PRIVATE /W4 /permissive- /utf-8 /Zc:__cplusplus /EHsc /MP)
 endif()
 
 # Test bench for the UDP transport and the matchmaker client outside the game (tools/nettest/nettest.cpp).

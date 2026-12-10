@@ -807,6 +807,27 @@ second; SacredBild makes that `[Net] JoinTimeout`, 30 s by default); loading may
 (`+0x6C..+0x6E`, cleared by `cNetServer_onReceive`) kick the player; idle warning at 14 min, kick at 15 min
 (`+0x68` last activity, not the host).
 
+**The pump and joining** (`[Debug] NetTrace` logs both): the network pump `0x7DC260` (thiscall on the network object,
+no arguments) runs every frame from the menus (UI thread) and the engine; its dispatcher reads each message's type at
+`0x7DCF75` (`mov ax, [eax+0Eh]`; the message's first word: size with the header in bits 0-21, sender in 27-31) and
+jumps through the index table `0x7E4180` and the case table `0x7E3EB0`. A joined game starts in the pump
+(`0x7DC9A1`..`0x7DCA0A`) once the list at `net + 0x3A54` is filled, `net + 1` (or bit 7 of the client's
+`+0x40424`), `+7`, `+0x48` (set by message `0x14`, or `0x11` unless bit 1 of the client's `+0x40424`) and `+0x49`
+(message `0x132`, the hero from the server in Closed Net; LAN and Open Net have it set already) are set: it closes the
+lobby connection (`0x7D5B20`) and sends event `0x137` to cNet's handler `0x7D8950`. On a LAN all of that is there
+~120 ms after the connect. While the world loads, the engine thread draws the loading screen
+(`cEngine_renderThreadRun`, `0x60E542`: `dxDriver7_drawLoadingScreen`, then `push 0Ah` and the `Sleep` and pump at
+`0x60EFE8`); the main thread loads, and waits for the server in `Sleep(100)` loops (`0x8135DF`, `0x81387E`). Before
+the server's go-ahead the client sends ~300 KB (eight messages of 8-70 KB).
+
+**Reading the paks**: the game reads `tiles.pak`, `mixed.pak`, `Items.pak`, `Items03.pak` and `sndProfiles.pak`
+through the C runtime (`fseek` `0x8498CD`, `ftell` `0x84A45D`, `fread` `0x849986`; `_lseek` `0x84F430`
+-> `SetFilePointer`, `_read` `0x84F5E4` -> `ReadFile`) with a 512-byte stream buffer and a seek (and a tell) before
+nearly every read, so each read is a `ReadFile` of 512 bytes: entering a world read `tiles.pak` (6.8 MB) 13 times
+over and `mixed.pak` (14 MB) 8.5 times over, ~1.2 million system calls, ~2 s with the files in Windows' cache; at
+start-up `Items.pak` and `Items03.pak` are read 7 times over. SacredBild maps files up to 64 MB that sacred.exe opens
+to read and answers their reads and seeks from memory (`[Render] MappedFiles`, `src/game/mapped_files.cpp`).
+
 ## Input, the world pick and the options window (controller)
 
 - The window thread: `WinMain` (`0x817B30`) creates the main window, calls `bringToFront` (`0x811440`, thiscall on
@@ -952,6 +973,7 @@ What Sacred Gear's Lua API stands on. The code is in `gear/` (`gear/game/gear_ad
 ### Saving and loading
 
 - Saving: The savegame window (0x0071CC90 action 2) sends a 0x24-byte event (vtable 0x00890B38, +4 code 0xF, +8 sub 2, +0xC slot, +0x10 stored in the header, +0x14 capture the picture first, +0x18 check that no trade or chest window blocks (the engine logs AUTOSAVE and refuses otherwise), +0x20 the display name, copied into the engine's 64 bytes at +0x6A) to `cEngine::receiveEvent` (0x00618090, thiscall (event)). It stores the slot at engine +0x68 and sets 0x40 in the engine's flags (+0x54), unless that bit is already set. The render thread loop (0x0060E350) writes `SAVE\GAME%02d.PAK` (0x00619BF0) when `flags & 0xC0` and clears them; 0x200 is a queued load. Byte `*0x0182EBE8` +4 is 0 in single player.
+- **Leaving objects out of a savegame.** `cObjectManager::save` (0x00602300, called only by the savegame writer 0x00619BF0, so network transfers do not pass it) writes the slot count and then, per id, either the type's family, 0xBAADBEEF, the object and 0xDEADC0DE, or a single zero dword for an empty slot. The load (0x00602D10) takes a zero as no object, files the other objects into their sectors by their positions and rebuilds the free id list from the empty slots, so an object written as empty is cleanly gone. Sacred Gear hooks the slot load at 0x0060236E for `creature:set_temporary` (the creature and the items in its 19 equipment slots at +0x1A4).
 - **Savegame numbers.** The slot is a uint16 (engine+0x68; the savegame window's event +0xC; 0xFFFF = "first free") and only ever becomes the file name `SAVE\GAME%02d.PAK` (0x60E350 writes via 0x619BF0, the load request builds `\SAVE\GAME%02d.PAK`; a slot of 100 or more simply has three or more digits). The window's list (cUI_Savegame 0x71CC90, scan 0x71EAA0) is a vector of 0x310-byte records filled from a `SAVE\*.PAK` directory scan (each file's header read, names `GAME<digits>`, the number is atoi of the digits), so it has no count limit of its own. The only fixed limit is the "first free number" 0x619B80: `1 .. 0x1FD` while `SAVE\GAME%02d.PAK` exists, 0x1FF if every one is taken (so the game's own *new savegame* and its Auto-Save stop at 509 savegames). Sacred Gear replaces it (Savegames::install, `cSave_firstFreeSlot`) with a search up to 32766 that skips slots mods reserved (`gear.game.reserve_slots`); numbers stay below 0x7FFF so signed 16-bit compares in the list's sort stay right.
 - The game's Auto-Save: `Settings.cfg` `AUTOSAVE : 1` (options window UI_CFG_AUTOSAVE, 0x0071B5FA; the options map at `0x182EE88` holds the keys, the getter 0x0081B6F0 returns the AUTOSAVE flag). The script interpreter's command 0x79 (0x00475680 case 0x79 -> 0x004AC740) takes the value of the script's last parameter (`+0xA880`, into engine+0xAC, the save header), and if AUTOSAVE is on and `*0x0182EBEC` is 0 (single player) sends event 0xF sub 3 (capture the picture) and then sub 2 with slot 0xFFFFFFFF (the first free `GAMEnn` from 1, 0x00619B80) and +0x18 = 0 (no window check, no name). Saves nothing if bit 0x40 of engine+0x54 is already set.
 - Loading a savegame: The menu (0x0071CC90 action 6) sets the players object's (`*0x0182EBE8`) +0x14 to 1 and posts message 0x8002 (wParam 1, lParam the savegame number) to the game window (`*0x00CDCA1C` +0xB0) (0x007561E0).

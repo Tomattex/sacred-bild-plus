@@ -1,6 +1,8 @@
 #pragma once
 #include <windows.h>
 
+#include <cstdint>
+
 struct IDirect3DDevice7;
 
 namespace Sacred
@@ -23,4 +25,6 @@ namespace LobbySelect
     void draw(Sacred::cUI_Manager* manager, IDirect3DDevice7* device);
     // From the main window's procedure, before the game's: the selector's clicks and its typing. True: swallow it.
     bool message(UINT message, WPARAM wParam);
+    // The port the network object connects to the lobby on (the default before an Internet screen opened).
+    uint16_t lobbyPort();
 }

@@ -30,15 +30,41 @@ namespace Sacred
     static_assert(offsetof(cOrder, type) == 0x04 && offsetof(cOrder, mode) == 0x14);
     static_assert(offsetof(cOrder, x) == 0x18 && offsetof(cOrder, y) == 0x1C && offsetof(cOrder, follow) == 0x20);
 
+    // A text floating up over the world: a damage number, gold, experience, an item picked up (0x30 bytes, constructor
+    // ENG 0041E4D0). The engine's event code 6 starts one in a free slot (00619093): `text`, `value`, the position,
+    // inUse, age 0. Each frame 0041E520 (seconds) adds to its age and takes `fade` per second off its colour's alpha,
+    // and frees it when that is spent (an alpha of 255 lasts about 4 s); 0041E590 draws it, rising by `speed` per
+    // second.
+    struct cFloatingText
+    {
+        uint32_t text;              // a text id, 0 for the value alone (a damage number), 0x3EC gold
+        int32_t value;
+        uint16_t flags;
+        uint8_t _0a[0x1C - 0x0A];
+        float speedX, speedY;
+        float fade;                 // alpha per second
+        uint32_t color;             // ARGB
+        float age;                  // seconds
+
+        static constexpr uint16_t inUse = 0x01;     // in flags
+    };
+    static_assert(sizeof(cFloatingText) == 0x30);
+    static_assert(offsetof(cFloatingText, flags) == 0x08 && offsetof(cFloatingText, speedX) == 0x1C);
+    static_assert(offsetof(cFloatingText, color) == 0x28 && offsetof(cFloatingText, age) == 0x2C);
+
     struct cEngine
     {
+        static constexpr int floatingTextCount = 32;
+
         uint8_t _00[0x08];
         cWorldView* views[8];       // the world view is views[viewIndex] (the world pick's this)
         uint8_t _28[0x48 - 0x28];
         uint16_t viewIndex;
         uint8_t _4a[0x54 - 0x4A];
         uint32_t flags;
-        uint8_t _58[0x13C - 0x58];
+        uint8_t _58[0xBC - 0x58];
+        // Made with the engine (0060AF61); a new one is dropped when all are in use.
+        cFloatingText* floatingTexts[floatingTextCount];
         uint32_t controlled;        // the id of the creature the mouse commands (the hero, or its mount)
 
         // In flags.
@@ -64,4 +90,5 @@ namespace Sacred
     };
     static_assert(offsetof(cEngine, views) == 0x08 && offsetof(cEngine, viewIndex) == 0x48);
     static_assert(offsetof(cEngine, flags) == 0x54 && offsetof(cEngine, controlled) == 0x13C);
+    static_assert(offsetof(cEngine, floatingTexts) == 0xBC);
 }

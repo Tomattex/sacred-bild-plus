@@ -2,6 +2,8 @@
 #include "game/sacred_addr.h"
 #include "game/ui_nav.h"
 #include "log.h"
+#include "net/lobby_cancel.h"
+#include "net/net_trace.h"
 #include "patch.h"
 
 #include <windows.h>
@@ -86,12 +88,22 @@ namespace
         const auto orig = original(self).receiveEvent;
         const Owner owner = UiWindows::identify(self);
         OwnerScope scope{owner};
-        UiCanvas::Frame frame;
-        if (!g_handlers.receiveEvent || !frameOf(owner, frame) || frame == UiCanvas::frame())
+        auto* box = owner.kind == Kind::MessageBox ? static_cast<cUI_BusyDlg*>(self) : nullptr;
+        const uint32_t boxMode = box ? box->mode : 0;
+        const LobbyCancel::BoxEvent boxEvent = box ? LobbyCancel::before(box, event) : LobbyCancel::BoxEvent{};
+        if (boxEvent.drop)
         {
-            return orig(self, edx, event);
+            return 1;
         }
-        return g_handlers.receiveEvent(owner, frame, event, orig);
+        UiCanvas::Frame frame;
+        const uint32_t result = !g_handlers.receiveEvent || !frameOf(owner, frame) || frame == UiCanvas::frame()
+            ? orig(self, edx, event) : g_handlers.receiveEvent(owner, frame, event, orig);
+        if (box)
+        {
+            LobbyCancel::after(box, event, boxEvent);
+            NetTrace::messageBoxEvent(boxMode, event, result);
+        }
+        return result;
     }
 
     uint32_t __fastcall thunkInside(cUI_Control2* self, void* edx, int x, int y)

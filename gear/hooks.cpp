@@ -55,6 +55,7 @@ bool Hooks::install()
     Realm::install(LuaHost::stateFilePath(L"gear_realm.txt"));
     Drops::install();
     World::installCreateHook();
+    World::installSaveFilter();
     NetMsg::install();
     Chat::install();
     Party::install();

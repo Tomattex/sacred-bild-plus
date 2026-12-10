@@ -9,6 +9,8 @@
 #include <windows.h>
 #include <atomic>
 #include <cstring>
+#include <mutex>
+#include <unordered_map>
 
 namespace
 {
@@ -26,6 +28,7 @@ namespace
 
     decltype(Addr::cCreature_classOf)::Ptr g_origClassOf = nullptr;
     decltype(Addr::cCreature_playMotion)::Ptr g_origPlayMotion = nullptr;
+    decltype(Addr::cObject3D_loadModel)::Ptr g_origLoadModel = nullptr;
 
     template <class T>
     bool readAt(uintptr_t base, uintptr_t offset, T& out)
@@ -44,6 +47,319 @@ namespace
     bool isHeroType(uint32_t type)
     {
         return type >= 1 && type <= 9;
+    }
+
+    // Creatures with a model of their own: object id -> the model's type and the type the creature had when it was set (a stale id of another
+    // savegame's creature does not match).
+    struct OwnModel
+    {
+        uint32_t model = 0, own = 0;
+    };
+    std::mutex g_ownLock;
+    std::unordered_map<uint32_t, OwnModel> g_own;
+    std::atomic<bool> g_ownAny{false};
+
+    // The type to show for the object, 0 if it has no model of its own.
+    uint32_t modelFor(uintptr_t object)
+    {
+        uint32_t id = 0, type = 0;
+        if (!readAt(object, 0x0C, id) || !readAt(object, kType, type))
+        {
+            return 0;
+        }
+        std::lock_guard<std::mutex> lock(g_ownLock);
+        const auto it = g_own.find(id);
+        return it != g_own.end() && it->second.own == type ? it->second.model : 0;
+    }
+
+    // Puts the object's type field away for the length of a scope and writes the model's type in.
+    thread_local int t_swap = 0;
+    struct TypeSwap
+    {
+        uintptr_t object = 0;
+        uint32_t saved = 0;
+        explicit TypeSwap(void* creature)
+        {
+            if (!creature || !g_ownAny.load(std::memory_order_relaxed))
+            {
+                return;
+            }
+            const uint32_t model = modelFor(reinterpret_cast<uintptr_t>(creature));
+            if (model && readAt(reinterpret_cast<uintptr_t>(creature), kType, saved))
+            {
+                object = reinterpret_cast<uintptr_t>(creature);
+                std::memcpy(reinterpret_cast<void*>(object + kType), &model, 4);
+                t_swap++;
+            }
+        }
+        ~TypeSwap()
+        {
+            if (object)
+            {
+                std::memcpy(reinterpret_cast<void*>(object + kType), &saved, 4);
+                t_swap--;
+            }
+        }
+        TypeSwap(const TypeSwap&) = delete;
+        TypeSwap& operator=(const TypeSwap&) = delete;
+    };
+
+    // The creature update picks clips by the type's model name without going through the object's type (follow-up attacks, the
+    // battle stance), and must not see another type (the class logic reads it): only its clip lookups are renamed.
+    struct NameAlias
+    {
+        const char* from = nullptr;
+        const char* to = nullptr;
+    };
+    thread_local NameAlias t_alias;
+
+    const char* modelName(uint32_t type)
+    {
+        void* manager = Addr::g_pTypeManager && Addr::cTypeManager_modelName ? *reinterpret_cast<void**>(Addr::g_pTypeManager.address) : nullptr;
+        return manager ? Addr::cTypeManager_modelName(manager, type) : nullptr;
+    }
+
+    struct AliasScope
+    {
+        NameAlias previous;
+        explicit AliasScope(void* creature) : previous(t_alias)
+        {
+            if (!creature || !g_ownAny.load(std::memory_order_relaxed))
+            {
+                return;
+            }
+            uint32_t type = 0;
+            const uint32_t model = modelFor(reinterpret_cast<uintptr_t>(creature));
+            if (model && readAt(reinterpret_cast<uintptr_t>(creature), kType, type))
+            {
+                const char* from = modelName(type);
+                const char* to = modelName(model);
+                t_alias = {from, to};
+            }
+            else
+            {
+                t_alias = {};
+            }
+        }
+        ~AliasScope() { t_alias = previous; }
+        AliasScope(const AliasScope&) = delete;
+        AliasScope& operator=(const AliasScope&) = delete;
+    };
+
+    decltype(Addr::cCreature_update)::Ptr g_origUpdate = nullptr;
+    void __fastcall hookUpdate(void* creature, void* edx, uint32_t flag)
+    {
+        AliasScope alias(creature);
+        g_origUpdate(creature, edx, flag);
+    }
+    decltype(Addr::cCreature_playAnim)::Ptr g_origCreatureAnim = nullptr;
+    uint32_t __fastcall hookCreatureAnim(void* creature, void* edx, uint32_t motion, float a, uint32_t b)
+    {
+        AliasScope alias(creature);
+        return g_origCreatureAnim(creature, edx, motion, a, b);
+    }
+
+    // A hero's armor, hood and hair are meshes for the hero's own skeleton: on another body only what it holds in its hands is shown.
+    decltype(Addr::cCreature_showEquipment)::Ptr g_origShowEquipment = nullptr;
+    uint32_t __fastcall hookShowEquipment(void* creature, void* edx, uint32_t slot)
+    {
+        constexpr uint32_t kWeaponSlot = 12, kOffHandSlot = 13;
+        const uint32_t s = slot & 0xFFFF;
+        if (s != kWeaponSlot && s != kOffHandSlot && g_ownAny.load(std::memory_order_relaxed) &&
+            modelFor(reinterpret_cast<uintptr_t>(creature)))
+        {
+            return 0;
+        }
+        return g_origShowEquipment(creature, edx, slot);
+    }
+
+    // The game's own portraits are picked by the creature's type: a creature with another model gets that model's, where the
+    // game has one (0 = none), its own otherwise.
+    uint32_t __stdcall portraitFor(void* creature, uint32_t type)
+    {
+        using Image = uint32_t(__stdcall*)(uint32_t);
+        const Image image = reinterpret_cast<Image>(Addr::creaturePortraitImage);
+        if (g_ownAny.load(std::memory_order_relaxed) && creature && image(type))
+        {
+            if (const uint32_t model = modelFor(reinterpret_cast<uintptr_t>(creature)))
+            {
+                if (const uint32_t other = image(model))
+                {
+                    return other;
+                }
+            }
+        }
+        return image(type);
+    }
+
+    // Stand in for `call creaturePortraitImage` (stdcall, one argument) and hand the creature on.
+    __declspec(naked) void heroPortraitThunk()
+    {
+        __asm
+        {
+            mov eax, [esp + 0x20]
+            push dword ptr [esp + 4]
+            push eax
+            call portraitFor
+            ret 4
+        }
+    }
+    __declspec(naked) void partyPortraitThunk()
+    {
+        __asm
+        {
+            push dword ptr [esp + 4]
+            push edi
+            call portraitFor
+            ret 4
+        }
+    }
+
+    // The world draw gives the whole model its type's texture (004262B0: the type record's +8), where the type has one: a body of another
+    // type was drawn in the creature's own (a wolf's fur on an ogre), on a hero (whose type has none: its equipment dresses it) in none,
+    // white. A creature with a model of its own asks for the model's.
+    using TypeTextureFn = uint32_t(__fastcall*)(void* types, void* edx, uint32_t type);
+    TypeTextureFn g_typeTexture = nullptr;
+    uint32_t __stdcall drawTexture(void* types, uint32_t type, void* object)
+    {
+        if (g_ownAny.load(std::memory_order_relaxed) && object)
+        {
+            if (const uint32_t model = modelFor(reinterpret_cast<uintptr_t>(object)))
+            {
+                type = model;
+            }
+        }
+        return g_typeTexture(types, nullptr, type);
+    }
+
+    // Stand in for `call 004262B0` (thiscall on the type manager, one argument) and hand the object in esi on.
+    __declspec(naked) void drawTextureThunk()
+    {
+        __asm
+        {
+            push esi
+            push dword ptr [esp + 8]
+            push ecx
+            call drawTexture
+            ret 4
+        }
+    }
+
+    bool reloadModel(uintptr_t address)
+    {
+        uint32_t flags = 0;
+        if (!readAt(address, 0x14, flags))
+        {
+            return false;
+        }
+        if (!(flags >> 26 & 1))
+        {
+            return true;
+        }
+        __try
+        {
+            // Through the object's own virtual: a hero's takes the equipment off and puts it on the new mesh (the plain
+            // cObject3D load leaves it floating where the hero stood).
+            using Load = uint32_t(__fastcall*)(void*, void*, uint32_t);
+            constexpr size_t kLoadModelSlot = 0x28 / sizeof(void*);
+            void* object = reinterpret_cast<void*>(address);
+            const Load load = reinterpret_cast<Load>((*reinterpret_cast<void***>(object))[kLoadModelSlot]);
+            load(object, nullptr, 0);
+            load(object, nullptr, 1);
+            return true;
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            return false;
+        }
+    }
+
+    // Starting a clip for a spell or combat art (0x593770) and cObject3D::playAnim: they pick the clip by the object's type too.
+    decltype(Addr::cCreature_playMotionArt)::Ptr g_origPlayArt = nullptr;
+    uint32_t __fastcall hookPlayArt(void* creature, void* edx, uint32_t motion, float a, uint32_t b)
+    {
+        TypeSwap swap(creature);
+        return g_origPlayArt(creature, edx, motion, a, b);
+    }
+    decltype(Addr::cObject3D_playAnim)::Ptr g_origPlayAnim = nullptr;
+    uint32_t __fastcall hookPlayAnim(void* object, void* edx, uint32_t motion, float a, uint32_t b)
+    {
+        TypeSwap swap(object);
+        return g_origPlayAnim(object, edx, motion, a, b);
+    }
+
+    // The motion slots of a model (Models.tmp): per action one slot for each weapon style (bare, one handed, two handed, axe, staff,
+    // dagger, throwing, bow, two weapons, one and two handed blade, whip, crossbow); attacks have five slots a style. A hero asks for the
+    // slot of its weapon, which a creature's body mostly has no clip for: it then stands frozen or cannot walk at all. The substitutes
+    // keep the action: the same action one handed, bare handed, any style of it, then the closest other action.
+    size_t motionSubstitutes(uint32_t motion, uint32_t (&out)[64])
+    {
+        size_t n = 0;
+        const auto add = [&](uint32_t m) { if (m != motion && n < 64) out[n++] = m; };
+        const auto group = [&](uint32_t first) {
+            add(first + 1);
+            add(first);
+            for (uint32_t i = 2; i < 13; i++) add(first + i);
+        };
+        constexpr uint32_t kIdle = 1, kFightIdle = 14, kWalk = 27, kRun = 40, kDefend = 53, kAttack = 79, kAttackEnd = 144;
+        if (motion >= kIdle && motion < kFightIdle) { group(kIdle); group(kFightIdle); }
+        else if (motion >= kFightIdle && motion < kWalk) { group(kFightIdle); group(kIdle); }
+        else if (motion >= kWalk && motion < kRun) { group(kWalk); group(kRun); }
+        else if (motion >= kRun && motion < kDefend) { group(kRun); group(kWalk); }
+        else if (motion >= kDefend && motion < kDefend + 13) { group(kDefend); group(kFightIdle); group(kIdle); }
+        else if (motion >= kAttack)
+        {
+            if (motion < kAttackEnd)
+            {
+                const uint32_t variant = (motion - kAttack) % 5;
+                add(kAttack + 5 + variant);
+                add(kAttack + variant);
+            }
+            for (uint32_t m = kAttack; m < kAttack + 20; m++) add(m);
+            for (uint32_t m = kAttack + 20; m < kAttackEnd; m += 5) add(m);
+        }
+        return n;
+    }
+
+    decltype(Addr::cModelManager_getMotion)::Ptr g_origGetMotion = nullptr;
+    uint32_t* __fastcall hookGetMotion(void* manager, void* edx, uint32_t* out, const char* name, uint32_t motion)
+    {
+        const bool aliased = t_alias.from && t_alias.to && name && std::strcmp(name, t_alias.from) == 0;
+        if (aliased)
+        {
+            name = t_alias.to;
+        }
+        // Another body keeps its normal stance in a fight: motion slots 14..26 are the battle stances, 1..13 the idle ones.
+        if ((t_swap || aliased) && motion >= 14 && motion < 27)
+        {
+            motion -= 13;
+        }
+        uint32_t* r = g_origGetMotion(manager, edx, out, name, motion);
+        if ((t_swap || aliased) && out && !out[3] && motion < 0x100)
+        {
+            uint32_t other[64];
+            const size_t n = motionSubstitutes(motion, other);
+            for (size_t i = 0; i < n && !out[3]; i++)
+            {
+                r = g_origGetMotion(manager, edx, out, name, other[i]);
+            }
+            if (!out[3])
+            {
+                r = g_origGetMotion(manager, edx, out, name, motion);   // nothing fits: the engine's own answer
+            }
+        }
+        return r;
+    }
+
+    uint32_t __fastcall hookLoadModel(void* object, void* edx, uint32_t load)
+    {
+        if (!load)
+        {
+            // Freeing never reads the type.
+            return g_origLoadModel(object, edx, load);
+        }
+        TypeSwap swap(object);
+        return g_origLoadModel(object, edx, load);
     }
 
     // The class (1..9, what classOf returns) that runs the art in flight, from the mods; the engine's own where none answers.
@@ -97,6 +413,7 @@ namespace
                 }
             }
         }
+        TypeSwap swap(creature);
         g_origPlayMotion(creature, edx, slot, a, b, c);
     }
 
@@ -183,6 +500,23 @@ bool Classes::install()
     }
     bool ok = Patch::hook(g_origClassOf, Addr::cCreature_classOf, hookClassOf, "cCreature_classOf");
     ok = Patch::hook(g_origPlayMotion, Addr::cCreature_playMotion, hookPlayMotion, "cCreature_playMotion") && ok;
+    if (Addr::cObject3D_loadModel)
+    {
+        ok = Patch::hook(g_origLoadModel, Addr::cObject3D_loadModel, hookLoadModel, "cObject3D_loadModel") && ok;
+    }
+    if (Addr::creaturePortraitImage && Addr::heroPortraitCall) ok = Patch::redirectCall(Addr::heroPortraitCall, reinterpret_cast<const void*>(heroPortraitThunk)) && ok;
+    if (Addr::creaturePortraitImage && Addr::partyPortraitCall) ok = Patch::redirectCall(Addr::partyPortraitCall, reinterpret_cast<const void*>(partyPortraitThunk)) && ok;
+    if (const uintptr_t site = Addr::drawTypeTextureCall; site && Patch::verify(site, {0xE8}))
+    {
+        g_typeTexture = reinterpret_cast<TypeTextureFn>(site + 5 + *reinterpret_cast<const int32_t*>(site + 1));
+        ok = Patch::redirectCall(site, reinterpret_cast<const void*>(drawTextureThunk)) && ok;
+    }
+    if (Addr::cCreature_update) ok = Patch::hook(g_origUpdate, Addr::cCreature_update, hookUpdate, "cCreature_update") && ok;
+    if (Addr::cCreature_playAnim) ok = Patch::hook(g_origCreatureAnim, Addr::cCreature_playAnim, hookCreatureAnim, "cCreature_playAnim") && ok;
+    if (Addr::cCreature_showEquipment) ok = Patch::hook(g_origShowEquipment, Addr::cCreature_showEquipment, hookShowEquipment, "cCreature_showEquipment") && ok;
+    if (Addr::cCreature_playMotionArt) ok = Patch::hook(g_origPlayArt, Addr::cCreature_playMotionArt, hookPlayArt, "cCreature_playMotionArt") && ok;
+    if (Addr::cObject3D_playAnim) ok = Patch::hook(g_origPlayAnim, Addr::cObject3D_playAnim, hookPlayAnim, "cObject3D_playAnim") && ok;
+    if (Addr::cModelManager_getMotion) ok = Patch::hook(g_origGetMotion, Addr::cModelManager_getMotion, hookGetMotion, "cModelManager_getMotion") && ok;
     ok = installAliases() && ok;
     return ok;
 }
@@ -371,6 +705,59 @@ bool Classes::forget(uint32_t id, uint32_t ability, const char*& error)
     }
     error = "the hero does not know it";
     return false;
+}
+
+bool Classes::setModel(uint32_t id, uint32_t model, const char*& error)
+{
+    World::Object o;
+    const uintptr_t address = World::objectAddress(id);
+    if (!address || !World::object(id, o) || !o.creature)
+    {
+        error = "no such creature";
+        return false;
+    }
+    if (!g_origLoadModel || !Addr::cObject3D_loadModel)
+    {
+        error = "the model loader was not found";
+        return false;
+    }
+    if (model >= 0x7E60 || (model && !modelRecord(model)))
+    {
+        error = "no model of that type";
+        return false;
+    }
+    {
+        std::lock_guard<std::mutex> lock(g_ownLock);
+        if (model && model != o.type)
+        {
+            g_own[id] = {model, o.type};
+            g_ownAny.store(true);
+        }
+        else
+        {
+            g_own.erase(id);
+        }
+    }
+    // Load the mesh again if it is loaded now (the clips follow with the next motion the creature starts).
+    if (!reloadModel(address))
+    {
+        error = "the game's memory faulted";
+        return false;
+    }
+    return true;
+}
+
+uint32_t Classes::modelOf(uint32_t id)
+{
+    std::lock_guard<std::mutex> lock(g_ownLock);
+    const auto it = g_own.find(id);
+    return it != g_own.end() ? it->second.model : 0;
+}
+
+void Classes::clearModels()
+{
+    std::lock_guard<std::mutex> lock(g_ownLock);
+    g_own.clear();
 }
 
 int Classes::motionRecord(uint32_t type, uint32_t slot)

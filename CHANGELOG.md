@@ -1,5 +1,51 @@
 # Changelog
 
+## Unreleased
+
+### SacredBild
+
+- Loading a world (single player, or joining a network game) takes ~2 s less, and the game starts up to ~1 s faster:
+  the game read its ground and object paks 512 bytes at a time with a seek before each read, over a million system
+  calls per world; files up to 64 MB are now read from memory (new setting `[Render] MappedFiles`, on by default).
+- `[Debug] NetTrace` logs a timeline of connecting to the lobby or a gameserver: each connection's sends and
+  receives, the messages the game handles and the game's waits for replies; in game the floating texts over the
+  world other than damage numbers.
+- The floating texts over the world (damage numbers, gold, experience, the name of an item picked up) no longer
+  go missing in big fights (also in the original game): the game has 32 of them, each shown for about 4 s, and
+  dropped a new one while all were in use, which many hits a second on a group did within seconds (in a test 859
+  of 1145 were dropped). A new one now takes the place of the oldest, which has mostly faded by then.
+- The lobby server picked in the multiplayer menu is the one connected to: after one server was used, the next pick
+  was ignored once, because the game's own note of the used server in Settings.cfg looked like a change made
+  outside SacredBild and brought the previous server back.
+- The mouse wheel zooms smoothly again after loading or saving: the game left the keyboard focus on the savegame
+  window's name box, which counted as typing, so the wheel went to the game's own zoom (one jump per notch).
+- Zoomed, no thin line of the ground (the snow under a cliff) shows past the edge of a building or cliff any more:
+  the ground took only the whole units of the zoomed view's offset, while the game places those pieces with its
+  fraction.
+- New setting `[Render] GrannySimd` (on by default; settings window: Advanced): SSE2 versions of the animation
+  library's hottest code (bone name search, bone transforms, skinning matrices), which is x87 only in granny.dll: each
+  1.5 to 2.3 times as fast, with the same results (checked against the game's granny.dll: identical at the game's
+  precision).
+- GPU skinning does less work per character: each piece's bounds come from a packed list, its pending entry is
+  looked up once, and a character notes its skeleton as drawn once per frame (upstream measured 16.6 -> 15.9 ms per
+  frame with 300 creatures in town).
+- The effects bar also shows the Potion of the Mentor and the Potion of Undead Death with the time they have left
+  (the icons of the taskbar's potion buttons; the cursor over one shows its name).
+- Cancel while connecting to the lobby (logging on, or back to it after leaving a game) cancels: the game showed
+  "connection aborted" but went on logging in and opened the lobby anyway, to be left again with Back.
+- Discord shows what you play under your name (new setting `[Discord] RichPresence`, on by default): the menu
+  screen, or in game the hero's name, class and level, single player or the kind of network game with its players,
+  the difficulty and the region, with the time since.
+
+### Sacred Gear
+
+- `gear.ui.texture_names()` lists the textures of the game's Texture.pak (the names `gear.ui.texture_image` takes).
+- `creature:set_temporary()` and `gear.world.spawn(..., {temporary = true})`: creatures a mod makes for the moment are
+  left out of savegames, with what they carry, so saves do not grow with them.
+- `creature:set_model(type)` gives a creature (a companion too) another creature type's body and clips while it keeps
+  its own stats, class and abilities; it walks and fights with clips its body has, shows only what it holds in its
+  hands, and the portraits follow the model. `creature:model()` reads it back.
+
 ## 0.3.1
 
 ### SacredBild

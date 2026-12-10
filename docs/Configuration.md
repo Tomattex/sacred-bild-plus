@@ -56,7 +56,9 @@ Start is Play. Text fields need the keyboard.
 | Render | BatchSprites | 1 | The sprite batcher (water tiles, objects) hands its texture and quads to the batcher in one call instead of two device calls per flush (nearly every sprite). The sparkles over items on the ground go to it in one call per texture instead of ~40 device calls per item. |
 | Render | RecordIndex | 1 | Hash index (gtl::flat_hash_map) in front of the game's tile/object record caches. |
 | Render | WarmFileCache | 1 | Read `PAK`, `World` and `mp3` once at startup in the background (low I/O priority, at most a quarter of the free memory, sound paks first), so the game's synchronous reads while playing come from Windows' file cache; a read from the idle SSD took ~8 ms on the render thread. |
+| Render | MappedFiles | 1 | Files up to 64 MB that the game opens to read (`tiles.pak`, `mixed.pak`, `Items.pak`, ...) are mapped into memory, and its reads and seeks on them are answered from there instead of a system call each. Entering a world read `tiles.pak` and `mixed.pak` 512 bytes at a time with a seek before each read, over a million calls (~2 s with the files in Windows' cache). The texture, model and sound paks are larger and keep going to Windows. |
 | Render | FastMath | 1 | Faster replacements for the game's x87 math helpers with the same results: `__ftol` (float to integer) with SSE3's `fisttp`; the teleporter's ripple without x87 `fsin`/`fcos`. |
+| Render | GrannySimd | 1 | SSE2 versions of the hottest code in `granny.dll` (bone name search, bone transforms, skinning matrices), which is x87 only. Same results; helps with many animated creatures on screen. |
 | Render | SoundLock | 1 | The sound system's lock as a user-mode lock (SRW lock) instead of a kernel mutex; the render thread takes it for every sound command, several per object and frame. |
 | Render | AsyncAnimation | 1 | Advance Granny animations on a worker thread, overlapping the start of the frame. |
 | Render | AnimationThreads | 0 | Threads that sample Granny's animation controls and pose its skeletons in the advance, split by skeleton; 0 = automatic (CPU cores - 2, at most 4), 1 = Granny's own walks on one thread. |
@@ -75,6 +77,7 @@ Start is Play. Text fields need the keyboard.
 | Net | Prefer | IPv6 | Joining over UDP a host with IPv4 and IPv6 addresses: `IPv6` or `IPv4` is tried first, the other one as well after a second without an answer. |
 | Net | Matchmaker | | Matchmaking server, name or address with optional `:port` (default 2107); empty = none. |
 | Net | Publish | 1 | Hosting with a `Matchmaker`: the game is listed there. |
+| Discord | RichPresence | 1 | Discord shows what the player does (menus, single player or online, hero name, class, level and difficulty, region); needs the Discord app on the same PC. |
 | DDraw | Backend | d3d9 | `d3d9` = SacredBild's own Direct3D 9Ex backend; `chain` = the ddraw below. |
 | DDraw | Chain | `SacredBild\DDrawCompat.dll` | `Backend=chain`: ddraw loaded behind SacredBild; empty = system ddraw. |
 | DDraw | D3D9 | | `Backend=d3d9`: `d3d9.dll` to use (e.g. DXVK), relative to the game folder or absolute. Empty or not loadable: a `d3d9.dll` next to the exe, then Windows' own. |
@@ -82,6 +85,7 @@ Start is Play. Text fields need the keyboard.
 | Debug | D3DStats | 0 | Frame statistics, hitches and texture memory in `SacredBild.log`, and the world view's time by pass (`passes:` lines). |
 | Debug | Profiler | 0 | Sampling profiler; writes `SacredBild-profile.txt` every 15 s. |
 | Debug | ProfilerIntervalUs | 500 | Sampling interval. |
+| Debug | NetTrace | 0 | A timeline of connecting to the lobby or a gameserver in `SacredBild.log` (`NetTrace:` lines): each connection's connect, sends and receives (size, TinCat's message header) and close, for a minute after each connect the messages the game handles (type, size) and the flags it starts a joined game on, and the game's loops that wait 100 ms or more (Sleep). With `D3DStats` every hitch is logged, not only the first five. |
 | Debug | UiTrace | 0 | Scroll Lock logs one UI frame's draws (`UiTrace:` lines: position, UI frame, calling game code) and popups set during the next 5 s. |
 | Debug | CrashDump | 1 | Minidump next to the exe on a crash: 0 = off, 1 = stacks and the memory they point to (small), 2 = all memory (for the game's globals; hundreds of MB). |
 | Debug | SkinCheck | 0 | Compares Granny's CPU skinning of characters with per-vertex bone weights rebuilt from its meshes (`Skin check:` lines every 10 s): groundwork for skinning on the GPU. |

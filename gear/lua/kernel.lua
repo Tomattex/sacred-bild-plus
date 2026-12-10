@@ -936,6 +936,24 @@ function creature_mt:teleport(x, y, layer)
     local o = info(self)
     return native.teleport(self.id, math.floor(x), math.floor(y), layer or (o and o.layer) or 0)
 end
+-- set_temporary(on): a temporary creature is never written into a savegame, nor is what it carries: after a load it is gone. For creatures a
+-- mod makes for the moment (extra monsters), so that saves do not grow with them. The mark is not saved. true | nil, message.
+function creature_mt:set_temporary(on)
+    return native.set_temporary(self.id, on ~= false)
+end
+function creature_mt:is_temporary()
+    return native.is_temporary(self.id)
+end
+-- set_model(type): the creature's mesh and clips come from the model of creature type `type` (an id or name), while its stats, class and abilities stay.
+-- nil: its own again. Single player in practice; ends with the savegame (set it again after a load). true | nil, message.
+function creature_mt:set_model(model)
+    if model ~= nil and type(model) ~= 'number' then model = data.object_types:resolve(model); if not model then return nil, 'no such creature type' end end
+    return native.set_model(self.id, model or 0)
+end
+function creature_mt:model()
+    local m = native.model_of(self.id)
+    return m ~= 0 and m or nil
+end
 ---------------------------------------------------------------------------------------------------------------
 -- Creature modifiers (creature:set_modifiers, the "world boss" building block). Kept per session in kernel.boss, by
 -- object id: the engine knows nothing of them. The health is written into the creature (its maximum and current
@@ -1781,7 +1799,11 @@ do
     -- The image (gear.ui.image) of the creature's portrait, as the party window shows it.
     function creature_mt:portrait()
         local o = info(self)
-        return o and native.party_portrait(o.type)
+        if not o then return nil end
+        local own = native.party_portrait(o.type)
+        -- Another model's portrait, where the game has one (only for what has a portrait of its own: summons stay without).
+        local model = own and native.model_of and native.model_of(self.id)
+        return model and model ~= 0 and native.party_portrait(model) or own
     end
 
     -- class_portrait(class) -> image | nil, message: the portrait of a hero class (a name or class_id) for gear.ui.image.
@@ -2892,7 +2914,7 @@ function world.around(x, y, min, max)
 end
 
 -- spawn(type, x, y, opts) -> creature | nil, message. `type` is a type id or an object type name;
--- opts.layer (default: the hero's), opts.like (a creature whose faction and aggression the new one takes), opts.label (a text kept for the creature, see creature:label()), opts.modifiers (see creature:set_modifiers).
+-- opts.layer (default: the hero's), opts.like (a creature whose faction and aggression the new one takes), opts.label (a text kept for the creature, see creature:label()), opts.modifiers (see creature:set_modifiers), opts.temporary (true: never written into a savegame, see creature:set_temporary).
 local function spawn(mod, kind, x, y, opts)
     opts = opts or {}
     assert(type(x) == 'number' and type(y) == 'number', 'x and y must be numbers')
@@ -2914,6 +2936,14 @@ local function spawn(mod, kind, x, y, opts)
         local ok, why = native.copy_allegiance(oid, type(opts.like) == 'table' and opts.like.id or opts.like)
         if not ok then
             native.remove(oid)
+            return nil, why
+        end
+    end
+    if opts.temporary then
+        local c = wrap(oid)
+        local ok, why = c:set_temporary(true)
+        if not ok then
+            c:remove()
             return nil, why
         end
     end
@@ -3843,6 +3873,8 @@ local function make_ui(mod)
         assert(type(name) == 'string', 'name must be a string')
         return native.texture_image(name)
     end
+    -- ui.texture_names(): the names of every texture of the game's Texture.pak (upper case, sorted).
+    function ui.texture_names() return native.texture_names() end
     function ui.fonts() return native.ui_font_count() end
 
     ---------------------------------------------------------------------------------------------------------
@@ -5779,6 +5811,9 @@ local function check_session()
         kernel.dispatch('session.stop')
         labels = {}
         kernel.boss.reset()
+        -- Switching to another party hero is a new session too, and the creatures stay: their models are kept. Another savegame
+        -- clears them in kernel.savegame.poll.
+        if not h or not native.game_command then native.clear_models() end
     end
     if h then
         session_hero = h
@@ -8861,6 +8896,8 @@ function kernel.savegame.poll()
         if not kind then return end
         -- Before the working copy is replaced: a mod may still write into the data kept for the game that ends.
         kernel.dispatch('savegame.leaving', kernel.savegame.scope, kind)
+        native.clear_temporary()
+        native.clear_models()
         kernel.boss.reset()
         kernel.savegame.kind = kind
         kernel.savegame.scope = kind ~= 'new' and scope or nil

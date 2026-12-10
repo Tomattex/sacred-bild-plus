@@ -7,8 +7,10 @@
 #include "patch.h"
 #include "sacred/mouse.h"
 #include "sacred/ui.h"
+#include "sig.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <cstdint>
 #include <cstdlib>
@@ -43,10 +45,13 @@ namespace
 
     // The list, the choice (past the end: none, the game's own NETWORK_LOBBY) and the options' lobby when SacredBild
     // last saw it (`seen`, host:port): when the options say something else that isn't the choice, it was set outside.
+    // The game also stores the lobby it used in its options (saved into Settings.cfg): after the run's first check
+    // for one set outside, `seen` follows what the game stores (hookSetOption), so its own is no outside setting.
     std::mutex g_lock;
     std::vector<Server> g_servers;
     size_t g_chosen = 0;
     std::string g_seen;
+    bool g_watching = false;
     std::wstring g_path;
 
     // The selector: the list open, a server being typed, and where its parts were drawn (canvas units).
@@ -71,7 +76,23 @@ namespace
     PortFn g_origPort = nullptr;
     bool g_inOpen = false;
     uint32_t g_openFlag = 0;
+
+    // The options' string setter (thiscall (options, key, value), ret 8; ENG 00662C70): the network code stores the
+    // lobby it used there (NETWORK_LOBBY, 007EE9BF and others). The game's strings are {begin, end, capacity}.
+    struct GameString
+    {
+        const char* begin;
+        const char* end;
+    };
+    uintptr_t g_setOption = 0;
+    const Sig::Entry kOptionSigs[] = {
+        {"optionsSetString", "64 A1 00 00 00 00 6A FF 68 ?? ?? ?? ?? 50 64 89 25 00 00 00 00 83 EC 18 55 56 8B 74 24 30 57 8D 79 0C",
+            0, Sig::Take::Match, &g_setOption},
+    };
+    using SetOptionFn = uint32_t(__fastcall*)(void* options, void* edx, const GameString* key, const GameString* value);
+    SetOptionFn g_origSetOption = nullptr;
     uint32_t g_port = 0;                            // the port the lobby connection gets, 0: the options'
+    std::atomic<uint8_t*> g_net = nullptr;          // the network object (one for the whole run)
 
     bool validHost(const std::string& host)
     {
@@ -323,8 +344,62 @@ namespace
         }
     }
 
+    bool readString(const GameString* s, char* out, size_t size)
+    {
+        __try
+        {
+            size_t n = 0;
+            for (const char* c = s ? s->begin : nullptr; c && c < s->end && n + 1 < size; ++c)
+            {
+                out[n++] = *c;
+            }
+            out[n] = 0;
+            return s != nullptr;
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            return false;
+        }
+    }
+
+    uint32_t __fastcall hookSetOption(void* options, void* edx, const GameString* key, const GameString* value)
+    {
+        const uint32_t result = g_origSetOption(options, edx, key, value);
+        char name[24], text[kMaxHost + 8];
+        if (!readString(key, name, sizeof name) || !readString(value, text, sizeof text))
+        {
+            return result;
+        }
+        const bool host = std::strcmp(name, "NETWORK_LOBBY") == 0, port = std::strcmp(name, "NETWORK_LOBBYPORT") == 0;
+        std::scoped_lock lock(g_lock);
+        if (g_watching && (host || port))
+        {
+            Server seen;
+            if (!parse(g_seen, seen))
+            {
+                seen = {};
+            }
+            if (host)
+            {
+                seen.host = text;
+            }
+            else
+            {
+                seen.port = static_cast<uint32_t>(std::strtoul(text, nullptr, 10));
+            }
+            if (seen.key() != g_seen && validHost(seen.host))
+            {
+                g_seen = seen.key();
+                save();
+                LOG("Lobby: the game stored {} in its options", seen.text());
+            }
+        }
+        return result;
+    }
+
     void __fastcall hookOpenScreen(void* net, void* edx, uint32_t flag)
     {
+        g_net = static_cast<uint8_t*>(net);
         const bool outer = !g_inOpen;
         g_inOpen = true;
         g_openFlag = flag;
@@ -369,6 +444,7 @@ namespace
                 g_seen = options.key();
                 save();
             }
+            g_watching = true;
             if (g_chosen >= g_servers.size())
             {
                 return;
@@ -531,6 +607,11 @@ void LobbySelect::install()
     }
     Patch::hook(g_origOpen, Addr::cNet_openScreen, &hookOpenScreen, "cNet::openScreen");
     Patch::hook(g_origLoad, Addr::cNet_loadSettings, &hookLoadSettings, "cNet::loadSettings");
+    // Without it the lobby the game stores looks set outside the next time: the previous choice comes back.
+    if (Sig::resolve(kOptionSigs) == 0)
+    {
+        Patch::hook(g_origSetOption, g_setOption, &hookSetOption, "cOptions::setString");
+    }
     std::scoped_lock lock(g_lock);
     LOG("Lobby: {} servers, {}", g_servers.size(),
         g_chosen < g_servers.size() ? "using " + g_servers[g_chosen].text() : std::string("the game's own"));
@@ -733,4 +814,10 @@ bool LobbySelect::message(UINT message, WPARAM wParam)
     // A click elsewhere closes the list and goes on to the menu.
     g_open = g_adding = false;
     return false;
+}
+
+uint16_t LobbySelect::lobbyPort()
+{
+    const uint8_t* net = g_net.load();
+    return static_cast<uint16_t>(net ? *reinterpret_cast<const uint32_t*>(net + kPortField) : kDefaultPort);
 }

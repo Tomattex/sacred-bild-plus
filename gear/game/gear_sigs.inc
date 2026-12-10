@@ -120,6 +120,9 @@ static const Sig::Entry kGearSigs[] = {
     {"cCreature_useItem", "6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00 50 64 89 25 00 00 00 00 83 EC 48 53 8B 5C 24 5C", 0, Sig::Take::Match, &Gear::Addr::cCreature_useItem}, // 0054AA80, 0054A8F0
     {"cCreature_isEnemy", "8B 44 24 04 85 C0 74 3E 66 83 B8 FC 00 00 00 09", 0, Sig::Take::Match, &Gear::Addr::cCreature_isEnemy}, // 00548F60, 00548DD0
     {"creaturePortraitImage", "8B 4C 24 04 33 C0 49 81 F9 C9 02 00 00", 0, Sig::Take::Match, &Gear::Addr::creaturePortraitImage}, // 00435D30, 00435C00
+    {"heroPortraitCall", "8B 4C 24 18 8B 41 10 8B 0D ?? ?? ?? ?? 50 E8 ?? ?? ?? ?? 85 C0", 14, Sig::Take::Match, &Gear::Addr::heroPortraitCall}, // 006D76B8
+    {"partyPortraitCall", "8B 47 10 8B 0D ?? ?? ?? ?? 50 E8 ?? ?? ?? ?? 3B C5 0F 84", 10, Sig::Take::Match, &Gear::Addr::partyPortraitCall}, // 006D8AEA
+    {"drawTypeTextureCall", "8A 15 ?? ?? ?? ?? 8B 46 10 8B 0D ?? ?? ?? ?? 80 FA 01 50 0F 93 C3 E8", 22, Sig::Take::Match, &Gear::Addr::drawTypeTextureCall}, // 0044B5C9
     {"g_creatureEventVtable", "C7 44 24 18 ?? ?? ?? ?? 89 7C 24 2C 89 7C 24 30", 4, Sig::Take::Abs32, &Gear::Addr::g_creatureEventVtable}, // 0089095C, 0088E95C
     {"g_antiCheatShadow1", "8B 0D ?? ?? ?? ?? 8A 47 38 8B F0 8B 11 C1 E6 08", 2, Sig::Take::Abs32, &Gear::Addr::g_antiCheatShadow1}, // 0182EE5C, 0182CDDC
     {"g_antiCheatShadow2", "8B 86 B4 03 00 00 8B 0D ?? ?? ?? ?? D1 E7 8B D7", 8, Sig::Take::Abs32, &Gear::Addr::g_antiCheatShadow2}, // 0182EE60, 0182CDE0
@@ -128,11 +131,19 @@ static const Sig::Entry kGearSigs[] = {
     {"g_simTime", "DD 05 ?? ?? ?? ?? 8D 6E 18 68 65 03 00 00 D9 9E 04 01 00 00", 2, Sig::Take::Abs32, &Gear::Addr::g_simTime}, // 00CD7A58, 00CD59D8
     {"survivalRewardCall", "C7 84 24 A0 07 00 00 ?? ?? ?? ?? 8B 45 0C 50 E8 ?? ?? ?? ??", 15, Sig::Take::Match, &Gear::Addr::survivalRewardCall}, // 005335E7, 00533457
     {"survivalDeathCall", "E8 ?? ?? ?? ?? 8B 56 04 8B 40 14 8B 4A 0C 3B C1", 0, Sig::Take::Match, &Gear::Addr::survivalDeathCall}, // 005887F6, 005886B6
+    {"objectSaveSlotLoad", "C7 44 24 38 00 00 00 00 8B 3C AA 85 FF", 8, Sig::Take::Match, &Gear::Addr::objectSaveSlotLoad}, // 0060236E, 006023CE
     {"cCreature_motionFor", "51 53 55 56 57 8B 7C 24 18 8B F1 85 FF", 0, Sig::Take::Match, &Gear::Addr::cCreature_motionFor}, // 005467A0, 00546610
     {"cCreature_classOf", "8B 41 10 3D CC 00 00 00 7F 28 74 6C", 0, Sig::Take::Match, &Gear::Addr::cCreature_classOf}, // 005500D0, 0054FF40
     {"cCreature_playMotion", "55 8B EC 83 E4 F8 83 EC 44 D9 45 14", 0, Sig::Take::Match, &Gear::Addr::cCreature_playMotion}, // 00593320, 00593290
     {"cStats_learnAbility", "83 EC 38 53 8B D9 89 5C 24 08 55 8B 93 06 01 00 00", 0, Sig::Take::Match, &Gear::Addr::cStats_learnAbility}, // 00580750, 00580610
     {"g_pModelManager", "A1 ?? ?? ?? ?? 85 C0 75 44 68 38 A3 01 00 E8 ?? ?? ?? ?? 83 C4 04", 1, Sig::Take::Abs32, &Gear::Addr::g_pModelManager}, // 00AA4538, 00AA24B8
+    {"cObject3D_loadModel", "83 EC 18 53 8B 5C 24 20 55 56 84 DB 57 8B F1 0F 84 91 02 00 00", 0, Sig::Take::Match, &Gear::Addr::cObject3D_loadModel}, // 0044C330
+    {"cCreature_playMotionArt", "8B 44 24 04 83 EC 28 53 8B D9 55 56 8B 4B 10", 0, Sig::Take::Match, &Gear::Addr::cCreature_playMotionArt}, // 00593770
+    {"cObject3D_playAnim", "83 EC 30 53 8B D9 55 56 8B 43 14 57 C1 E8 1A", 0, Sig::Take::Match, &Gear::Addr::cObject3D_playAnim}, // 0044A6C0
+    {"cModelManager_getMotion", "8B 44 24 0C 81 EC EC 00 00 00 3D 00 01 00 00", 0, Sig::Take::Match, &Gear::Addr::cModelManager_getMotion}, // 004118B0
+    {"cCreature_update", "6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00 50 64 89 25 00 00 00 00 81 EC 78 03 00 00 53 55 8B E9 56", 0, Sig::Take::Match, &Gear::Addr::cCreature_update}, // 005941A0
+    {"cCreature_playAnim", "83 EC 08 53 55 56 8B F1 57 DD 86 2D 02 00 00", 0, Sig::Take::Match, &Gear::Addr::cCreature_playAnim}, // 005930B0
+    {"cCreature_showEquipment", "64 A1 00 00 00 00 6A FF 68 ?? ?? ?? ?? 50 64 89 25 00 00 00 00 83 EC 54 53 55 8B 6C 24 6C 56", 0, Sig::Take::Match, &Gear::Addr::cCreature_showEquipment}, // 00555300
     {"cWorldView_pick", "89 4C 24 14 E8 ?? ?? ?? ?? 8B 8B 28 6B 09 00 8B 93 24 6B 09 00", 8, Sig::Take::Match, &Gear::Addr::cWorldView_pick}, // 00626C80, 00626D60
     {"abilityLookup1", "66 8B 54 24 04 B9 01 00 00 00 B8 ?? ?? ?? ?? 66 39 10 74 0E", 0, Sig::Take::Match, &Gear::Addr::abilityLookup1}, // 004D1AF0, 004D1930
     {"abilityLookup2", "66 8B 54 24 04 B9 01 00 00 00 B8 ?? ?? ?? ?? 66 39 10 74 10", 0, Sig::Take::Match, &Gear::Addr::abilityLookup2}, // 004D2310, 004D2150

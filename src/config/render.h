@@ -51,9 +51,14 @@ namespace Config
         bool soundLock = true;
         // Faster replacements for the game's x87 math (float -> integer conversion, the teleporter ripple's sin/cos).
         bool fastMath = true;
+        // SSE2 versions of granny.dll's bone name search, bone transforms and skinning matrices (game/granny_math.h).
+        bool grannySimd = true;
         // Read the game's pak files and music once in the background so the game's reads during play come from
         // Windows' file cache instead of the drive (~8 ms each from an idle SSD, on the render thread).
         bool warmFileCache = true;
+        // Files up to 64 MB the game opens to read are mapped into memory and its reads and seeks on them answered from
+        // there instead of a system call each (it reads tiles.pak and mixed.pak 512 bytes at a time when a world loads).
+        bool mappedFiles = true;
         // Copy small textures into shared pages so draws with different textures can be merged as well.
         bool atlas = true;
         int atlasPageSize = 8192;       // texels per side, clamped to the device limit

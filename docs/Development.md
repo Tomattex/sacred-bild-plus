@@ -49,6 +49,8 @@ What the game's code at those addresses does is in [`RE_NOTES.md`](RE_NOTES.md),
 | `src/game/lobby_select.*` | The lobby server of online play, chosen on the multiplayer menu |
 | `src/game/ui_draw.*` | Rectangles and panels of SacredBild's own bits of UI, drawn through the UI's device |
 | `src/game/effects_bar.*` | The effects on the hero as icons with their time left beside the portrait (`[UI] EffectsBar`) |
+| `src/game/granny_simd.*`, `granny_math.*` | `[Render] GrannySimd`: SSE2 versions of granny.dll's bone name search, bone transforms and skinning matrices; `tools/grannysimd` checks them against the real granny.dll |
+| `src/game/floating_texts.*` | The engine's 32 floating texts over the world (damage, gold, pickups): a new one takes the oldest's slot when all are in use |
 | `src/game/language.*` | Text and speech files of the game's language |
 | `src/game/granny_async.*` | Animation update on a worker thread (`[Render] AsyncAnimation`) |
 | `src/game/granny_parallel.*` | `[Render] AnimationThreads`: Granny's animation controls sampled and its skeletons posed on several threads, split by skeleton |
@@ -64,6 +66,7 @@ What the game's code at those addresses does is in [`RE_NOTES.md`](RE_NOTES.md),
 | `src/game/sound_lock.*` | The sound system's kernel mutex as a user-mode lock (`[Render] SoundLock`) |
 | `src/game/sound_voices.*` | A sound effect with all 22 voices busy takes the one that ends soonest instead of being dropped |
 | `src/game/d3d_stats.*` | `[Debug] D3DStats` frame statistics |
+| `src/game/mapped_files.*` | Files up to 64 MB the game opens to read, mapped into memory and read from there (`[Render] MappedFiles`) |
 | `src/game/file_cache.*` | The pak files and music read once in the background into Windows' file cache (`[Render] WarmFileCache`) |
 | `src/game/file_io_stats.*` | `[Debug] D3DStats`: the game's and Miles' file opens and reads timed, slow ones logged |
 | `src/game/controller.*` | `[Controller]`: the pad driving the game through injected input and its own cursor (walking, attacks, windows) |
@@ -78,7 +81,11 @@ What the game's code at those addresses does is in [`RE_NOTES.md`](RE_NOTES.md),
 | `src/render/batcher.*`, `atlas.*`, `fvf.h` | Draw merging, the texture atlas, vertex format layout |
 | `src/net/` | LAN games over VPNs: `lan_client.*` (sacred.exe), `lan_server.*` (gameserver.exe), `lan_protocol.*` (announcements), `adapters.*` (network adapters), `connection.*` (`NoDelay`, one send per message, TCP statistics) |
 | `src/net/udp_*`, `tincat_shim.*`, `address.*` | `[Net] Udp`: `udp_endpoint.*` (the IPv4 and IPv6 sockets and their I/O thread), `address.*` (either family), `udp_transport.*` (KCP sessions), `tincat_shim.*` (TinCat's sockets on those sessions), `udp_protocol.*` (wire formats) |
+| `src/net/net_trace.*` | `[Debug] NetTrace`: a timeline of TinCat's sockets and the game's wait loops in the log |
 | `src/net/matchmaker.*` | `[Net] Matchmaker` client: publishing (gameserver), listing and joining (sacred.exe) |
+| `src/net/lobby_cancel.*` | Cancel while connecting to the lobby ends TinCat's connection too and drops the notices it brings |
+| `src/net/net_messages.*` | The messages cNet's pump dispatches, for NetTrace and LobbyCancel (which drops one) |
+| `src/net/discord_rpc.*`, `src/game/discord_presence.*` | `[Discord] RichPresence`: the Discord client's local pipe, and what the player does (menu screen, hero, network game, difficulty, region) |
 | `matchmaker/` | The matchmaking server (Go) |
 | `tools/nettest/` | Test bench for the UDP connection and the matchmaker without the game: loss, delay, outages, address changes (`-DSACREDBILD_NETTEST=ON`) |
 
