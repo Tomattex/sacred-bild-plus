@@ -32,6 +32,7 @@
 - Realms work again next to SacredBild's lobby selector (Gear did not find the network menu's functions).
 - A hit is no longer cut to 65,534 damage (also with no mod loaded); the limit is now 20,000,000, and a `damage`
   handler may return up to that.
+- With Sacred ReBorn, the arrows and the buy button on the combo master's Runen page no longer crash the game.
 
 ## 0.3.0
 
