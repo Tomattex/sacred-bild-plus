@@ -270,6 +270,10 @@ GEAR = [
     # simulation time (a double, ENG 00CD7A58). Under a Soul Catcher (an object of type 0x365 nearby) the stamp is set back,
     # so the corpse goes after about 2 seconds (party.cpp keeps party members out of that).
     ('cCreature_die', 0x0053E7C0, 'func'),
+    # Takes all 19 worn items off a creature and destroys them (thiscall (creature, flag), ret 4: a heavy blow from a much
+    # stronger enemy knocks a hero down); it returns at once only for the creature with the player's flag (+0x200 bit 6),
+    # so party.cpp spares the party's other heroes.
+    ('cCreature_loseGear', 0x0054CCC0, 'func'),
     ('g_simTime', 0x00CD7A58, 'data', 0x0053E880),
     # The two places a hero's death puts the Survival Bonus time back to 0 (party.cpp keeps both to hero 1). The death
     # reward code (in a function around 0x5335F0) does it for every hero id up to 16: `call 00425290` (the statistics,

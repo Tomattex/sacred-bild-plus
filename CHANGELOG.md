@@ -57,6 +57,7 @@
 - Only the main hero's death resets the Survival Bonus, not a companion's.
 - A fallen companion stays at 0 health until it is revived (a level gained while dying made it look alive, and the
   game removed it with all it carried).
+- Companions (and the main hero while a companion is played) keep their gear when a heavy blow knocks them down.
 
 ## 0.3.0
 
