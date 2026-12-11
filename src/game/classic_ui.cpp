@@ -7,6 +7,8 @@
 #include "sig.h"
 
 #include <cstdint>
+#include <cstring>
+#include <iterator>
 
 // Sacred Gold still has Sacred's own interface from before Underworld (the gold and green HUD, the old menu
 // backgrounds), behind a check of the game settings that is `xor al, al; ret` there (ENG 0081F5E0, a thiscall on
@@ -39,6 +41,55 @@ namespace
         {"GUI_main_03_OLD.TGA", "GUI_main_03_OLD2.TGA"},
         {"GUI_main_10.TGA", "GUI_main_10_OLD.TGA"},
     };
+
+    // What else Underworld changed outside the switch (compared with the Spanish 1.8 exe), each optional:
+    // - the character screen's two lights (ENG 006F1250, the branch that screen uses): Sacred's were warm white
+    //   (1, 1, 0.9) and pale blue (0.8, 0.8, 1), Underworld's are blue (0.6, 0.9, 1) and (0.65, 0.8, 1);
+    // - the save and load screen's background, 12 tiles named in a table (ENG 009E4754, read at 0071F00F): Sacred's
+    //   throne room GUI_Option_2_<row><column> (still in Texture.pak) instead of Underworld's UW_option_01..12.
+    uintptr_t g_light0 = 0, g_light1 = 0, g_saveTiles = 0;
+    const Sig::Entry kExtraSigs[] = {
+        {"characterScreenLight0", "C7 44 24 10 9A 99 19 3F C7 44 24 14 66 66 66 3F C7 44 24 18 00 00 80 3F", 0,
+            Sig::Take::Match, &g_light0},
+        {"characterScreenLight1", "C7 44 24 10 66 66 26 3F C7 44 24 14 CD CC 4C 3F C7 44 24 18 00 00 80 3F", 0,
+            Sig::Take::Match, &g_light1},
+        {"saveScreenTiles", "C7 44 24 14 00 00 00 00 B8 ?? ?? ?? ?? 33 FF 89 44 24 10 8B 44 24 10 8B 08 51 E8", 9,
+            Sig::Take::Abs32, &g_saveTiles},
+    };
+    constexpr const char* kSacredSaveTiles[] = {
+        "GUI_Option_2_00.tga", "GUI_Option_2_01.tga", "GUI_Option_2_02.tga", "GUI_Option_2_03.tga",
+        "GUI_Option_2_10.tga", "GUI_Option_2_11.tga", "GUI_Option_2_12.tga", "GUI_Option_2_13.tga",
+        "GUI_Option_2_20.tga", "GUI_Option_2_21.tga", "GUI_Option_2_22.tga", "GUI_Option_2_23.tga",
+    };
+
+    // `mov dword [esp+N], imm32` instructions: the immediate is 4 bytes in.
+    bool sacredLights()
+    {
+        return g_light0 && g_light1 && Patch::imm32(g_light0 + 4, 0x3F19999A, 0x3F800000) &&
+               Patch::imm32(g_light0 + 12, 0x3F666666, 0x3F800000) && Patch::imm32(g_light0 + 20, 0x3F800000, 0x3F666666) &&
+               Patch::imm32(g_light1 + 4, 0x3F266666, 0x3F4CCCCD);
+    }
+
+    bool sacredSaveScreen()
+    {
+        if (!g_saveTiles)
+        {
+            return false;
+        }
+        for (size_t i = 0; i < std::size(kSacredSaveTiles); ++i)
+        {
+            const auto* name = *reinterpret_cast<const char* const*>(g_saveTiles + i * 4);
+            if (std::strncmp(name, "UW_option_", 10) != 0)
+            {
+                return false;
+            }
+        }
+        for (size_t i = 0; i < std::size(kSacredSaveTiles); ++i)
+        {
+            Patch::value(g_saveTiles + i * 4, reinterpret_cast<uintptr_t>(kSacredSaveTiles[i]));
+        }
+        return true;
+    }
 
     void __fastcall switchTextures(void* ui, void* edx, uint32_t classic)
     {
@@ -80,5 +131,8 @@ void ClassicUi::install()
         LOG("Classic UI: the game's switch is not there, the Underworld interface stays");
         return;
     }
-    LOG("Classic UI: on");
+    Sig::resolve(kExtraSigs);
+    const bool lights = sacredLights(), saveScreen = sacredSaveScreen();
+    LOG("Classic UI: on (character screen lights: {}, save screen background: {})", lights ? "Sacred's" : "unchanged",
+        saveScreen ? "Sacred's" : "unchanged");
 }
