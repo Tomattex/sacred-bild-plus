@@ -304,6 +304,10 @@ namespace
                  L"buttons attack the nearest enemy, cast combat arts, drink potions and open windows. Whatever you used "
                  L"last, controller or keyboard and mouse, is in charge. Its buttons and settings are in the game's "
                  L"Options when you open them with the controller (SacredBild (Direct3D 9) renderer).");
+        ui.group(L"Look");
+        ui.check(L"Classic interface (Sacred before Underworld)", {L"UI", L"Classic"}, Config::ui.classic)
+            .tip(L"Sacred's own interface from before Underworld, which Sacred Gold still contains: the gold HUD with "
+                 L"green vines, the windows' gold frames and the old main menu with its stone portal.");
 
         ui.column();
         ui.group(L"HUD layout");

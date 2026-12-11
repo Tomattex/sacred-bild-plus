@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### SacredBild
+
+- New setting `[UI] Classic` (off by default; settings window: Interface): the interface of Sacred before
+  Underworld, which Sacred Gold still contains behind a check that is always off: the gold HUD with green vines, the
+  windows' gold frames, the old main menu with its stone portal and the old character and options backgrounds.
+- Using a portal plays its sound again, as in Sacred before Underworld: Sacred Gold's portal handler logs a debug line
+  where Sacred's told the sound system, so portals were silent.
+
 ## 0.4.0
 
 ### SacredBild

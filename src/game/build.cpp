@@ -1,6 +1,7 @@
 #include "game/build.h"
 #include "game/area_sectors.h"
 #include "game/auto_sort.h"
+#include "game/classic_ui.h"
 #include "game/click_walk.h"
 #include "game/zoom.h"
 #include "game/controller.h"
@@ -27,6 +28,7 @@
 #include "game/layout_check.h"
 #include "game/lobby_select.h"
 #include "game/map_cache.h"
+#include "game/portal_sound.h"
 #include "game/resolution.h"
 #include "game/screenshot.h"
 #include "game/skin_check.h"
@@ -184,6 +186,8 @@ void Sacred::installHooks()
     AreaSectors::install();
     AutoSort::install();
     FloatingTexts::install();
+    ClassicUi::install();
+    PortalSound::install();
     if (Config::debug.d3dStats)
     {
         WorldPasses::install();

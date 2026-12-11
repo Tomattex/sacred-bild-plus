@@ -76,6 +76,7 @@ set(DDRAW_SOURCES
   src/game/focus.cpp
   src/game/window_fit.cpp
   src/game/frame_hooks.cpp
+  src/game/classic_ui.cpp
   src/game/discord_presence.cpp
   src/game/floating_texts.cpp
   src/game/gameserver.cpp
@@ -83,6 +84,7 @@ set(DDRAW_SOURCES
   src/game/granny_parallel.cpp
   src/game/language.cpp
   src/game/map_cache.cpp
+  src/game/portal_sound.cpp
   src/game/static_placeholders.cpp
   src/game/sound_lock.cpp
   src/game/sound_voices.cpp

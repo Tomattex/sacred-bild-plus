@@ -51,6 +51,8 @@ What the game's code at those addresses does is in [`RE_NOTES.md`](RE_NOTES.md),
 | `src/game/effects_bar.*` | The effects on the hero as icons with their time left beside the portrait (`[UI] EffectsBar`) |
 | `src/game/granny_simd.*`, `granny_math.*` | `[Render] GrannySimd`: SSE2 versions of granny.dll's bone name search, bone transforms and skinning matrices; `tools/grannysimd` checks them against the real granny.dll |
 | `src/game/floating_texts.*` | The engine's 32 floating texts over the world (damage, gold, pickups): a new one takes the oldest's slot when all are in use |
+| `src/game/classic_ui.*` | `[UI] Classic`: turns on the interface of Sacred before Underworld that Sacred Gold still contains, with Sacred's own taskbar textures |
+| `src/game/portal_sound.*` | Using a portal plays its sound again (the sound system event Sacred Gold's portal handler no longer sends) |
 | `src/game/language.*` | Text and speech files of the game's language |
 | `src/game/granny_async.*` | Animation update on a worker thread (`[Render] AsyncAnimation`) |
 | `src/game/granny_parallel.*` | `[Render] AnimationThreads`: Granny's animation controls sampled and its skeletons posed on several threads, split by skeleton |
