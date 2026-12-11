@@ -53,10 +53,18 @@ namespace
     //   a hall with a statue, still in Texture.pak), Underworld's are 12 tiles of 256 x 256 (UW_option_1_01..12) made
     //   in a loop (ENG 00718E59) as static images with texture coordinates 0..1; each tile now shows its part of
     //   Sacred's picture.
+    // And one of Gold's own that only shows with the switch on: the stats window's "Attributes" header (ENG 006A8DF0,
+    // text 0x479) draws its text left-aligned in the classic layout but its shadow always centered (`push 40011h`,
+    // without and with the cursor over it), so the shadow stood apart; "Skills" (006A9790) aligns both alike.
+    uintptr_t g_attributesHeader = 0;
+    constexpr uintptr_t kAttributesShadowPushes[] = {0xD8, 0x198};
     uintptr_t g_light0 = 0, g_light1 = 0, g_saveTiles = 0, g_optionsTileCall = 0, g_staticImage = 0;
     constexpr const char* kOptionsTileLoop = "6A 05 8B 54 24 1C 68 ?? ?? ?? ?? 55 56 83 EC 0C 8B CC 89 64 24 30 68 00 01 00 "
                                              "00 68 00 01 00 00 52 57 E8 ?? ?? ?? ?? 68 ?? ?? ?? ?? 8B CB E8";
     const Sig::Entry kExtraSigs[] = {
+        // `mov ecx, settings; mov [esp+20h], eax; setne [esp+13h]; call classicCheck`
+        {"attributesHeaderClassicCheck", "B9 ?? ?? ?? ?? 89 44 24 20 0F 95 44 24 13 E8", 0, Sig::Take::Match,
+            &g_attributesHeader},
         {"optionsTileCall", kOptionsTileLoop, 46, Sig::Take::Match, &g_optionsTileCall},
         {"cUI_StaticImage_ctor", kOptionsTileLoop, 47, Sig::Take::Rel32, &g_staticImage},
         {"characterScreenLight0", "C7 44 24 10 9A 99 19 3F C7 44 24 14 66 66 66 3F C7 44 24 18 00 00 80 3F", 0,
@@ -115,6 +123,29 @@ namespace
         return g_light0 && g_light1 && Patch::imm32(g_light0 + 4, 0x3F19999A, 0x3F800000) &&
                Patch::imm32(g_light0 + 12, 0x3F666666, 0x3F800000) && Patch::imm32(g_light0 + 20, 0x3F800000, 0x3F666666) &&
                Patch::imm32(g_light1 + 4, 0x3F266666, 0x3F4CCCCD);
+    }
+
+    // `mov esi, [esp+74h]; mov ebx, [esp+60h]; push 40011h; push 0A0000000h` (the shadow's flags and color): 40010h
+    // leaves it left-aligned like the text.
+    bool attributesShadow()
+    {
+        if (!g_attributesHeader)
+        {
+            return false;
+        }
+        for (uintptr_t offset : kAttributesShadowPushes)
+        {
+            if (!Patch::verify(g_attributesHeader + offset - 8, {0x8B, 0x74, 0x24, 0x74, 0x8B, 0x5C, 0x24, 0x60, 0x68, 0x11,
+                    0x00, 0x04, 0x00, 0x68, 0x00, 0x00, 0x00, 0xA0}))
+            {
+                return false;
+            }
+        }
+        for (uintptr_t offset : kAttributesShadowPushes)
+        {
+            Patch::imm32(g_attributesHeader + offset + 1, 0x40011, 0x40010);
+        }
+        return true;
     }
 
     bool sacredSaveScreen()
@@ -182,8 +213,11 @@ void ClassicUi::install()
     const bool lights = sacredLights(), saveScreen = sacredSaveScreen();
     const bool optionsScreen = g_optionsTileCall && g_staticImage &&
                                Patch::redirectCall(g_optionsTileCall, reinterpret_cast<const void*>(&optionsTile));
-    LOG("Classic UI: on (character screen lights: {}, save screen background: {}, options screen background: {})",
-        lights ? "Sacred's" : "unchanged", saveScreen ? "Sacred's" : "unchanged", optionsScreen ? "Sacred's" : "unchanged");
+    const bool shadow = attributesShadow();
+    LOG("Classic UI: on (character screen lights: {}, save screen background: {}, options screen background: {}, "
+        "attributes header shadow: {})",
+        lights ? "Sacred's" : "unchanged", saveScreen ? "Sacred's" : "unchanged", optionsScreen ? "Sacred's" : "unchanged",
+        shadow ? "aligned" : "unchanged");
     if (!Config::ui.classicFolder.empty())
     {
         ClassicTextures::install(Config::ui.classicFolder);
