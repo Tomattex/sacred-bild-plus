@@ -1,4 +1,5 @@
 #pragma once
+#include <string>
 
 // [UI] and [UI.Layout] in SacredBild.ini (read by config.cpp).
 namespace Config
@@ -34,6 +35,8 @@ namespace Config
         // Sacred's own interface from before Underworld (gold and green HUD, the old menu backgrounds), which Sacred
         // Gold still contains.
         bool classic = false;
+        // A Sacred 1.x install (its folder) for the two interface textures Sacred Gold keeps no copy of.
+        std::wstring classicFolder;
     };
     inline Ui ui;
 }

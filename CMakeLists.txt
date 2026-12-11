@@ -76,6 +76,7 @@ set(DDRAW_SOURCES
   src/game/focus.cpp
   src/game/window_fit.cpp
   src/game/frame_hooks.cpp
+  src/game/classic_textures.cpp
   src/game/classic_ui.cpp
   src/game/discord_presence.cpp
   src/game/floating_texts.cpp
@@ -180,7 +181,7 @@ add_custom_target(version_info ALL
 add_library(ddraw SHARED ${DDRAW_SOURCES})
 add_dependencies(ddraw version_info)
 target_include_directories(ddraw PRIVATE ${VERSION_INFO_DIR})
-target_include_directories(ddraw PRIVATE src ${DETOURS_INCLUDE_DIRS})
+target_include_directories(ddraw PRIVATE src ${DETOURS_INCLUDE_DIRS} ${STB_INCLUDE_DIRS})
 # The resource script embeds the button prompts' atlas (tools/gen_prompts.py).
 set_source_files_properties(src/version.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/overlay/prompts.png;${VERSION_INFO_DIR}/version_info.h")
 target_link_libraries(ddraw PRIVATE sacred_core ${DETOURS_LIBRARY} imgui::imgui kcp::kcp SDL3::SDL3-static psapi dxguid gdi32 ole32 oleaut32 mfplat mfuuid ws2_32 iphlpapi comctl32 delayimp)

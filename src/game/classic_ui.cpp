@@ -1,9 +1,11 @@
 #include "game/classic_ui.h"
 
 #include "config/ui.h"
+#include "game/classic_textures.h"
 #include "game/sacred_addr.h"
 #include "log.h"
 #include "patch.h"
+#include "sacred/ui.h"
 #include "sig.h"
 
 #include <cstdint>
@@ -47,8 +49,16 @@ namespace
     //   (1, 1, 0.9) and pale blue (0.8, 0.8, 1), Underworld's are blue (0.6, 0.9, 1) and (0.65, 0.8, 1);
     // - the save and load screen's background, 12 tiles named in a table (ENG 009E4754, read at 0071F00F): Sacred's
     //   throne room GUI_Option_2_<row><column> (still in Texture.pak) instead of Underworld's UW_option_01..12.
-    uintptr_t g_light0 = 0, g_light1 = 0, g_saveTiles = 0;
+    // - the options screen's background: Sacred's was one picture of 1024 x 1024 from the top left (GUI_Option_bg1024,
+    //   a hall with a statue, still in Texture.pak), Underworld's are 12 tiles of 256 x 256 (UW_option_1_01..12) made
+    //   in a loop (ENG 00718E59) as static images with texture coordinates 0..1; each tile now shows its part of
+    //   Sacred's picture.
+    uintptr_t g_light0 = 0, g_light1 = 0, g_saveTiles = 0, g_optionsTileCall = 0, g_staticImage = 0;
+    constexpr const char* kOptionsTileLoop = "6A 05 8B 54 24 1C 68 ?? ?? ?? ?? 55 56 83 EC 0C 8B CC 89 64 24 30 68 00 01 00 "
+                                             "00 68 00 01 00 00 52 57 E8 ?? ?? ?? ?? 68 ?? ?? ?? ?? 8B CB E8";
     const Sig::Entry kExtraSigs[] = {
+        {"optionsTileCall", kOptionsTileLoop, 46, Sig::Take::Match, &g_optionsTileCall},
+        {"cUI_StaticImage_ctor", kOptionsTileLoop, 47, Sig::Take::Rel32, &g_staticImage},
         {"characterScreenLight0", "C7 44 24 10 9A 99 19 3F C7 44 24 14 66 66 66 3F C7 44 24 18 00 00 80 3F", 0,
             Sig::Take::Match, &g_light0},
         {"characterScreenLight1", "C7 44 24 10 66 66 26 3F C7 44 24 14 CD CC 4C 3F C7 44 24 18 00 00 80 3F", 0,
@@ -61,6 +71,43 @@ namespace
         "GUI_Option_2_10.tga", "GUI_Option_2_11.tga", "GUI_Option_2_12.tga", "GUI_Option_2_13.tga",
         "GUI_Option_2_20.tga", "GUI_Option_2_21.tga", "GUI_Option_2_22.tga", "GUI_Option_2_23.tga",
     };
+
+    // A tile's part of the picture: {u0, v0, u1, v1} by row and column.
+    struct TileUv
+    {
+        float uv[3][4][4];
+    };
+    constexpr TileUv kOptionsTileUv = [] {
+        TileUv t{};
+        for (int row = 0; row < 3; ++row)
+        {
+            for (int column = 0; column < 4; ++column)
+            {
+                t.uv[row][column][0] = column * 0.25f;
+                t.uv[row][column][1] = row * 0.25f;
+                t.uv[row][column][2] = (column + 1) * 0.25f;
+                t.uv[row][column][3] = (row + 1) * 0.25f;
+            }
+        }
+        return t;
+    }();
+
+    // cUI_StaticImage's constructor: thiscall (name, rect, parent, texture handle, texture coordinates, flags).
+    void* __fastcall optionsTile(void* self, void* edx, const char* name, Sacred::UiRect rect, void* parent,
+        uint32_t texture, const float* uv, uint32_t flags)
+    {
+        static const uint32_t picture = Addr::g_pTextureNames && *Addr::g_pTextureNames && Addr::cTextureNames_find
+                                            ? Addr::cTextureNames_find(*Addr::g_pTextureNames, "GUI_Option_bg1024.tga")
+                                            : 0;
+        const int column = rect.x / 256, row = rect.y / 256;
+        if (picture && rect.x >= 0 && rect.y >= 0 && column < 4 && row < 3)
+        {
+            texture = picture;
+            uv = kOptionsTileUv.uv[row][column];
+        }
+        using Ctor = void*(__fastcall*)(void*, void*, const char*, Sacred::UiRect, void*, uint32_t, const float*, uint32_t);
+        return reinterpret_cast<Ctor>(g_staticImage)(self, edx, name, rect, parent, texture, uv, flags);
+    }
 
     // `mov dword [esp+N], imm32` instructions: the immediate is 4 bytes in.
     bool sacredLights()
@@ -133,6 +180,12 @@ void ClassicUi::install()
     }
     Sig::resolve(kExtraSigs);
     const bool lights = sacredLights(), saveScreen = sacredSaveScreen();
-    LOG("Classic UI: on (character screen lights: {}, save screen background: {})", lights ? "Sacred's" : "unchanged",
-        saveScreen ? "Sacred's" : "unchanged");
+    const bool optionsScreen = g_optionsTileCall && g_staticImage &&
+                               Patch::redirectCall(g_optionsTileCall, reinterpret_cast<const void*>(&optionsTile));
+    LOG("Classic UI: on (character screen lights: {}, save screen background: {}, options screen background: {})",
+        lights ? "Sacred's" : "unchanged", saveScreen ? "Sacred's" : "unchanged", optionsScreen ? "Sacred's" : "unchanged");
+    if (!Config::ui.classicFolder.empty())
+    {
+        ClassicTextures::install(Config::ui.classicFolder);
+    }
 }

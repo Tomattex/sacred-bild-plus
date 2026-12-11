@@ -308,6 +308,11 @@ namespace
         ui.check(L"Classic interface (Sacred before Underworld)", {L"UI", L"Classic"}, Config::ui.classic)
             .tip(L"Sacred's own interface from before Underworld, which Sacred Gold still contains: the gold HUD with "
                  L"green vines, the windows' gold frames and the old main menu with its stone portal.");
+        ui.edit(L"Sacred 1.x folder:", {L"UI", L"ClassicFolder"}, Config::ui.classicFolder)
+            .enabledIf([](const Form& f) { return f.on(L"UI", L"Classic"); })
+            .tip(L"Optional: the folder of a Sacred 1.x install (e.g. C:\\Program Files (x86)\\Sacred). Sacred Gold keeps "
+                 L"no copy of two of its interface textures (the frames of the portrait and the dialogs, the small "
+                 L"icons); with it they look as in Sacred 1.x too.");
 
         ui.column();
         ui.group(L"HUD layout");
