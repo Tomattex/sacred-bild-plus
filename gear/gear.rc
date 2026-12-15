@@ -29,15 +29,17 @@ BEGIN
     END
 END
 
+// The Lua and RML texts are embedded gzipped (cmake/PackResource.cmake, under packed/ of the generated directory;
+// resource.cpp inflates them).
 // The trusted Lua side of the host (lua_host.cpp loads it by this id).
-IDR_GEAR_KERNEL RCDATA "lua/kernel.lua"
+IDR_GEAR_KERNEL RCDATA "packed/lua/kernel.lua"
 
 // The mod manager screen (Lua, loaded by the kernel as a mod of its own).
-IDR_GEAR_MODMANAGER RCDATA "lua/modmanager.lua"
-IDR_GEAR_LOOKUP RCDATA "lua/lookup.lua"
-IDR_GEAR_FMT RCDATA "lua/fmt.lua"
-IDR_GEAR_TOAST RCDATA "lua/toast.lua"
-IDR_GEAR_STORE RCDATA "lua/store.lua"
-IDR_GEAR_MODMANAGER_UI RCDATA "lua/modmanager.rml"
-IDR_GEAR_KIT RCDATA "lua/kit.lua"
+IDR_GEAR_MODMANAGER RCDATA "packed/lua/modmanager.lua"
+IDR_GEAR_LOOKUP RCDATA "packed/lua/lookup.lua"
+IDR_GEAR_FMT RCDATA "packed/lua/fmt.lua"
+IDR_GEAR_TOAST RCDATA "packed/lua/toast.lua"
+IDR_GEAR_STORE RCDATA "packed/lua/store.lua"
+IDR_GEAR_MODMANAGER_UI RCDATA "packed/lua/modmanager.rml"
+IDR_GEAR_KIT RCDATA "packed/lua/kit.lua"
 IDR_GEAR_ICONS RCDATA "res/GearIcons.ttf"

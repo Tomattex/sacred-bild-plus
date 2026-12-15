@@ -27,6 +27,22 @@
 local native = ...
 local kernel = {slot_reservations = {}}   -- slot_reservations: mod -> its gear.game.reserve_slots list
 
+-- A handler array is never changed in place: a dispatch walks the array it started with, so a handler may add or remove handlers
+-- while it runs, and no copy is made per event and frame.
+function kernel.list_with(list, item)
+    local out = {}
+    if list then for i = 1, #list do out[i] = list[i] end end
+    out[#out + 1] = item
+    return out
+end
+function kernel.list_without(list, gone)
+    local out = {}
+    for i = 1, #list do
+        if not gone(list[i]) then out[#out + 1] = list[i] end
+    end
+    return out
+end
+
 local MAX_ERRORS = 10   -- a mod whose handlers raised this many errors is switched off for the session
 
 local mods = {}         -- loaded mods in load order: {id, name, version, dir, env, errors, disabled}
@@ -879,9 +895,17 @@ creature_mt.__metatable = false
 creature_mt.__eq = function(a, b) return a.id == b.id end
 creature_mt.__tostring = function(c) return 'creature ' .. c.id end
 
+-- One object per id while somebody holds it (the party's lists are asked for every frame).
+creature_mt.wrappers = setmetatable({}, {__mode = 'v'})   -- (a field: the kernel's main chunk is at its limit of locals)
 local function wrap(id)
     if not id then return nil end
-    return setmetatable({id = id}, creature_mt)
+    local wrappers = creature_mt.wrappers
+    local c = wrappers[id]
+    if not c or c.id ~= id then
+        c = setmetatable({id = id}, creature_mt)
+        wrappers[id] = c
+    end
+    return c
 end
 
 local function info(c) return native.object(c.id) end
@@ -891,23 +915,26 @@ function creature_mt:is_creature() local o = info(self); return o ~= nil and o.c
 function creature_mt:type() local o = info(self); return o and o.type end
 function creature_mt:type_name() local o = info(self); return o and data.object_types:name(o.type) end
 function creature_mt:display_name() local o = info(self); return o and data.object_types:label(o.type) end
-function creature_mt:position() local o = info(self); if o then return o.x, o.y, o.layer end end
-function creature_mt:sector() local o = info(self); return o and o.sector end
-function creature_mt:hp() local o = info(self); return o and o.hp end
-function creature_mt:max_hp() local o = info(self); return o and o.max_hp end
-function creature_mt:is_dead() local o = info(self); return not o or not o.creature or o.hp <= 0 end
+function creature_mt:position() local t, _, x, y, layer = native.object_read(self.id); if t then return x, y, layer end end
+function creature_mt:sector() local _, _, _, _, _, sector = native.object_read(self.id); return sector end
+function creature_mt:hp() local _, _, _, _, _, _, _, hp = native.object_read(self.id); return hp end
+function creature_mt:max_hp() local _, _, _, _, _, _, _, _, max = native.object_read(self.id); return max end
+function creature_mt:is_dead()
+    local _, _, _, _, _, _, creature, hp = native.object_read(self.id)
+    return not creature or hp <= 0
+end
 -- in_combat(): the engine's own "enemies about" state of the creature (bit 0x8000 of its state word): what stops ReBorn's teleportation potion
-function creature_mt:in_combat() local o = info(self); return o ~= nil and o.in_combat == true end
+function creature_mt:in_combat() return select(13, native.object_read(self.id)) == true end
 -- casting(): the id of the art or spell the creature has in flight (its word at +0x120), nil when none
-function creature_mt:casting() local o = info(self); local a = o and o.casting; return a and a ~= 0 and a or nil end
+function creature_mt:casting() local a = select(14, native.object_read(self.id)); return a and a ~= 0 and a or nil end
 -- apply_effect(effect, value) -> true | nil, message: sends the creature the message a drunk potion sends its drinker (see GearCreature)
 function creature_mt:apply_effect(effect, value)
     assert(type(effect) == 'number' and type(value) == 'number', 'effect and value must be numbers')
     return native.creature_effect(self.id, math.floor(effect), math.floor(value))
 end
-function creature_mt:gold() local o = info(self); return o and o.gold end
-function creature_mt:level() local o = info(self); return o and o.level end
-function creature_mt:experience() local o = info(self); return o and o.exp end
+function creature_mt:gold() local gold = select(10, native.object_read(self.id)); return gold end
+function creature_mt:level() local level = select(12, native.object_read(self.id)); return level end
+function creature_mt:experience() local exp = select(11, native.object_read(self.id)); return exp end
 function creature_mt:set_hp(hp)
     assert(type(hp) == 'number', 'hp must be a number')
     return native.set_health(self.id, math.floor(hp))
@@ -1951,7 +1978,8 @@ function mp.local_player()
     return id and make_player(id) or nil
 end
 -- Whether other players' heroes are in the game (a network game with more than the local player).
-function mp.active() return #mp.players() > 1 end
+-- (mods ask this every frame: counted natively, a player list would read each hero's name and class)
+function mp.active() return native.hero_count() > 1 end
 -- mp.mode() -> 'single' | 'lan' | 'open' | 'closed': the kind of game, from the engine's own flags (see World::networkMode).
 function mp.mode() return native.mp_mode() end
 function mp.local_slot() return native.hero() or (not mp_info().network and 1 or nil) end
@@ -4043,13 +4071,13 @@ local function make_ui(mod)
         end
         local s = ui_input[handle] or uis.NO_INPUT
         local enabled = opts.enabled ~= false
-        local r = {
-            hover = ui_hot == handle,
-            pressed = enabled and s.pressed or false,
-            released = s.released or false,
-            clicked = enabled and s.clicked or false,
-            held = enabled and ui_active == handle,
-        }
+        -- A document reads each of its regions' answers at once: it gets them in one table (opts._scratch), not a new one per element and frame.
+        local r = opts._scratch or {}
+        r.hover = ui_hot == handle
+        r.pressed = enabled and s.pressed or false
+        r.released = s.released or false
+        r.clicked = enabled and s.clicked or false
+        r.held = enabled and ui_active == handle
         if r.hover and opts.tooltip and ui_hover_since[handle] and native.time() - ui_hover_since[handle] >= UI_TOOLTIP_DELAY then
             ui_tooltip = {text = tostring(opts.tooltip):gsub('\\', '/'), mod = mod}
         end
@@ -4338,9 +4366,10 @@ local function make_ui(mod)
         -- the same tables.
         local ropts = self.ropts
         if not ropts or ropts.layer ~= opts.layer then
-            ropts = {layer = opts.layer, nav = false, _rml_doc = id}
+            self.answer = self.answer or {}
+            ropts = {layer = opts.layer, nav = false, _rml_doc = id, _scratch = self.answer}
             self.ropts = ropts
-            self.nopts = {layer = opts.layer, _rml_doc = id, _nav_native = true}
+            self.nopts = {layer = opts.layer, _rml_doc = id, _nav_native = true, _scratch = self.answer}
             self.keys = {}
         end
         local keys = self.keys
@@ -4421,7 +4450,7 @@ local function make_ui(mod)
                 -- kind 2 is a scroll area; + 4 at its top, + 8 at its bottom (the pad leaves the list there)
                 local kind = 2 + (r.at_top and 4 or 0) + (r.at_bottom and 8 or 0)
                 local aopts = self.area_opts[kind]
-                if not aopts then aopts = {layer = opts.layer, _rml_doc = id, _nav_kind = kind}; self.area_opts[kind] = aopts end
+                if not aopts then aopts = {layer = opts.layer, _rml_doc = id, _nav_kind = kind, _scratch = self.answer}; self.area_opts[kind] = aopts end
                 local ares = region(akey, r.x, r.y, r.w, r.h, aopts)
                 if ares.hover then hover = true end
             end
@@ -4463,7 +4492,7 @@ local function make_ui(mod)
                 local nkey = keys[i]
                 if not nkey then nkey = 'rml:' .. id .. ':n' .. i; keys[i] = nkey end
                 local homeopts = self.homeopts
-                if not homeopts then homeopts = {layer = opts.layer, _rml_doc = id, _nav_native = true, _nav_home = true}; self.homeopts = homeopts end
+                if not homeopts then homeopts = {layer = opts.layer, _rml_doc = id, _nav_native = true, _nav_home = true, _scratch = self.answer}; self.homeopts = homeopts end
                 local res = region(nkey, r.x, r.y, r.w, r.h, r.home and homeopts or self.nopts)
                 if res.hover then hover = true end
                 if r.range then
@@ -5705,12 +5734,7 @@ local function make_ui(mod)
         return ui_measure(tostring(text), type(font) == 'table' and font or {font = font})
     end
     function ui.windows() return native.ui_windows() end
-    function ui.window(name)
-        for _, w in ipairs(native.ui_windows()) do
-            if w.name:upper() == tostring(name):upper() then return w end
-        end
-        return nil
-    end
+    function ui.window(name) return native.ui_window(tostring(name)) end
     function ui.state() return native.ui_state() end
     -- ui.tooltip_rect(w, h, opts) -> x, y: where to put a w x h tooltip (or any popup beside the cursor) so that it is
     -- clear of the game's cursor sprite and inside the screen. opts: x, y (the point to avoid, default the cursor),
@@ -6711,7 +6735,7 @@ end
 -- The declared keys' handlers: fired once per press, with exactly the bound modifiers held.
 local function poll_keys()
     if #key_handlers == 0 then return end
-    for _, h in ipairs({unpack(key_handlers)}) do
+    for _, h in ipairs(key_handlers) do
         if not h.mod.disabled then
             local text = key_binding(h.entry, h.def)
             local down = false
@@ -6824,18 +6848,16 @@ local function make_keys_api(mod)
     function api.on(id, fn)
         assert(type(fn) == 'function', 'handler must be a function')
         local h = {mod = mod, id = id, def = def_of(id), fn = fn, entry = mod.entry}
-        key_handlers[#key_handlers + 1] = h
+        key_handlers = kernel.list_with(key_handlers, h)
         return h
     end
     function api.off(h)
-        for i = #key_handlers, 1, -1 do
-            if key_handlers[i] == h then table.remove(key_handlers, i) end
-        end
+        key_handlers = kernel.list_without(key_handlers, function(o) return o == h end)
     end
     -- gear.keys.trigger(id): fires the handlers of the declared key as if the player pressed it (a close button of the mod's own window uses it).
     function api.trigger(id)
         def_of(id)
-        for _, h in ipairs({unpack(key_handlers)}) do
+        for _, h in ipairs(key_handlers) do
             if h.mod == mod and h.id == id and not mod.disabled then call(mod, 'key ' .. id, h.fn) end
         end
     end
@@ -6858,7 +6880,7 @@ end
 -- A button with data-close-key="<key id>" in a mod's document closes its window: the key's handlers fire (see gear.keys.trigger); the pad's B does the same
 -- for the window under the pad's cursor.
 function uis.key_trigger(mod, id)
-    for _, h in ipairs({unpack(key_handlers)}) do
+    for _, h in ipairs(key_handlers) do
         if h.mod == mod and h.id == id and not mod.disabled then call(mod, 'key ' .. id, h.fn) end
     end
 end
@@ -7768,10 +7790,8 @@ local function make_env(mod)
     function gear.on(event, fn)
         assert(type(event) == 'string', 'event name must be a string')
         assert(type(fn) == 'function', 'handler must be a function')
-        local list = handlers[event]
-        if not list then list = {}; handlers[event] = list end
         local h = {mod = mod, fn = fn, event = event}
-        list[#list + 1] = h
+        handlers[event] = kernel.list_with(handlers[event], h)
         if event == 'level.factor' then native.level_factor_active(true) end
         if event == 'combat.constant' then native.combat_constant_active(true) end
         if event == 'creature.ability' then native.creature_ability_active(true) end
@@ -7796,9 +7816,8 @@ local function make_env(mod)
     function gear.off(h)
         local list = h and handlers[h.event]
         if not list then return end
-        for i = #list, 1, -1 do
-            if list[i] == h then table.remove(list, i) end
-        end
+        list = kernel.list_without(list, function(o) return o == h end)
+        handlers[h.event] = list
         if h.event == 'level.factor' and #list == 0 then native.level_factor_active(false) end
         if h.event == 'combat.constant' and #list == 0 then native.combat_constant_active(false) end
         if h.event == 'creature.ability' and #list == 0 then native.creature_ability_active(false) end
@@ -8111,15 +8130,11 @@ end
 local function unload_mod(e)
     local m = e.m
     kernel.dispatch_to(m, 'unload')
-    for _, list in pairs(handlers) do
-        for i = #list, 1, -1 do
-            if list[i].mod == m then table.remove(list, i) end
-        end
+    for name, list in pairs(handlers) do
+        handlers[name] = kernel.list_without(list, function(o) return o.mod == m end)
     end
     for name, d in pairs(EV.declared) do if d.mod == m.id then EV.declared[name] = nil end end
-    for i = #key_handlers, 1, -1 do
-        if key_handlers[i].mod == m then table.remove(key_handlers, i) end
-    end
+    key_handlers = kernel.list_without(key_handlers, function(o) return o.mod == m end)
     for i = #mods, 1, -1 do
         if mods[i] == m then table.remove(mods, i) end
     end
@@ -8423,7 +8438,7 @@ end
 function kernel.dispatch_to(mod, event, ...)
     local list = handlers[event]
     if not list then return end
-    for _, h in ipairs({unpack(list)}) do
+    for _, h in ipairs(list) do
         if h.mod == mod and not mod.disabled then
             call(mod, event, h.fn, ...)
         end
@@ -8434,10 +8449,9 @@ end
 function kernel.dispatch(event, ...)
     local list = handlers[event]
     if not list then return end
-    -- A copy: handlers may add or remove handlers while they run.
-    local snapshot = {unpack(list)}
-    for i = 1, #snapshot do
-        local h = snapshot[i]
+    -- Handlers may add or remove handlers while they run: that makes a new array (kernel.list_with), this one stays.
+    for i = 1, #list do
+        local h = list[i]
         if not h.mod.disabled then
             call(h.mod, event, h.fn, ...)
         end

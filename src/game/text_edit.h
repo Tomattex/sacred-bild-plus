@@ -10,7 +10,8 @@ struct IDirect3DDevice7;
 // Home / End, Ctrl for words, a click), a selection (Shift, Ctrl+A, dragging the mouse), Delete, and Ctrl+C / X / V
 // with the Windows clipboard. Password fields edit alike but don't copy. Read-only fields stay as they are. The font's
 // codes (a colour, a sprite) are edited as one character each; a right click into the character name field opens a
-// palette that puts colours and some of the UI's sprites into the name.
+// palette that puts colours and some of the UI's sprites into the name. While one has the keyboard, the arrow keys
+// don't scroll the view.
 namespace TextEdit
 {
     // Hooks the text field's event handling and drawing; call inside a Patch transaction.

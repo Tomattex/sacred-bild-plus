@@ -234,7 +234,10 @@ namespace Sacred::Addr
     inline Cdecl<char*()> getPauseState{};               // ENG 006413E0; the byte it returns is set while the game is paused
     // The zoom the engine's zoom function saw last (ENG 0095DCAC): it picks which way a zoom between the steps glides.
     inline Global<float> g_zoomPrevStep{};
-    inline Global<uint8_t> g_textInputActive{};         // ENG 017EA344
+    // ENG 017EA344: set while the network game's chat line is open. Enter in a network game shows the network window
+    // (cUI_NetworkInfo's event handler 006F8CA0) and sets it, sending the line clears it; meanwhile the window sets its
+    // field's focus flag itself (the manager's focus stays elsewhere) and the UI's hotkeys (00757E3A) are off.
+    inline Global<uint8_t> g_textInputActive{};
 
     // Engine input: cEngine_receiveEvent (0x618090) passes mouse events to the UI manager first (UI coordinates)
     // and then to the world mouse handler, which picks with the event position.

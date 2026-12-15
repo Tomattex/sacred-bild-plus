@@ -201,9 +201,15 @@ cUI_Control2* UiState::focus()
     return !window || visible(window) ? control : nullptr;
 }
 
+bool UiState::chatLine()
+{
+    // Sending the line clears the flag and hides the window; the window only: a flag left behind says nothing.
+    return Addr::g_textInputActive && *Addr::g_textInputActive && shown(Window::networkInfo);
+}
+
 bool UiState::typing()
 {
-    return focus() != nullptr || shown(Window::console);
+    return focus() != nullptr || shown(Window::console) || chatLine();
 }
 
 bool UiState::helpScreen()

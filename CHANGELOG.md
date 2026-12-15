@@ -1,5 +1,44 @@
 # Changelog
 
+## Unreleased
+
+### SacredBild
+
+- New setting `[UI] Classic` (off by default; settings window: Interface): the interface of Sacred before
+  Underworld, which Sacred Gold still contains behind a check that is always off: the gold HUD with green vines, the
+  windows' gold frames, the old main menu with its stone portal and the old character and options backgrounds. Also
+  what Underworld changed outside that check: the character screen's warm lights (Underworld's are blue), the save
+  and load screen's throne room, the options screen's statue hall and the blue loading bar. With
+  `[UI] ClassicFolder` set to a Sacred 1.x install, also the two interface textures Sacred Gold keeps no copy of (the
+  frames of the portrait and the dialogs, the small icons) and the loading screen's picture, the emblem on stone
+  (Sacred Gold's Settings.cfg names a picture the Steam version doesn't have, so its loading screen is black).
+- Using a portal plays its sound again, as in Sacred before Underworld: Sacred Gold's portal handler logs a debug line
+  where Sacred's told the sound system, so portals were silent.
+- The arrow keys no longer move the view while the chat line or a text field has the keyboard (also in the original
+  game): moving the caret in the chat sent the camera off. In a network game's chat line they move the caret too.
+- Several games can run at once (more than one client on a PC): the game's "Sacred is already running" check lets a
+  second one start. Its log is `SacredBild.2.log`.
+- New setting `[UI] ArtTimers` (on by default; settings window: Interface): the seconds a combat art, spell or combo
+  on the taskbar still needs to regenerate, over its slot (the game only greys the icon).
+- At the game's own 1024x768 the controller, the text fields' editing (arrows, Home, End, Delete, the clipboard
+  keys), the mouse wheel zoom, the lobby selector and the cast key work: SacredBild never took the game window there.
+- The settings window comes to the front when it opens (it asked while still hidden, so it could open behind other
+  windows); if Windows refuses, its task bar button flashes.
+- New setting `[Game] CastKey` (none by default; settings window: Display, Game): a key or mouse button (a letter, a
+  digit, F1..F12, Space, Tab, the middle or a side mouse button) that uses the selected combat art or spell where the
+  cursor is, as the right mouse button does; held, it goes on. In game the key then does only this.
+
+### Sacred Gear
+
+- Sacred Gear runs in the game under any file name (a copy patched for large addresses, an HD launcher's copy such
+  as pureHD's), not only `sacred.exe`; it refuses to load into third-party builds whose makers don't want it
+  (SacredClosedNet.exe), told apart by their code, not their name.
+- `gear.input` key remaps stay off while a network game's chat line is open (they only knew the console), so typing
+  in the chat no longer presses remapped game keys.
+- Mods cost less per frame: `gear.mp.active()` and `gear.ui.window(name)` no longer build every player or window,
+  creature values are read without a table, events and key polls no longer copy their handler lists, and RmlUi
+  windows answer their mouse regions in one table.
+
 ## 0.4.0
 
 ### SacredBild

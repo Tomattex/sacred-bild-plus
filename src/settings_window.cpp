@@ -232,6 +232,13 @@ namespace
             .tip(L"The game's area collector (Multi-Hit, area attacks) searches a neighbouring sector only when the spot "
                  L"is within 80 units of it, so a bigger area missed the creatures next door. On: the eight neighbouring "
                  L"sectors are always searched (each creature is still tested against the area). Off: as the game does.");
+        ui.combo(L"Cast key:", {L"Game", L"CastKey"},
+              {{L"None", L""}, {L"Middle mouse button", L"MouseMiddle"}, {L"Mouse button 4", L"Mouse4"},
+               {L"Mouse button 5", L"Mouse5"}, {L"D", L"D"}, {L"G", L"G"}, {L"T", L"T"}, {L"V", L"V"}, {L"Z", L"Z"}},
+              Config::game.castKey)
+            .tip(L"A key or mouse button that uses the selected combat art or spell where the cursor is, as the right "
+                 L"mouse button does; held, it goes on. In the ini also any other letter or digit, F1 to F12, Space or "
+                 L"Tab: in game the key then does only this.");
 
         ui.page(L"Graphics");
         ui.group(L"Renderer");
@@ -304,9 +311,22 @@ namespace
                  L"buttons attack the nearest enemy, cast combat arts, drink potions and open windows. Whatever you used "
                  L"last, controller or keyboard and mouse, is in charge. Its buttons and settings are in the game's "
                  L"Options when you open them with the controller (SacredBild (Direct3D 9) renderer).");
+        ui.group(L"Look");
+        ui.check(L"Classic interface (Sacred before Underworld)", {L"UI", L"Classic"}, Config::ui.classic)
+            .tip(L"Sacred's own interface from before Underworld, which Sacred Gold still contains: the gold HUD with "
+                 L"green vines, the windows' gold frames, the old main menu with its stone portal and the blue loading "
+                 L"bar.");
+        ui.edit(L"Sacred 1.x folder:", {L"UI", L"ClassicFolder"}, Config::ui.classicFolder)
+            .enabledIf([](const Form& f) { return f.on(L"UI", L"Classic"); })
+            .tip(L"Optional: the folder of a Sacred 1.x install (e.g. C:\\Program Files (x86)\\Sacred). Sacred Gold keeps "
+                 L"no copy of two of its interface textures (the frames of the portrait and the dialogs, the small "
+                 L"icons) nor of the loading screen's picture; with it they look as in Sacred 1.x too.");
 
         ui.column();
         ui.group(L"HUD layout");
+        ui.check(L"Show the regeneration time over the combat art slots", {L"UI", L"ArtTimers"}, Config::ui.artTimers)
+            .tip(L"In game, the seconds a combat art, spell or combo on the taskbar still needs to regenerate, over its "
+                 L"slot.");
         ui.check(L"Show the effects on the hero beside the portrait", {L"UI", L"EffectsBar"}, Config::ui.effectsBar)
             .tip(L"In game, a row of the game's icons left of the hero's portrait: the combat arts and spells working on "
                  L"the hero (its own, the party's, monsters' curses) and poison, each with the time it has left. The "

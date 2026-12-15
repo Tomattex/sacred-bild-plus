@@ -46,7 +46,9 @@ namespace UiState
     Sacred::cUI_EscMenu* escapeMenu();
     // The control with the keyboard focus, nullptr if nobody types (also if its window is closed).
     Sacred::cUI_Control2* focus();
-    // Keys go to text: an edit control has the focus or, in game, the chat line is open.
+    // In a network game the chat line is open: the network window with its field (g_textInputActive).
+    bool chatLine();
+    // Keys go to text: an edit control has the focus or, in game, the console or the network game's chat line is open.
     bool typing();
     bool helpScreen();
     // The manager swallows mouse and key events (cUI_Manager::inputBlocked).

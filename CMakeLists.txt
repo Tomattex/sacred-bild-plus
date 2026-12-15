@@ -12,12 +12,18 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 string(REPLACE "/Ob1" "/Ob2" CMAKE_CXX_FLAGS_RELWITHDEBINFO "${CMAKE_CXX_FLAGS_RELWITHDEBINFO}")
 # ... and link like Release: CMake's default incremental linking pads every function and keeps unreferenced ones.
 string(REPLACE "/INCREMENTAL" "/INCREMENTAL:NO /OPT:REF /OPT:ICF" CMAKE_SHARED_LINKER_FLAGS_RELWITHDEBINFO "${CMAKE_SHARED_LINKER_FLAGS_RELWITHDEBINFO}")
+# Global data in sections of their own too, so /OPT:REF drops what nothing uses.
+add_compile_options(/Gw)
+
+# MSBuild schedules single compiles across all projects (not one project after another, each with its own /MP pool).
+set(CMAKE_VS_GLOBALS "UseMultiToolTask=true" "EnforceProcessCountAcrossBuilds=true")
 
 find_package(imgui CONFIG REQUIRED)
 find_package(kcp CONFIG REQUIRED)
 find_package(SDL3 CONFIG REQUIRED)
 # RmlUi (Sacred Gear's HTML/CSS-style mod UI, gear/rml.cpp) and stb_image (the images its documents name).
 find_package(RmlUi CONFIG REQUIRED)
+find_package(ZLIB REQUIRED)
 find_path(STB_INCLUDE_DIRS "stb_image.h" REQUIRED)
 find_path(DETOURS_INCLUDE_DIRS "detours/detours.h" REQUIRED)
 find_library(DETOURS_LIBRARY_RELEASE detours PATHS "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib" NO_DEFAULT_PATH REQUIRED)
@@ -76,6 +82,8 @@ set(DDRAW_SOURCES
   src/game/focus.cpp
   src/game/window_fit.cpp
   src/game/frame_hooks.cpp
+  src/game/classic_textures.cpp
+  src/game/classic_ui.cpp
   src/game/discord_presence.cpp
   src/game/floating_texts.cpp
   src/game/gameserver.cpp
@@ -83,6 +91,10 @@ set(DDRAW_SOURCES
   src/game/granny_parallel.cpp
   src/game/language.cpp
   src/game/map_cache.cpp
+  src/game/portal_sound.cpp
+  src/game/multi_instance.cpp
+  src/game/art_timers.cpp
+  src/game/cast_key.cpp
   src/game/static_placeholders.cpp
   src/game/sound_lock.cpp
   src/game/sound_voices.cpp
@@ -178,7 +190,7 @@ add_custom_target(version_info ALL
 add_library(ddraw SHARED ${DDRAW_SOURCES})
 add_dependencies(ddraw version_info)
 target_include_directories(ddraw PRIVATE ${VERSION_INFO_DIR})
-target_include_directories(ddraw PRIVATE src ${DETOURS_INCLUDE_DIRS})
+target_include_directories(ddraw PRIVATE src ${DETOURS_INCLUDE_DIRS} ${STB_INCLUDE_DIRS})
 # The resource script embeds the button prompts' atlas (tools/gen_prompts.py).
 set_source_files_properties(src/version.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/overlay/prompts.png;${VERSION_INFO_DIR}/version_info.h")
 target_link_libraries(ddraw PRIVATE sacred_core ${DETOURS_LIBRARY} imgui::imgui kcp::kcp SDL3::SDL3-static psapi dxguid gdi32 ole32 oleaut32 mfplat mfuuid ws2_32 iphlpapi comctl32 delayimp)
@@ -206,6 +218,7 @@ option(SACREDGEAR "Build Sacred Gear (SacredGear.dll)" ON)
 if(SACREDGEAR)
   add_library(SacredGear SHARED
     gear/main.cpp
+    gear/host_guard.cpp
     gear/hooks.cpp
     gear/lua_host.cpp
     gear/classes.cpp
@@ -242,16 +255,30 @@ if(SACREDGEAR)
     gear/realm.cpp
     gear/rml.cpp
     gear/css_compat.cpp
+    gear/resource.cpp
     gear/gear.rc
   )
   add_dependencies(SacredGear version_info)
   target_include_directories(SacredGear PRIVATE ${VERSION_INFO_DIR} gear ${LUAJIT_INCLUDE_DIRS}/luajit ${DETOURS_INCLUDE_DIRS} ${STB_INCLUDE_DIRS})
-  set_source_files_properties(gear/gear.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/gear/lua/kernel.lua;${CMAKE_CURRENT_SOURCE_DIR}/gear/lua/modmanager.lua;${CMAKE_CURRENT_SOURCE_DIR}/gear/lua/lookup.lua;${CMAKE_CURRENT_SOURCE_DIR}/gear/lua/fmt.lua;${CMAKE_CURRENT_SOURCE_DIR}/gear/lua/toast.lua;${CMAKE_CURRENT_SOURCE_DIR}/gear/lua/store.lua;${CMAKE_CURRENT_SOURCE_DIR}/gear/lua/kit.lua;${CMAKE_CURRENT_SOURCE_DIR}/gear/res/GearIcons.ttf;${CMAKE_CURRENT_SOURCE_DIR}/gear/lua/modmanager.rml;${VERSION_INFO_DIR}/version_info.h")
-  target_link_libraries(SacredGear PRIVATE sacred_core ${LUAJIT_LIBRARY} RmlUi::RmlUi shell32)
+  # gear.rc embeds the Lua and RML texts gzipped (cmake/PackResource.cmake), under packed/ of the generated directory.
+  set(GEAR_PACKED)
+  foreach(text kernel.lua modmanager.lua lookup.lua fmt.lua toast.lua store.lua kit.lua modmanager.rml)
+    add_custom_command(OUTPUT ${VERSION_INFO_DIR}/packed/lua/${text}
+      COMMAND ${CMAKE_COMMAND} -DIN=${CMAKE_CURRENT_SOURCE_DIR}/gear/lua/${text} -DOUT=${VERSION_INFO_DIR}/packed/lua/${text}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/PackResource.cmake
+      DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/gear/lua/${text} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/PackResource.cmake
+      VERBATIM)
+    list(APPEND GEAR_PACKED ${VERSION_INFO_DIR}/packed/lua/${text})
+  endforeach()
+  add_custom_target(gear_packed DEPENDS ${GEAR_PACKED})
+  add_dependencies(SacredGear gear_packed)
+  set_source_files_properties(gear/gear.rc PROPERTIES OBJECT_DEPENDS "${GEAR_PACKED};${CMAKE_CURRENT_SOURCE_DIR}/gear/res/GearIcons.ttf;${VERSION_INFO_DIR}/version_info.h")
+  target_link_libraries(SacredGear PRIVATE sacred_core ${LUAJIT_LIBRARY} RmlUi::RmlUi ZLIB::ZLIB shell32)
   target_compile_definitions(SacredGear PRIVATE RMLUI_STATIC_LIB)
   target_compile_options(SacredGear PRIVATE ${COMMON_OPTIONS})
   # SAFESEH off as for ddraw (Detours trampolines); /MAP for profiles.
   target_link_options(SacredGear PRIVATE /SAFESEH:NO /MAP)
+  target_precompile_headers(SacredGear PRIVATE gear/pch.h)
   set_target_properties(SacredGear PROPERTIES OUTPUT_NAME "SacredGear")
   if(SACRED_GAME_DIR)
     add_custom_command(TARGET SacredGear POST_BUILD

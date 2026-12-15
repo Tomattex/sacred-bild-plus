@@ -1,5 +1,6 @@
 #include "automation.h"
 #include "gear.h"
+#include "host_guard.h"
 #include "hooks.h"
 #include "keyblock.h"
 #include "instance.h"
@@ -33,15 +34,6 @@ namespace
     std::wstring directoryOf(const std::wstring& path)
     {
         return path.substr(0, path.find_last_of(L"\\/"));
-    }
-
-    // Only the game itself: not gameserver.exe (which sacred.exe starts for LAN games, and which an injector or
-    // SacredBild's own injection might reach), the config tool or any other process.
-    bool isGame(const std::wstring& exe)
-    {
-        const size_t slash = exe.find_last_of(L"\\/");
-        const wchar_t* name = exe.c_str() + (slash == std::wstring::npos ? 0 : slash + 1);
-        return _wcsicmp(name, L"sacred.exe") == 0 || _wcsicmp(name, L"SacredReborn.exe") == 0;
     }
 
     bool isGameServer(const std::wstring& exe)
@@ -125,7 +117,9 @@ namespace
             startServer(module, exe);
             return;
         }
-        if (!isGame(exe))
+        // Any exe not blocked (host_guard.h), under any name (a copy patched for large addresses, pureHD's), but not
+        // gameserver.exe (above): in one without the game's code Gear stays off below.
+        if (HostGuard::verdict().host != HostGuard::Host::Game)
         {
             return;
         }
@@ -171,6 +165,15 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID)
 {
     if (reason == DLL_PROCESS_ATTACH)
     {
+        // Never in a third-party exe: the load fails, so no loader (ASI, injector, SacredBild) keeps this module there.
+        // Decided from the exe itself (host_guard.h), before anything else of this DLL runs.
+        if (HostGuard::verdict().host == HostGuard::Host::ThirdParty)
+        {
+            const std::wstring exe = exePath();
+            Log::init((directoryOf(exe) + L"\\SacredGear-blocked.log").c_str());
+            LOG("Sacred Gear {} refuses to load into this exe: {}", Gear::kVersion, HostGuard::verdict().reason);
+            return FALSE;
+        }
         DisableThreadLibraryCalls(instance);
         start(instance);
     }

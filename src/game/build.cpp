@@ -1,6 +1,7 @@
 #include "game/build.h"
 #include "game/area_sectors.h"
 #include "game/auto_sort.h"
+#include "game/classic_ui.h"
 #include "game/click_walk.h"
 #include "game/zoom.h"
 #include "game/controller.h"
@@ -27,6 +28,10 @@
 #include "game/layout_check.h"
 #include "game/lobby_select.h"
 #include "game/map_cache.h"
+#include "game/portal_sound.h"
+#include "game/multi_instance.h"
+#include "game/art_timers.h"
+#include "game/cast_key.h"
 #include "game/resolution.h"
 #include "game/screenshot.h"
 #include "game/skin_check.h"
@@ -141,6 +146,7 @@ bool Sacred::resolveAddresses()
 
 void Sacred::installHooks()
 {
+    MultiInstance::install();
     D3DStats::setTiming(Config::debug.d3dStats);
     FileCache::install();
     GrannyAsync::install();
@@ -162,6 +168,8 @@ void Sacred::installHooks()
     Movie::install();
     Screenshot::install();
     TextEdit::install();
+    ArtTimers::install();
+    CastKey::install();
     InventoryCells::install();
     VersionLabel::install();
     LobbySelect::install();
@@ -184,6 +192,8 @@ void Sacred::installHooks()
     AreaSectors::install();
     AutoSort::install();
     FloatingTexts::install();
+    ClassicUi::install();
+    PortalSound::install();
     if (Config::debug.d3dStats)
     {
         WorldPasses::install();

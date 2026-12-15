@@ -15,6 +15,8 @@ And as expected, this is obviously AI assisted.
 - Right click the character name field to add colors and icons.
 - Selection, copy and paste support for text boxes.
 - Reworked launcher.
+- Optional classic interface of Sacred before Underworld (gold HUD with green vines, the old main menu).
+- Portals make their sound again when used.
 
 ## Optimizations
 - Worlds load about 2 seconds faster.
