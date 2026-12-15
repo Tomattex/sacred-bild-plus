@@ -18,7 +18,9 @@ repository next to SacredBild but independent of it: it works with SacredBild, w
 
 Supported executable: the **English** GOG `Sacred.exe` (PE timestamp `0x452F85C7`). Sacred Gear finds the game's code
 by byte signatures, like SacredBild, so other builds with the same code may work; if a signature isn't found, Sacred
-Gear logs it and leaves that feature off.
+Gear logs it and leaves that feature off. It runs in the game under any file name (a copy patched for large addresses,
+an HD launcher's copy), never in `gameserver.exe`, and refuses to load into third-party builds whose makers don't want
+it (SacredClosedNet.exe: by the hash of its code, its build banner or its name; `SacredGear-blocked.log` says so).
 
 ## Install
 

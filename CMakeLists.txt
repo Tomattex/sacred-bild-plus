@@ -212,6 +212,7 @@ option(SACREDGEAR "Build Sacred Gear (SacredGear.dll)" ON)
 if(SACREDGEAR)
   add_library(SacredGear SHARED
     gear/main.cpp
+    gear/host_guard.cpp
     gear/hooks.cpp
     gear/lua_host.cpp
     gear/classes.cpp

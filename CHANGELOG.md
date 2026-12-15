@@ -28,6 +28,12 @@
   digit, F1..F12, Space, Tab, the middle or a side mouse button) that uses the selected combat art or spell where the
   cursor is, as the right mouse button does; held, it goes on. In game the key then does only this.
 
+### Sacred Gear
+
+- Sacred Gear runs in the game under any file name (a copy patched for large addresses, an HD launcher's copy such
+  as pureHD's), not only `sacred.exe`; it refuses to load into third-party builds whose makers don't want it
+  (SacredClosedNet.exe), told apart by their code, not their name. (Upstream 80d4f5f, 4659a9a.)
+
 ## 0.4.0
 
 ### SacredBild
