@@ -1,9 +1,9 @@
 #include "save.h"
 #include "log.h"
-#include "replace.h"
-#include "ui.h"
-#include "world.h"
-#include "game/gear_addr.h"
+#include "ui/replace.h"
+#include "ui/ui.h"
+#include "world/world.h"
+#include "engine/gear_addr.h"
 
 #include <windows.h>
 
@@ -76,6 +76,19 @@ namespace
         __try
         {
             out = *reinterpret_cast<const uint32_t*>(address);
+            return true;
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            return false;
+        }
+    }
+
+    bool readU8(uintptr_t address, uint8_t& out)
+    {
+        __try
+        {
+            out = *reinterpret_cast<const uint8_t*>(address);
             return true;
         }
         __except (EXCEPTION_EXECUTE_HANDLER)
@@ -162,18 +175,18 @@ bool Save::available()
 
 bool Save::pending()
 {
-    if (g_job.active)
-    {
-        return true;
-    }
+    uint32_t flags = 0;
     // The engine object is only known from the frames of a running game. In the menus (after leaving a game) the last pointer is stale
     // and its flags are whatever the freed memory holds: that read "a save or load is pending" for a while and refused every load.
-    uint32_t flags = 0;
-    return framesRunning() && engineFlags(flags) && (flags & kBusyBits) != 0;
+    if (!framesRunning())
+    {
+        return false;
+    }
+    return g_job.active || (engineFlags(flags) && (flags & kBusyBits) != 0);
 }
 
 // The checks of blocked() but the windows': for a save from the savegame window (it is open then).
-static const char* blockedBesidesWindows();
+static const char* blockedBesidesWindows(bool fromWindow = false);
 
 const char* Save::blocked()
 {
@@ -197,13 +210,14 @@ const char* Save::blocked()
     return nullptr;
 }
 
-static const char* blockedBesidesWindows()
+static const char* blockedBesidesWindows(bool fromWindow)
 {
     if (!Save::available())
     {
         return "saving is not available (no game running or the engine was not found)";
     }
-    if (!singlePlayer())
+    // In a network game only through the game's own savegame window, which it opens for the host of a campaign.
+    if (!singlePlayer() && !(fromWindow && World::networkSaveHost()))
     {
         return "not a single player game";
     }
@@ -308,7 +322,7 @@ bool Save::request(uint32_t slot, const std::string& name, bool thumbnail, const
     const uintptr_t window = fromWindow ? Replace::object("UI_WND_SAVEGAME") : 0;
     if (fromWindow)
     {
-        if (const char* why = blockedBesidesWindows())
+        if (const char* why = blockedBesidesWindows(true))
         {
             error = why;
             return false;
@@ -369,7 +383,6 @@ void Save::renderCapture()
 void Save::frame(void* engine)
 {
     g_engine = engine;
-    g_lastFrame = GetTickCount64();
     uint32_t flags = 0;
     if (g_waiting.active)
     {

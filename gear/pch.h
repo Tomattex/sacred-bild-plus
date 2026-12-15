@@ -1,5 +1,5 @@
 #pragma once
-// Precompiled into every Sacred Gear source (CMakeLists.txt, SacredGear).
+// Precompiled into every Sacred Gear source (CMakeLists.txt, gear_objs).
 #include <windows.h>
 
 #include <algorithm>

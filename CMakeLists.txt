@@ -21,7 +21,7 @@ set(CMAKE_VS_GLOBALS "UseMultiToolTask=true" "EnforceProcessCountAcrossBuilds=tr
 find_package(imgui CONFIG REQUIRED)
 find_package(kcp CONFIG REQUIRED)
 find_package(SDL3 CONFIG REQUIRED)
-# RmlUi (Sacred Gear's HTML/CSS-style mod UI, gear/rml.cpp) and stb_image (the images its documents name).
+# RmlUi (Sacred Gear's HTML/CSS-style mod UI, gear/ui/rml.cpp) and stb_image (the images its documents name).
 find_package(RmlUi CONFIG REQUIRED)
 find_package(ZLIB REQUIRED)
 find_path(STB_INCLUDE_DIRS "stb_image.h" REQUIRED)
@@ -42,6 +42,7 @@ set(COMMON_OPTIONS /W4 /permissive- /utf-8 /Zc:__cplusplus /EHsc /MP)
 # its own copy (its own log file, its own Detours transactions).
 add_library(sacred_core STATIC
   src/fmt.cpp
+  src/host_guard.cpp
   src/instance.cpp
   src/log.cpp
   src/patch.cpp
@@ -115,6 +116,7 @@ set(DDRAW_SOURCES
   src/game/gpu_skin.cpp
   src/game/world_passes.cpp
   src/game/aim_assist.cpp
+  src/game/pets.cpp
   src/game/area_sectors.cpp
   src/game/auto_sort.cpp
   src/game/controller.cpp
@@ -218,63 +220,99 @@ option(SACREDGEAR "Build Sacred Gear (SacredGear.dll)" ON)
 if(SACREDGEAR)
   add_library(SacredGear SHARED
     gear/main.cpp
-    gear/host_guard.cpp
     gear/hooks.cpp
     gear/lua_host.cpp
-    gear/classes.cpp
-    gear/classes_alias.cpp
-    gear/itemuse.cpp
-    gear/master.cpp
-    gear/killstat.cpp
-    gear/party.cpp
-    gear/potionpick.cpp
-    gear/buffs.cpp
-    gear/pfx.cpp
+    gear/tables_lua.cpp
+    gear/save_lua.cpp
+    gear/net_lua.cpp
+    gear/files_lua.cpp
+    gear/automation_lua.cpp
+    gear/world/world_lua.cpp
+    gear/world/party_lua.cpp
+    gear/items/items_lua.cpp
+    gear/ui/ui_lua.cpp
+    gear/world/classes.cpp
+    gear/world/classes_alias.cpp
+    gear/items/itemuse.cpp
+    gear/sounds.cpp
+    gear/items/equipevents.cpp
+    gear/items/itemtexture.cpp
+    gear/items/master.cpp
+    gear/world/killstat.cpp
+    gear/world/party.cpp
+    gear/items/potionpick.cpp
+    gear/items/shop.cpp
+    gear/world/buffs.cpp
+    gear/world/item_fx.cpp
+    gear/world/pfx.cpp
+    gear/world/pfx_emit.cpp
+    gear/world/zones.cpp
+    gear/world/gameclock.cpp
+    gear/world/weather.cpp
     gear/tables.cpp
     gear/overlay.cpp
     gear/sitehook.cpp
-    gear/world.cpp
+    gear/world/world.cpp
     gear/pipe.cpp
     gear/automation.cpp
-    gear/ui.cpp
-    gear/padnav.cpp
-    gear/text.cpp
-    gear/pickup.cpp
-    gear/drops.cpp
+    gear/ui/ui.cpp
+    gear/ui/padnav.cpp
+    gear/ui/text.cpp
+    gear/items/pickup.cpp
+    gear/items/drops.cpp
     gear/netmsg.cpp
     gear/chat.cpp
-    gear/inventory.cpp
-    gear/itemtip.cpp
+    gear/items/inventory.cpp
+    gear/items/itemtip.cpp
     gear/save.cpp
     gear/savegames.cpp
-    gear/replace.cpp
+    gear/ui/replace.cpp
     gear/gamecfg.cpp
-    gear/keyblock.cpp
-    gear/input.cpp
-    gear/itemicon.cpp
+    gear/ui/keyblock.cpp
+    gear/ui/input.cpp
+    gear/items/itemicon.cpp
     gear/realm.cpp
-    gear/rml.cpp
-    gear/css_compat.cpp
+    gear/ui/rml.cpp
+    gear/ui/dds.cpp
+    gear/vfs.cpp
+    gear/ui/css_compat.cpp
     gear/resource.cpp
     gear/gear.rc
   )
   add_dependencies(SacredGear version_info)
   target_include_directories(SacredGear PRIVATE ${VERSION_INFO_DIR} gear ${LUAJIT_INCLUDE_DIRS}/luajit ${DETOURS_INCLUDE_DIRS} ${STB_INCLUDE_DIRS})
-  # gear.rc embeds the Lua and RML texts gzipped (cmake/PackResource.cmake), under packed/ of the generated directory.
+  # The kernel: its parts (gear/lua/kernel.parts) joined into the one chunk gear.rc embeds. gear.rc depends on every file in
+  # lua/ and res/, so a new embedded file needs only its line in gear.rc.
+  file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/gear/lua/kernel.parts GEAR_KERNEL_PARTS REGEX "^[^#].*")
+  list(TRANSFORM GEAR_KERNEL_PARTS PREPEND ${CMAKE_CURRENT_SOURCE_DIR}/gear/lua/)
+  add_custom_command(OUTPUT ${VERSION_INFO_DIR}/gear_kernel.lua
+    COMMAND ${CMAKE_COMMAND} -DLUA_DIR=${CMAKE_CURRENT_SOURCE_DIR}/gear/lua -DOUT=${VERSION_INFO_DIR}/gear_kernel.lua -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/JoinKernel.cmake
+    DEPENDS ${GEAR_KERNEL_PARTS} ${CMAKE_CURRENT_SOURCE_DIR}/gear/lua/kernel.parts ${CMAKE_CURRENT_SOURCE_DIR}/cmake/JoinKernel.cmake
+    COMMENT "Joining the Sacred Gear kernel"
+    VERBATIM)
+  # gear.rc embeds the texts gzipped (cmake/PackResource.cmake), under packed/ of the generated directory.
   set(GEAR_PACKED)
-  foreach(text kernel.lua modmanager.lua lookup.lua fmt.lua toast.lua store.lua kit.lua modmanager.rml)
-    add_custom_command(OUTPUT ${VERSION_INFO_DIR}/packed/lua/${text}
-      COMMAND ${CMAKE_COMMAND} -DIN=${CMAKE_CURRENT_SOURCE_DIR}/gear/lua/${text} -DOUT=${VERSION_INFO_DIR}/packed/lua/${text}
-        -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/PackResource.cmake
-      DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/gear/lua/${text} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/PackResource.cmake
+  file(GLOB GEAR_TEXTS CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}/gear ${CMAKE_CURRENT_SOURCE_DIR}/gear/lua/*.lua ${CMAKE_CURRENT_SOURCE_DIR}/gear/lua/*.rml)
+  list(FILTER GEAR_TEXTS EXCLUDE REGEX "^lua/kernel")
+  foreach(text ${GEAR_TEXTS} gear_kernel.lua)
+    if(text STREQUAL "gear_kernel.lua")
+      set(source ${VERSION_INFO_DIR}/${text})
+    else()
+      set(source ${CMAKE_CURRENT_SOURCE_DIR}/gear/${text})
+    endif()
+    add_custom_command(OUTPUT ${VERSION_INFO_DIR}/packed/${text}
+      COMMAND ${CMAKE_COMMAND} -DIN=${source} -DOUT=${VERSION_INFO_DIR}/packed/${text} -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/PackResource.cmake
+      DEPENDS ${source} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/PackResource.cmake
       VERBATIM)
-    list(APPEND GEAR_PACKED ${VERSION_INFO_DIR}/packed/lua/${text})
+    list(APPEND GEAR_PACKED ${VERSION_INFO_DIR}/packed/${text})
   endforeach()
   add_custom_target(gear_packed DEPENDS ${GEAR_PACKED})
   add_dependencies(SacredGear gear_packed)
-  set_source_files_properties(gear/gear.rc PROPERTIES OBJECT_DEPENDS "${GEAR_PACKED};${CMAKE_CURRENT_SOURCE_DIR}/gear/res/GearIcons.ttf;${VERSION_INFO_DIR}/version_info.h")
+  file(GLOB GEAR_EMBEDDED CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/gear/lua/* ${CMAKE_CURRENT_SOURCE_DIR}/gear/res/*)
+  list(APPEND GEAR_EMBEDDED ${GEAR_PACKED} ${VERSION_INFO_DIR}/version_info.h)
+  set_source_files_properties(gear/gear.rc PROPERTIES OBJECT_DEPENDS "${GEAR_EMBEDDED}")
   target_link_libraries(SacredGear PRIVATE sacred_core ${LUAJIT_LIBRARY} RmlUi::RmlUi ZLIB::ZLIB shell32)
-  target_compile_definitions(SacredGear PRIVATE RMLUI_STATIC_LIB)
+  target_compile_definitions(SacredGear PRIVATE RMLUI_STATIC_LIB SACREDGEAR_BUILD)
   target_compile_options(SacredGear PRIVATE ${COMMON_OPTIONS})
   # SAFESEH off as for ddraw (Detours trampolines); /MAP for profiles.
   target_link_options(SacredGear PRIVATE /SAFESEH:NO /MAP)

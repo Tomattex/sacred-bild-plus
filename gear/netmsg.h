@@ -11,12 +11,18 @@
 //   frame starts with the marker unit kFrameMarker; any other private chat goes on to the chat as before.
 #include <cstdint>
 #include <string>
+#include <array>
 #include <vector>
 
 namespace NetMsg
 {
     // False if the send queue was not found (no kill events then).
     bool install();
+
+    // The data files of the last join the server refused as incompatible, once (0: none). Bits: 0 creature.pak,
+    // 1 weapon.pak, 2 items.pak, 3..18 items00..items15.pak, 19 balance.bin, 20 wpmod.bin, 21 world.bin, 22 world2.bin,
+    // 23 wea.bin, 24 the world data.
+    uint32_t takeRefusedFiles();
 
     struct Kill
     {
@@ -71,6 +77,8 @@ namespace NetMsg
     uint16_t controlOpcode();
     uint16_t dataOpcode();
     bool sendOp(uint16_t type, const void* data, size_t size);
+    // Net experiments: queues any message type with a raw payload (the engine's cNet_sendMessage); false without a network game.
+    bool sendRawForTest(uint16_t type, const void* data, size_t size);
     bool takeOp(OpFrame& out);
 
     // The players (the object at g_pNetPlayers, ENG 0x7D7A70: +0x01 "this computer hosts", +0x14 the local slot,
@@ -84,6 +92,8 @@ namespace NetMsg
         uint32_t localSlot = 0;
     };
     Host host();
+    // Debug: the first 16 bytes of each roster record, slot 1 to 16 (empty without a game).
+    std::vector<std::array<uint8_t, 16>> rosterBytes();
     // The hero's name in `slot` (1 to 16) as UTF-16; empty if the game has none.
     std::wstring heroName(uint32_t slot);
 

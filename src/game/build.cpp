@@ -46,6 +46,7 @@
 #include "game/ui_windows.h"
 #include "game/version_label.h"
 #include "game/ui_canvas.h"
+#include "game/pets.h"
 #include "game/world_passes.h"
 #include "net/connection.h"
 #include "net/net_trace.h"
@@ -189,6 +190,7 @@ void Sacred::installHooks()
     {
         LOG("Game hooks installed");
     }
+    Pets::install();
     AreaSectors::install();
     AutoSort::install();
     FloatingTexts::install();

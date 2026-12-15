@@ -1,14 +1,14 @@
 #include "automation.h"
 #include "gear.h"
-#include "host_guard.h"
 #include "hooks.h"
-#include "keyblock.h"
+#include "ui/keyblock.h"
+#include "host_guard.h"
 #include "instance.h"
 #include "log.h"
 #include "overlay.h"
 #include "lua_host.h"
 #include "sig.h"
-#include "game/gear_addr.h"
+#include "engine/gear_addr.h"
 
 #include <windows.h>
 #include <detours/detours.h>
@@ -22,7 +22,7 @@
 
 namespace
 {
-#include "game/gear_sigs.inc"
+#include "engine/gear_sigs.inc"
 
     std::wstring exePath()
     {
@@ -117,8 +117,7 @@ namespace
             startServer(module, exe);
             return;
         }
-        // Any exe not blocked (host_guard.h), under any name (a copy patched for large addresses, pureHD's), but not
-        // gameserver.exe (above): in one without the game's code Gear stays off below.
+        // Any exe not blocked (core/host_guard.h), under any name; in one without the game's code Gear stays off below.
         if (HostGuard::verdict().host != HostGuard::Host::Game)
         {
             return;
@@ -166,7 +165,7 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID)
     if (reason == DLL_PROCESS_ATTACH)
     {
         // Never in a third-party exe: the load fails, so no loader (ASI, injector, SacredBild) keeps this module there.
-        // Decided from the exe itself (host_guard.h), before anything else of this DLL runs.
+        // Decided from the exe itself (core/host_guard.h), before anything else of this DLL runs.
         if (HostGuard::verdict().host == HostGuard::Host::ThirdParty)
         {
             const std::wstring exe = exePath();

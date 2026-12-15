@@ -13,7 +13,7 @@
 // does not add the line to the UI manager's list (the game's message lines stay empty: the mod shows them itself). The
 // other lists and the notices are always left alone.
 //
-// Who sent a chat line: the receive dispatcher's chat case (types 3 private, 4 team, 5 everyone; gear/netmsg.cpp) hands
+// Who sent a chat line: the receive dispatcher's chat case (types 3 private, 4 team, 5 everyone; src/gear/netmsg.cpp) hands
 // each message to Chat::noteNet before the game formats and adds it (ENG 007ED4A0, on the same thread, at once); the
 // line that ends with that message's text is paired with its type and sender slot (the name as the game shows it, the
 // players' object's names at +0x384C + slot * 12, else the hero's name).

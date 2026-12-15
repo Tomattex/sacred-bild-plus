@@ -1,4 +1,5 @@
 #include "game/focus.h"
+#include "bild_gear.h"
 #include "game/cast_key.h"
 #include "game/controller.h"
 #include "game/gear_nav.h"

@@ -914,7 +914,7 @@ to read and answers their reads and seeks from memory (`[Render] MappedFiles`, `
 
 ## Objects, items, saving and the UI pass (Sacred Gear)
 
-What Sacred Gear's Lua API stands on. The code is in `gear/` (`gear/game/gear_addr.h` lists the addresses).
+What Sacred Gear's Lua API stands on. The code is in `gear/` (`gear/engine/gear_addr.h` lists the addresses).
 
 ### Objects and creatures
 

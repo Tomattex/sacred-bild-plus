@@ -30,6 +30,17 @@
 
 ### Sacred Gear
 
+- Sacred Gear is upstream's (kirides/sacred-bild) as of 2026-12-15, its 0.32: mods get custom NPCs with dialogs
+  (`gear.npc`), merchants' stock (`gear.shop`), item sets (`gear.sets`), mod item types (`gear.inv.define_type`),
+  ground zones and sentries (`gear.zones`), particle emitters and item effects (`gear.pfx.emitter`, `item_effect`),
+  the game's script variables, quests and script calls (`gear.script`), their own game files merged into the game's
+  (world objects and sectors, quests, scripts, `Creature.pak`, `Balance.bin`, add-on paks), creature effects, flags,
+  gait and level, map markers, a game clock, an on-screen keyboard, DDS images, more of it in network games, and
+  per-mod profiling (`SACREDGEAR_PROF`). The Mods screen types text settings with the on-screen keyboard.
+- With SacredBild also pets (`creature:set_pet`: drawn larger, not targetable), model tints and textures
+  (`set_tint`, `set_texture`), item type textures for the inventory icon (`gear.inv.set_type_texture`), and mod UI
+  rectangles drawn in one call per batch.
+- The MDK is no longer kept in the repository: `python tools/gen_gear_mdk.py` writes it to `out/mdk`.
 - Sacred Gear runs in the game under any file name (a copy patched for large addresses, an HD launcher's copy such
   as pureHD's), not only `sacred.exe`; it refuses to load into third-party builds whose makers don't want it
   (SacredClosedNet.exe), told apart by their code, not their name.

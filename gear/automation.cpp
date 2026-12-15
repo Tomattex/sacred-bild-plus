@@ -1,6 +1,7 @@
 #include "memfault.h"
+#include "bild_gear.h"
 #include "automation.h"
-#include "game/gear_addr.h"
+#include "engine/gear_addr.h"
 #include "instance.h"
 #include "log.h"
 #include "lua_host.h"
@@ -27,7 +28,7 @@ namespace
 {
     using namespace Gear;
 
-    // UI manager and control layout (SacredBild's src/sacred/ui.h, which documents them).
+    // UI manager and control layout (SacredBild's src/bild/sacred/ui.h, which documents them).
     constexpr uintptr_t kUiFlags = 0x08, kUiWindows = 0x80, kUiMenus = 0x130, kUiDialog = 0x144;
     constexpr int kUiWindowCount = 23, kUiMenuCount = 5;
     constexpr uint32_t kUiInMenus = 0x01, kUiInGame = 0x04, kUiCinematic = 0x10, kUiHelp = 0x200;

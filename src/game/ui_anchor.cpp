@@ -1,4 +1,5 @@
 #include "game/ui_anchor.h"
+#include "bild_gear.h"
 #include "game/build.h"
 #include "game/resolution.h"
 #include "game/ui_canvas.h"

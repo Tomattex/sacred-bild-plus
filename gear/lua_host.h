@@ -12,6 +12,8 @@ namespace LuaHost
 {
     // Before the first frame: the module (for the embedded kernel) and the game folder (mods\ is in it).
     void configure(HMODULE module, const std::wstring& gameDir);
+    // The same with the mods in another folder than <game>\mods (a host other than the game: the UI sandbox).
+    void configureFolders(HMODULE module, const std::wstring& gameDir, const std::wstring& modsDir);
 
     // A file next to the mod manager's: mods\<file> (the run's own folder in an automation run).
     std::wstring stateFilePath(const wchar_t* file);
@@ -28,7 +30,7 @@ namespace LuaHost
     // own value; this is also how a hook that Lua itself triggers stays out of a loop).
     enum class Answer { None, Value, Busy };
 
-    // event `level.factor`: the factor for `level` from the mods; `site` is the hook site's index (tools/gear_sites.py).
+    // event `level.factor`: the factor for `level` from the mods; `site` is the hook site's index (tools/sigs/gear_sites.py).
     Answer levelFactor(double level, int site, int& out);
 
     // event `combat.constant`: the value for the engine's constant `name` (`index` among its sites) from the mods.
@@ -47,24 +49,32 @@ namespace LuaHost
     // event `pfx.select`: a new effect object of type `fx` (0x300..0x49D) made by `creature` (0: none known) with `ability` in flight, at cast
     // `level` (the effect object's level word), whose parent effect has variant `parent` (0: none); `out` the id of the gear.pfx variant to
     // use (Answer::Value), else the engine's own look.
-    Answer pfxSelect(uint32_t fx, uint32_t creature, uint32_t ability, uint32_t level, uint32_t parent, uint32_t& out);
+    Answer pfxSelect(uint32_t fx, uint32_t creature, uint32_t ability, uint32_t level, uint32_t parent, uint32_t object, uint32_t& out);
 
     // event `item.use`: a potion is drunk by `creature` (item object `item`, item type `type`); `out` 0 = the engine's effect, 1 = the potion is
     // used up and has no effect, 2 = no effect and the potion stays.
     Answer itemUse(uint32_t item, uint32_t type, uint32_t creature, int& out);
-    // events of the combo master's rune exchange tab (gear/master.cpp): `master.price` (the gold the exchange costs: `rune` the item type of the
+    // `portal.list`: the game's portal list (list 5 or 6, the hero's portal word) is about to open; true when a mod showed its own instead.
+    bool portalList(uint32_t list, uint32_t mask);
+    // events of the combo master's rune exchange tab (src/gear/items/master.cpp): `master.price` (the gold the exchange costs: `rune` the item type of the
     // chosen rune, `ability` the art or spell it teaches, `count` the runes in the slots), `master.layout` (true: the tab takes no runes, its slots are hidden)
     // and `master.exchange` (true: the mod did the exchange, the engine's rune exchange is skipped). `out`: the number the handler returned (a boolean as 0/1).
     Answer masterEvent(const char* event, int rune, int ability, int count, double& out);
     // event `kill.recorded`: the engine recorded a kill of the local hero or a creature it owns (the statistics record `id`). Skipped
     // while Lua is busy (the engine's own code calls this, never nested in a kernel call).
     void killRecorded(uint32_t id);
+    // event `shop.stock`: the engine stocked the merchant window (`reason` 'new', 'restock' or 'refresh'; see src/gear/items/shop.cpp). Skipped while Lua is busy.
+    void shopStock(const char* reason, uint32_t merchant, uint32_t container, uint32_t heroLevel);
     // event `potion.pick`: the engine's potion picker is called (`mode`, `flag`, `tier` as it takes them; `address` the caller's return address, `site` its
     // name or nullptr); `out` the item type a mod chose (Answer::Value), else the engine picks.
     Answer potionPick(int mode, int flag, int tier, uintptr_t address, const char* site, int& out);
 
     // event `motion.select`: the motion slot to play for a hero of `type` that is about to play `slot`.
     Answer motionSelect(int type, int slot, uint32_t id, int& out);
+    // event `motion.speed`: the factor on the playback speed of the motion a hero is about to play.
+    Answer motionSpeed(int type, int slot, uint32_t id, float speed, float& factor);
+    // event `effect.start`: the engine puts a timed entry in a creature's effect list; a mod may change `value` and `seconds`.
+    Answer effectStart(uint32_t id, int effect, int source, float& value, float& seconds);
 
     // event `effect.add`: the engine adds a value to a creature's effect entry. `info` is what it is about to do, `answer` what the mod wants.
     struct EffectInfo
@@ -85,7 +95,7 @@ namespace LuaHost
     // event `bonus.constant`: the number the item bonus code pushes at site `index` (`vanilla` the engine's own).
     Answer bonusConstant(int index, double vanilla, int address, double& out);
 
-    // events of the drop code (gear/drops.cpp). `drops.roll`: a creature (or other source) is about to run the loot function. The answer may
+    // events of the drop code (src/gear/items/drops.cpp). `drops.roll`: a creature (or other source) is about to run the loot function. The answer may
     // cancel the roll or change the rarity bonus.
     struct DropRoll
     {

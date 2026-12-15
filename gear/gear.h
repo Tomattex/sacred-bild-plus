@@ -1,5 +1,4 @@
 #pragma once
-#include "gear_res.h"
 #include "version_info.h"
 
 // Sacred Gear: the mod kit for Sacred Gold (LuaJIT). One DLL, SacredGear.dll, that any DLL loader can put into
@@ -7,5 +6,5 @@
 // an injector loads it as it is. See docs/Gear.md.
 namespace Gear
 {
-    inline constexpr const char* kVersion = SG_VER_STR;   // the version file, gear/SacredGear_version.txt
+    inline constexpr const char* kVersion = SG_VER_STR;   // the version file, src/gear/SacredGear_version.txt
 }

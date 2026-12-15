@@ -47,7 +47,8 @@ COMPONENTS = [
     # SacredGear.dll: gear/ plus the sources it shares with SacredBild (sacred_core). The examples, the MDK, its generated copy and the
     # API annotations are documentation, not part of the DLL.
     Component('SacredGear', 'sacred-gear', 'gear/SacredGear_version.txt',
-              ['gear/', 'src/fmt.', 'src/instance.', 'src/log.', 'src/patch.', 'src/sig.', 'src/mem.h'],
+              ['gear/', 'src/fmt.', 'src/instance.', 'src/log.', 'src/patch.', 'src/sig.', 'src/mem.h', 'src/host_guard.',
+               'src/bild_gear.h', 'src/bild_gfx.h', 'src/sacred/address.h'],
               ['gear/examples/', 'gear/dist/', 'gear/mdk/', 'gear/meta/'], ['gear', 'sacredgear', 'sacred-gear']),
 ]
 

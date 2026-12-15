@@ -4,14 +4,11 @@
 
 #include <zlib.h>
 
-#include <cstdint>
-#include <cstring>
-
 namespace Gear
 {
-    std::string embeddedResource(HMODULE module, int id)
+    std::string embeddedResource(HMODULE module, const wchar_t* name)
     {
-        HRSRC res = FindResourceW(module, MAKEINTRESOURCEW(id), MAKEINTRESOURCEW(10));
+        HRSRC res = FindResourceW(module, name, MAKEINTRESOURCEW(10));
         HGLOBAL data = res ? LoadResource(module, res) : nullptr;
         const auto* bytes = data ? static_cast<const unsigned char*>(LockResource(data)) : nullptr;
         const DWORD size = bytes ? SizeofResource(module, res) : 0;

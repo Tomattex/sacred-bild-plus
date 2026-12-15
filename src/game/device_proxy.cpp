@@ -2,6 +2,7 @@
 #include "game/build.h"
 #include "game/d3d_stats.h"
 #include "game/gpu_skin.h"
+#include "game/pets.h"
 #include "game/resolution.h"
 #include "game/ui_canvas.h"
 #include "game/ui_state.h"
@@ -509,6 +510,53 @@ void DeviceProxy::traceUiDraw(const char* what, DWORD count)
         m_virtMinY, m_virtMaxX, m_virtMaxY, static_cast<void*>(m_texture0)));
 }
 
+// Gear's overlay quads (strips of 4, pretransformed): each fitted and clipped as DrawPrimitive does it, then drawn in one
+// call. Screen dims and bars are not looked for: Gear draws its screen-wide quads one by one.
+bool DeviceProxy::drawUiQuads(DWORD fvf, const void* strips, DWORD quads)
+{
+    CallLock lock(*this, _ReturnAddress());
+    if (!m_ui || m_recording || !strips || !Fvf::pretransformed(fvf))
+    {
+        return false;
+    }
+    m_site = _ReturnAddress();
+    const UINT stride = Fvf::stride(fvf);
+    const bool confine = UiCanvas::frame().confine;
+    m_quadList.clear();
+    for (DWORD q = 0; q < quads; ++q)
+    {
+        const void* mapped = nullptr;
+        if (!mapToCanvas(fvf, static_cast<const uint8_t*>(strips) + size_t(q) * 4 * stride, 4, mapped))
+        {
+            continue;
+        }
+        fitTexels(fvf, m_scratch.data());
+        if (confine)
+        {
+            clipQuad(fvf, m_scratch.data());
+        }
+        for (int i : {0, 1, 2, 2, 1, 3})
+        {
+            const uint8_t* v = m_scratch.data() + size_t(i) * stride;
+            m_quadList.insert(m_quadList.end(), v, v + stride);
+        }
+    }
+    const DWORD count = static_cast<DWORD>(m_quadList.size() / stride);
+    if (count)
+    {
+        D3DStats::count(CSubmit);
+        Scope s{TDraw};
+        m_real->DrawPrimitive(D3DPT_TRIANGLELIST, fvf, m_quadList.data(), count, 0);
+    }
+    return true;
+}
+
+extern "C" int __cdecl SacredBild_UiDrawQuads(IDirect3DDevice7* device, DWORD fvf, const void* strips, int quads)
+{
+    DeviceProxy* proxy = DeviceProxy::instance();
+    return proxy && device == proxy && quads > 0 && quads < 10000 && proxy->drawUiQuads(fvf, strips, static_cast<DWORD>(quads));
+}
+
 bool DeviceProxy::clipQuad(DWORD fvf, uint8_t* verts)
 {
     const UINT texOffset = Fvf::texCoordOffset(fvf, 0);
@@ -777,6 +825,14 @@ HRESULT DeviceProxy::SetTransform(D3DTRANSFORMSTATETYPE type, LPD3DMATRIX m)
     D3DStats::count(CTransform);
     CallLock lock(*this, _ReturnAddress());
     HRESULT hr;
+    // A scaled pet's model: its world matrix is enlarged about the object's origin (Pets).
+    D3DMATRIX scaled;
+    if (m && type == D3DTRANSFORMSTATE_WORLD && Pets::any())
+    {
+        scaled = *m;
+        Pets::scaleWorld(scaled);
+        m = &scaled;
+    }
     if (batching() && m)
     {
         hr = m_batcher->setTransform(type, *m);
@@ -1169,6 +1225,74 @@ HRESULT DeviceProxy::DrawIndexedPrimitiveStrided(D3DPRIMITIVETYPE type, DWORD fv
     DWORD vertCount, LPWORD indices, DWORD indexCount, DWORD flags)
 {
     Scope p{TProxy};
+    // A tinted or re-textured model (Pets::tintNext, Sacred Gear's creature:set_tint and set_texture). A texture of Sacred Gear's replaces the
+    // mesh's texture in stage 0 for this draw; a tint is one more texture stage that multiplies what the engine's stages made by the colour
+    // (stage 1 must be unused: a glow effect that uses it is left as it is).
+    uint32_t tint = 0, texture = 0;
+    if (!m_inTint && (!m_ui || Pets::iconTinting()) && Pets::tinting() && Pets::tintNext(tint, texture))
+    {
+        IDirectDrawSurface7* replacement = texture ? Pets::resolveTexture(m_real, texture) : nullptr;
+        IDirectDrawSurface7* original = nullptr;
+        bool swapped = false;
+        if (replacement && SUCCEEDED(GetTexture(0, &original)))
+        {
+            SetTexture(0, replacement);
+            swapped = true;
+        }
+        bool tinted = false;
+        DWORD op1 = D3DTOP_DISABLE;
+        DWORD op0 = D3DTOP_DISABLE;
+        struct Saved
+        {
+            D3DTEXTURESTAGESTATETYPE type;
+            DWORD value;
+        } saved[] = {{D3DTSS_COLOROP, 0}, {D3DTSS_COLORARG1, 0}, {D3DTSS_COLORARG2, 0}, {D3DTSS_ALPHAOP, 0}, {D3DTSS_ALPHAARG1, 0}};
+        DWORD factor = 0;
+        if (tint && SUCCEEDED(GetTextureStageState(1, D3DTSS_COLOROP, &op1)) && op1 == D3DTOP_DISABLE &&
+            SUCCEEDED(GetTextureStageState(0, D3DTSS_COLOROP, &op0)) && op0 != D3DTOP_DISABLE)
+        {
+            for (Saved& sv : saved)
+            {
+                GetTextureStageState(1, sv.type, &sv.value);
+            }
+            GetRenderState(D3DRENDERSTATE_TEXTUREFACTOR, &factor);
+            SetRenderState(D3DRENDERSTATE_TEXTUREFACTOR, tint);
+            SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_CURRENT);
+            SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_TFACTOR);
+            SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_MODULATE);
+            SetTextureStageState(1, D3DTSS_ALPHAARG1, D3DTA_CURRENT);
+            SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+            tinted = true;
+        }
+        if (tinted || swapped)
+        {
+            m_inTint = true;
+            const HRESULT hr = DrawIndexedPrimitiveStrided(type, fvf, data, vertCount, indices, indexCount, flags);
+            m_inTint = false;
+            if (tinted)
+            {
+                SetTextureStageState(1, D3DTSS_COLOROP, saved[0].value);
+                SetTextureStageState(1, D3DTSS_COLORARG1, saved[1].value);
+                SetTextureStageState(1, D3DTSS_COLORARG2, saved[2].value);
+                SetTextureStageState(1, D3DTSS_ALPHAOP, saved[3].value);
+                SetTextureStageState(1, D3DTSS_ALPHAARG1, saved[4].value);
+                SetRenderState(D3DRENDERSTATE_TEXTUREFACTOR, factor);
+            }
+            if (swapped)
+            {
+                SetTexture(0, original);
+            }
+            if (original)
+            {
+                original->Release();
+            }
+            return hr;
+        }
+        if (original)
+        {
+            original->Release();
+        }
+    }
     D3DStats::count(CDrawIndexed);
     D3DStats::count(CVerts, vertCount);
     CallLock lock(*this, _ReturnAddress());

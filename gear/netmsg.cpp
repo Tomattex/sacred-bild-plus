@@ -2,7 +2,7 @@
 #include "chat.h"
 #include "log.h"
 #include "patch.h"
-#include "game/gear_addr.h"
+#include "engine/gear_addr.h"
 
 #include <windows.h>
 
@@ -109,7 +109,7 @@ namespace
     }
 
     // A chat message that is no Gear frame: its type and text for gear.chat (it tells who sent the line the game adds
-    // next, gear/chat.cpp).
+    // next, src/gear/chat.cpp).
     void noteChat(const uint8_t* message, const uint8_t* payload, uint32_t size, uint32_t sender)
     {
         uint16_t text[512];
@@ -445,6 +445,19 @@ namespace
         LOG("NetMsg: id 0x{:X} size {} slot {} flags {} #{} payload {}", id, size, slot, flags, n, hex);
     }
 
+    std::atomic<uint32_t> g_refusedMask{0};
+    void(__fastcall* g_showError)(void* net, void* edx, uint32_t reason, uint32_t mask) = nullptr;
+
+    void __fastcall hookShowError(void* net, void* edx, uint32_t reason, uint32_t mask)
+    {
+        if (reason == 6 && mask)
+        {
+            g_refusedMask = mask;
+            LOG("NetMsg: the server refused the join: different data files (mask {:07X})", mask);
+        }
+        g_showError(net, edx, reason, mask);
+    }
+
     uint32_t __fastcall hookQueue(void* net, void* edx, uint32_t* message, uint8_t flush)
     {
         if (message)
@@ -460,8 +473,18 @@ bool NetMsg::heroFromServer() { return g_heroFromServer != 0; }
 void NetMsg::clearHeroFromServer() { g_heroFromServer = 0; }
 void NetMsg::setHeroFromServerForTest(bool on) { g_heroFromServer = on ? 1 : 0; }
 
+uint32_t NetMsg::takeRefusedFiles() { return g_refusedMask.exchange(0); }
+
 bool NetMsg::install()
 {
+    if (Gear::Addr::cNet_showError)
+    {
+        Patch::hook(g_showError, Gear::Addr::cNet_showError, hookShowError, "cNet_showError");
+    }
+    else
+    {
+        LOG("NetMsg: the network error box was not found: no note on refused joins");
+    }
     g_channel = installChannel();
     installHeroHook();
     if (const char* ops = std::getenv("GEAR_NETOPS"))
@@ -578,6 +601,16 @@ uint16_t NetMsg::controlOpcode()
 uint16_t NetMsg::dataOpcode()
 {
     return g_opData;
+}
+
+bool NetMsg::sendRawForTest(uint16_t type, const void* data, size_t size)
+{
+    if (!channelReady() || !data || size == 0 || size > 4096)
+    {
+        return false;
+    }
+    Gear::Addr::cNet_sendMessage(*Gear::Addr::g_pNet.get(), data, static_cast<uint32_t>(size), type, 0);
+    return true;
 }
 
 bool NetMsg::sendOp(uint16_t type, const void* data, size_t size)
@@ -739,6 +772,42 @@ namespace
         }
         return true;
     }
+}
+
+namespace
+{
+    bool copyRoster(const uint8_t* net, uint8_t (*rows)[16])
+    {
+        __try
+        {
+            for (uint32_t s = 1; s <= 16; ++s)
+            {
+                std::memcpy(rows[s - 1], net + kRoster + s * kRecord, 16);
+            }
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            return false;
+        }
+        return true;
+    }
+}
+
+std::vector<std::array<uint8_t, 16>> NetMsg::rosterBytes()
+{
+    std::vector<std::array<uint8_t, 16>> out;
+    const uint8_t* net = players();
+    uint8_t rows[16][16] = {};
+    if (net && copyRoster(net, rows))
+    {
+        for (int s = 0; s < 16; ++s)
+        {
+            std::array<uint8_t, 16> a{};
+            std::memcpy(a.data(), rows[s], 16);
+            out.push_back(a);
+        }
+    }
+    return out;
 }
 
 NetMsg::Host NetMsg::host()

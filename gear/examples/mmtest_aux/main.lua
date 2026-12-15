@@ -1,4 +1,4 @@
--- A mod for the mod manager's self test (gear/examples/modmanagertest): it only draws a line of text.
+-- A mod for the mod manager's self test (src/gear/examples/modmanagertest): it only draws a line of text.
 local hidden = false
 gear.keys.on('toggle', function() hidden = not hidden end)
 gear.on('settings.changed', function(id, value) print('setting ' .. id .. ' = ' .. tostring(value)) end)

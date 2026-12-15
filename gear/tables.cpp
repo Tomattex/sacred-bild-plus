@@ -1,7 +1,7 @@
 #include "memfault.h"
 #include "tables.h"
-#include "classes.h"
-#include "game/gear_addr.h"
+#include "world/classes.h"
+#include "engine/gear_addr.h"
 
 #include <windows.h>
 #include <algorithm>

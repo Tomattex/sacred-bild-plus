@@ -62,9 +62,8 @@ gear.task(function()
     check('it walks', x1 and (math.abs(x1 - x0) + math.abs(y1 - y0)) > 20)
     gear.wait(4)
     A.screenshot('modeltest-stand')
-    -- a weapon: the first sword the item lookup finds, picked up and put on (the companion AI of the companions mod, if loaded, then fights).
-    -- Without creature:pickup (this build has none) the companion fights with what it was recruited with.
-    for _, word in ipairs(comp.pickup and {'langschwert', 'long sword', 'schwert', 'sword'} or {}) do
+    -- a weapon: the first sword the item lookup finds, picked up and put on (the companion AI of the companions mod, if loaded, then fights)
+    for _, word in ipairs({'langschwert', 'long sword', 'schwert', 'sword'}) do
         local things = gear.lookup.search('item', word, 5)
         if things[1] then
             local px, py, pl = comp:position()
