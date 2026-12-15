@@ -8,9 +8,12 @@
 #include "sacred/ui.h"
 #include "sig.h"
 
+#include <windows.h>
+
 #include <cstdint>
 #include <cstring>
 #include <iterator>
+#include <string>
 
 // Sacred Gold still has Sacred's own interface from before Underworld (the gold and green HUD, the old menu
 // backgrounds), behind a check of the game settings that is `xor al, al; ret` there (ENG 0081F5E0, a thiscall on
@@ -79,6 +82,67 @@ namespace
         "GUI_Option_2_10.tga", "GUI_Option_2_11.tga", "GUI_Option_2_12.tga", "GUI_Option_2_13.tga",
         "GUI_Option_2_20.tga", "GUI_Option_2_21.tga", "GUI_Option_2_22.tga", "GUI_Option_2_23.tga",
     };
+
+    // The loading screen (dxDriver7, ENG 006468A0) blits three GDI bitmaps: a picture of 1024 x 768 and the progress
+    // bar's full and empty parts. The bar's are the exe's bitmap resources, loaded at the start (ENG 00816E23:
+    // `push 70h; push 71h; push hInstance; call`): Underworld's red bar 0x71 / 0x70, Sacred's blue one 0x67 / 0x66 is
+    // still in the exe. The picture is a file, "PAK\" and a name from Settings.cfg (GFXLOADING, GFXSTARTUP) or
+    // PAK\LOADGAME.BMP / SAVEGAME.BMP, loaded by ENG 00646B60 (thiscall (driver, path), LoadImageA): Sacred's
+    // (LOADING0.BMP, the emblem on stone) Gold doesn't have, and its Settings.cfg names LoadingUW00/01.BMP, which the
+    // Steam version doesn't have either, so the screen stays black. With a Sacred 1.x install the picture comes from
+    // its PAK folder.
+    uintptr_t g_loadingBarPushes = 0, g_loadingPicture = 0;
+    const Sig::Entry kLoadingSigs[] = {
+        {"loadingBarResources", "6A 70 6A 71 50 E8", 0, Sig::Take::Match, &g_loadingBarPushes},
+        {"loadingPictureLoad", "56 8B F1 8B 86 00 02 00 00 85 C0 74 07 50 FF 15", 0, Sig::Take::Match, &g_loadingPicture},
+    };
+    using LoadPicture = uint32_t(__fastcall*)(void* driver, void* edx, const char* path);
+    LoadPicture g_origLoadPicture = nullptr;
+    std::string g_sacredPak;        // the 1.x install's PAK folder, ending in a backslash (ANSI, as LoadImageA takes it)
+
+    bool sacredLoadingBar()
+    {
+        HMODULE exe = GetModuleHandleW(nullptr);
+        return g_loadingBarPushes && FindResourceW(exe, MAKEINTRESOURCEW(0x66), MAKEINTRESOURCEW(2)) &&
+               FindResourceW(exe, MAKEINTRESOURCEW(0x67), MAKEINTRESOURCEW(2)) &&
+               Patch::write(g_loadingBarPushes, "\x6A\x66\x6A\x67", 4);
+    }
+
+    // The same picture of the 1.x install, else its LOADING0.BMP; the game's own if neither loads.
+    uint32_t __fastcall loadPicture(void* driver, void* edx, const char* path)
+    {
+        const char* slash = std::strrchr(path, '\\');
+        const std::string name = slash ? slash + 1 : path;
+        for (const std::string& file : {g_sacredPak + name, g_sacredPak + "LOADING0.BMP"})
+        {
+            if (GetFileAttributesA(file.c_str()) != INVALID_FILE_ATTRIBUTES && (g_origLoadPicture(driver, edx, file.c_str()) & 0xFF))
+            {
+                return 1;
+            }
+        }
+        return g_origLoadPicture(driver, edx, path);
+    }
+
+    bool sacredLoadingPicture(const std::wstring& folder)
+    {
+        const int size = WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS, folder.c_str(), -1, nullptr, 0, nullptr, nullptr);
+        std::string ansi(size > 0 ? size - 1 : 0, '\0');
+        BOOL lossy = FALSE;
+        if (size <= 1 ||
+            !WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS, folder.c_str(), -1, ansi.data(), size, nullptr, &lossy) ||
+            lossy || !g_loadingPicture)
+        {
+            return false;
+        }
+        g_sacredPak = ansi + "\\PAK\\";
+        if (GetFileAttributesA((g_sacredPak + "LOADING0.BMP").c_str()) == INVALID_FILE_ATTRIBUTES)
+        {
+            return false;
+        }
+        Patch::begin();
+        const bool hooked = Patch::hook(g_origLoadPicture, g_loadingPicture, &loadPicture, "loading screen picture");
+        return Patch::commit() && hooked;
+    }
 
     // A tile's part of the picture: {u0, v0, u1, v1} by row and column.
     struct TileUv
@@ -210,16 +274,20 @@ void ClassicUi::install()
         return;
     }
     Sig::resolve(kExtraSigs);
+    Sig::resolve(kLoadingSigs);
     const bool lights = sacredLights(), saveScreen = sacredSaveScreen();
     const bool optionsScreen = g_optionsTileCall && g_staticImage &&
                                Patch::redirectCall(g_optionsTileCall, reinterpret_cast<const void*>(&optionsTile));
-    const bool shadow = attributesShadow();
+    const bool shadow = attributesShadow(), loadingBar = sacredLoadingBar();
     LOG("Classic UI: on (character screen lights: {}, save screen background: {}, options screen background: {}, "
-        "attributes header shadow: {})",
+        "attributes header shadow: {}, loading bar: {})",
         lights ? "Sacred's" : "unchanged", saveScreen ? "Sacred's" : "unchanged", optionsScreen ? "Sacred's" : "unchanged",
-        shadow ? "aligned" : "unchanged");
+        shadow ? "aligned" : "unchanged", loadingBar ? "Sacred's" : "unchanged");
     if (!Config::ui.classicFolder.empty())
     {
         ClassicTextures::install(Config::ui.classicFolder);
+        LOG("Classic UI: loading screen picture {}", sacredLoadingPicture(Config::ui.classicFolder)
+                                                         ? "from the Sacred 1.x install"
+                                                         : "unchanged (no PAK\\LOADING0.BMP there)");
     }
 }
