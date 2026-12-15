@@ -15,11 +15,15 @@ And as expected, this is obviously AI assisted.
 - Right click the character name field to add colors and icons.
 - Selection, copy and paste support for text boxes.
 - Reworked launcher.
-- Optional classic interface of Sacred before Underworld (gold HUD with green vines, the old main menu).
+- Optional classic interface of Sacred before Underworld (gold HUD with green vines, the old main menu and loading screen).
 - Portals make their sound again when used.
+- Seconds left to regenerate over the combat arts and spells on the taskbar.
+- A key or mouse button that casts the selected combat art or spell, like the right mouse button.
+- Several games can run at once on one PC.
 
 ## Optimizations
 - Worlds load about 2 seconds faster.
+- Entering and leaving network games is a little faster.
 - More FPS in big fights: spell effects and item sparkles drawn in batches, faster animation math.
 
 ## Fixes
@@ -33,6 +37,8 @@ And as expected, this is obviously AI assisted.
 - Network games no longer hang loading big worlds, and Sort Items no longer freezes them.
 - The FPS limit no longer slows the game down below the limit.
 - The mouse wheel zooms smoothly again after loading or saving.
+- The arrow keys no longer move the camera while typing in the chat.
+- At 1024x768 the controller, text box editing, the mouse wheel zoom and the lobby switcher work.
 
 ## Credits
 Big thanks to [kirides](https://github.com/kirides) for the original repo, otherwise this wouldn't have been possible.

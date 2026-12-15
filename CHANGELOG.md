@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 ### SacredBild
 
@@ -33,7 +33,7 @@
   digit, F1..F12, Space, Tab, the middle or a side mouse button) that uses the selected combat art or spell where the
   cursor is, as the right mouse button does; held, it goes on. In game the key then does only this.
 
-### Sacred Gear
+### Sacred Gear 0.10.0
 
 - Sacred Gear is upstream's (kirides/sacred-bild) as of 2026-12-15, its 0.32: mods get custom NPCs with dialogs
   (`gear.npc`), merchants' stock (`gear.shop`), item sets (`gear.sets`), mod item types (`gear.inv.define_type`),
