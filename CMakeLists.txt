@@ -12,6 +12,11 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 string(REPLACE "/Ob1" "/Ob2" CMAKE_CXX_FLAGS_RELWITHDEBINFO "${CMAKE_CXX_FLAGS_RELWITHDEBINFO}")
 # ... and link like Release: CMake's default incremental linking pads every function and keeps unreferenced ones.
 string(REPLACE "/INCREMENTAL" "/INCREMENTAL:NO /OPT:REF /OPT:ICF" CMAKE_SHARED_LINKER_FLAGS_RELWITHDEBINFO "${CMAKE_SHARED_LINKER_FLAGS_RELWITHDEBINFO}")
+# Global data in sections of their own too, so /OPT:REF drops what nothing uses.
+add_compile_options(/Gw)
+
+# MSBuild schedules single compiles across all projects (not one project after another, each with its own /MP pool).
+set(CMAKE_VS_GLOBALS "UseMultiToolTask=true" "EnforceProcessCountAcrossBuilds=true")
 
 find_package(imgui CONFIG REQUIRED)
 find_package(kcp CONFIG REQUIRED)
@@ -273,6 +278,7 @@ if(SACREDGEAR)
   target_compile_options(SacredGear PRIVATE ${COMMON_OPTIONS})
   # SAFESEH off as for ddraw (Detours trampolines); /MAP for profiles.
   target_link_options(SacredGear PRIVATE /SAFESEH:NO /MAP)
+  target_precompile_headers(SacredGear PRIVATE gear/pch.h)
   set_target_properties(SacredGear PROPERTIES OUTPUT_NAME "SacredGear")
   if(SACRED_GAME_DIR)
     add_custom_command(TARGET SacredGear POST_BUILD
