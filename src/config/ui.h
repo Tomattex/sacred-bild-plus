@@ -37,6 +37,8 @@ namespace Config
         // Sacred's own interface from before Underworld (gold and green HUD, the old menu backgrounds), which Sacred
         // Gold still contains.
         bool classic = false;
+        // With classic: the main menu as Sacred 1.x had it ("New Campaign", no Underworld campaign).
+        bool classicMenu = false;
         // A Sacred 1.x install (its folder) for the two interface textures Sacred Gold keeps no copy of.
         std::wstring classicFolder;
     };

@@ -12,6 +12,9 @@
   `[UI] ClassicFolder` set to a Sacred 1.x install, also the two interface textures Sacred Gold keeps no copy of (the
   frames of the portrait and the dialogs, the small icons) and the loading screen's picture, the emblem on stone
   (Sacred Gold's Settings.cfg names a picture the Steam version doesn't have, so its loading screen is black).
+- New setting `[UI] ClassicMenu` (off by default; settings window: Interface, with the classic interface): the main
+  menu as Sacred 1.x had it: "New Campaign" (the game's own text, in its language) instead of "Ancaria Campaign", no
+  "Underworld Campaign", the rows where Sacred had them.
 - Using a portal plays its sound again, as in Sacred before Underworld: Sacred Gold's portal handler logs a debug line
   where Sacred's told the sound system, so portals were silent.
 - The arrow keys no longer move the view while the chat line or a text field has the keyboard (also in the original
