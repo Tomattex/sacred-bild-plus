@@ -86,6 +86,7 @@ set(DDRAW_SOURCES
   src/game/language.cpp
   src/game/map_cache.cpp
   src/game/portal_sound.cpp
+  src/game/multi_instance.cpp
   src/game/static_placeholders.cpp
   src/game/sound_lock.cpp
   src/game/sound_voices.cpp

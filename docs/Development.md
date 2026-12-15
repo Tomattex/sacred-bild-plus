@@ -48,6 +48,7 @@ What the game's code at those addresses does is in [`RE_NOTES.md`](RE_NOTES.md),
 | `src/game/version_label.*` | "SacredBild+" under the version in the menus |
 | `src/game/lobby_select.*` | The lobby server of online play, chosen on the multiplayer menu |
 | `src/game/ui_draw.*` | Rectangles and panels of SacredBild's own bits of UI, drawn through the UI's device |
+| `src/game/multi_instance.*` | Lets a second game start (the game's "already running" check) |
 | `src/game/effects_bar.*` | The effects on the hero as icons with their time left beside the portrait (`[UI] EffectsBar`) |
 | `src/game/granny_simd.*`, `granny_math.*` | `[Render] GrannySimd`: SSE2 versions of granny.dll's bone name search, bone transforms and skinning matrices; `tools/grannysimd` checks them against the real granny.dll |
 | `src/game/floating_texts.*` | The engine's 32 floating texts over the world (damage, gold, pickups): a new one takes the oldest's slot when all are in use |

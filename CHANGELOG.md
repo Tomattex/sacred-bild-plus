@@ -16,6 +16,8 @@
   where Sacred's told the sound system, so portals were silent.
 - The arrow keys no longer move the view while the chat line or a text field has the keyboard (also in the original
   game): moving the caret in the chat sent the camera off.
+- Several games can run at once (more than one client on a PC): the game's "Sacred is already running" check lets a
+  second one start. Its log is `SacredBild.2.log`.
 
 ## 0.4.0
 

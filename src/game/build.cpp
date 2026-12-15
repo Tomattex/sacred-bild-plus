@@ -29,6 +29,7 @@
 #include "game/lobby_select.h"
 #include "game/map_cache.h"
 #include "game/portal_sound.h"
+#include "game/multi_instance.h"
 #include "game/resolution.h"
 #include "game/screenshot.h"
 #include "game/skin_check.h"
@@ -143,6 +144,7 @@ bool Sacred::resolveAddresses()
 
 void Sacred::installHooks()
 {
+    MultiInstance::install();
     D3DStats::setTiming(Config::debug.d3dStats);
     FileCache::install();
     GrannyAsync::install();
