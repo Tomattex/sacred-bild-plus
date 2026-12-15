@@ -14,6 +14,8 @@
   (Sacred Gold's Settings.cfg names a picture the Steam version doesn't have, so its loading screen is black).
 - Using a portal plays its sound again, as in Sacred before Underworld: Sacred Gold's portal handler logs a debug line
   where Sacred's told the sound system, so portals were silent.
+- The arrow keys no longer move the view while the chat line or a text field has the keyboard (also in the original
+  game): moving the caret in the chat sent the camera off.
 
 ## 0.4.0
 

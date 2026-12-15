@@ -3,11 +3,13 @@
 #include "game/sacred_addr.h"
 #include "game/ui_canvas.h"
 #include "game/ui_draw.h"
+#include "game/ui_state.h"
 #include "game/ui_windows.h"
 #include "log.h"
 #include "patch.h"
 #include "sacred/mouse.h"
 #include "sacred/ui.h"
+#include "sig.h"
 
 #include <ddraw.h>
 #include <d3d.h>
@@ -15,6 +17,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstring>
 #include <cwchar>
 #include <cwctype>
 #include <iterator>
@@ -887,6 +890,24 @@ namespace
     {
         return key == VK_LEFT || key == VK_RIGHT || key == VK_HOME || key == VK_END || key == VK_DELETE;
     }
+
+    // The arrow keys move the view while held (cEngine_scrollViewAndWarpCursor, ENG 006105B0, polls them each frame
+    // in one of two branches: `mov edi, [GetAsyncKeyState]; push 25h; call edi` and the other three, at 0061128A and
+    // 0061084D; a single player game takes the second, which polls a few more keys through edi), also while a text
+    // field or the chat line has the keyboard: the view ran off while the caret moved. Its polls see every key
+    // released then.
+    uintptr_t g_scrollKeyReads[2] = {};
+    SHORT(WINAPI* const* g_getAsyncKeyState)(int) = nullptr;   // the import slot: whatever hooks are in front of it
+    const Sig::Entry kScrollSigs[] = {
+        {"viewScrollKeyRead", "84 C0 0F 85 ?? ?? ?? ?? 8B 3D ?? ?? ?? ?? 6A 25 FF D7", 8, Sig::Take::Match, &g_scrollKeyReads[0]},
+        {"viewScrollKeyRead2", "8B F0 8B 3D ?? ?? ?? ?? 83 C4 14 88 5C 24 13 8D 4E 18 6A 25", 2, Sig::Take::Match,
+            &g_scrollKeyReads[1]},
+    };
+
+    SHORT WINAPI scrollKeyState(int vk)
+    {
+        return UiState::typing() ? 0 : (*g_getAsyncKeyState)(vk);
+    }
 }
 
 void TextEdit::install()
@@ -903,6 +924,25 @@ void TextEdit::install()
         Patch::hook(g_origRender, Addr::cUI_EditControl_render, &hookRender, "cUI_EditControl::render");
         Patch::hook(g_origReceiveEvent, Addr::cUI_EditControl_receiveEvent, &hookReceiveEvent,
             "cUI_EditControl::receiveEvent");
+    }
+    // mov edi, [slot] -> mov edi, scrollKeyState; nop
+    Sig::resolve(kScrollSigs);
+    int patched = 0;
+    for (uintptr_t read : g_scrollKeyReads)
+    {
+        if (!read || !Patch::verify(read, {0x8B, 0x3D}))
+        {
+            continue;
+        }
+        g_getAsyncKeyState = *reinterpret_cast<SHORT(WINAPI* const* const*)(int)>(read + 2);
+        uint8_t code[6] = {0xBF, 0, 0, 0, 0, 0x90};
+        const auto target = reinterpret_cast<uintptr_t>(&scrollKeyState);
+        std::memcpy(code + 1, &target, sizeof(target));
+        patched += Patch::write(read, code, sizeof(code));
+    }
+    if (patched)
+    {
+        LOG("Text fields: the arrow keys don't move the view while one has the keyboard");
     }
 }
 
