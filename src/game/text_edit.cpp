@@ -121,11 +121,17 @@ namespace
     }
 
     // The editable field that has the keyboard focus, if it is on the screen: the game leaves the focus on the field of
-    // a window it closed, and its windows' flags don't tell (the lobby's parent screen is hidden while it shows).
+    // a window it closed, and its windows' flags don't tell (the lobby's parent screen is hidden while it shows). The
+    // network game's chat line never takes the manager's focus (its window sets the field's focus flag itself, see
+    // g_textInputActive): while it is open, the field drawn is the one.
     cUI_EditControl* focusedField()
     {
         cUI_Manager* manager = cUI_Manager::instance();
         cUI_Control2* control = manager ? manager->focus : nullptr;
+        if (UiState::chatLine())
+        {
+            control = static_cast<cUI_Control2*>(const_cast<void*>(g_drawn.load()));
+        }
         if (!control || control != g_drawn.load() || GetTickCount() - g_drawnAt.load() > kShownMs || !editable(control))
         {
             return nullptr;

@@ -15,7 +15,7 @@
 - Using a portal plays its sound again, as in Sacred before Underworld: Sacred Gold's portal handler logs a debug line
   where Sacred's told the sound system, so portals were silent.
 - The arrow keys no longer move the view while the chat line or a text field has the keyboard (also in the original
-  game): moving the caret in the chat sent the camera off.
+  game): moving the caret in the chat sent the camera off. In a network game's chat line they move the caret too.
 - Several games can run at once (more than one client on a PC): the game's "Sacred is already running" check lets a
   second one start. Its log is `SacredBild.2.log`.
 - New setting `[UI] ArtTimers` (on by default; settings window: Interface): the seconds a combat art, spell or combo
