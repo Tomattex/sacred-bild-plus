@@ -12,6 +12,8 @@
   `[UI] ClassicFolder` set to a Sacred 1.x install, also the two interface textures Sacred Gold keeps no copy of (the
   frames of the portrait and the dialogs, the small icons) and the loading screen's picture, the emblem on stone
   (Sacred Gold's Settings.cfg names a picture the Steam version doesn't have, so its loading screen is black).
+- Entering and leaving a network game ends sooner: the game checked every 100 ms whether the world was ready (or the
+  connection gone), now every 10 ms (in a LAN test entering took ~215 ms instead of 302).
 - New setting `[UI] ClassicMenu` (off by default; settings window: Interface, with the classic interface): the main
   menu as Sacred 1.x had it: "New Campaign" (the game's own text, in its language) instead of "Ancaria Campaign", no
   "Underworld Campaign", the rows where Sacred had them.
