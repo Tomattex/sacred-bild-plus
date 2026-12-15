@@ -1,4 +1,5 @@
 #include "rml.h"
+#include "resource.h"
 #include "log.h"
 #include "padnav.h"
 #include "css_compat.h"
@@ -1494,10 +1495,7 @@ namespace
         {
             return {};
         }
-        HRSRC res = FindResourceW(module, MAKEINTRESOURCEW(id), MAKEINTRESOURCEW(10));
-        HGLOBAL data = res ? LoadResource(module, res) : nullptr;
-        const char* bytes = data ? static_cast<const char*>(LockResource(data)) : nullptr;
-        return bytes ? std::string(bytes, SizeofResource(module, res)) : std::string();
+        return Gear::embeddedResource(module, id);
     }
 
     bool addFace(const std::string& family, const std::string& bytes, Rml::Style::FontStyle style, Rml::Style::FontWeight weight)

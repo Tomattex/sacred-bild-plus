@@ -1,4 +1,5 @@
 #include "lua_host.h"
+#include "resource.h"
 #include "automation.h"
 #include "chat.h"
 #include "classes.h"
@@ -4829,19 +4830,10 @@ namespace
         return 0;
     }
 
-    // The kernel chunk, embedded with gear.rc.
-    bool resourceSource(int id, const char*& text, size_t& size)
+    // A text embedded with gear.rc (gzipped, inflated here), by its resource id; empty if there is none.
+    std::string resourceSource(int id)
     {
-        HRSRC res = FindResourceW(g_module, MAKEINTRESOURCEW(id), MAKEINTRESOURCEW(10));
-        HGLOBAL data = res ? LoadResource(g_module, res) : nullptr;
-        text = data ? static_cast<const char*>(LockResource(data)) : nullptr;
-        size = res ? SizeofResource(g_module, res) : 0;
-        return text && size;
-    }
-
-    bool kernelSource(const char*& text, size_t& size)
-    {
-        return resourceSource(IDR_GEAR_KERNEL, text, size);
+        return Gear::embeddedResource(g_module, id);
     }
 
     // native.builtin(name) -> the Lua source of a part of Sacred Gear that is shipped inside the DLL (the mod manager and the
@@ -4862,13 +4854,15 @@ namespace
             {"modmanager.rml", IDR_GEAR_MODMANAGER_UI},
         };
         const char* name = luaL_checkstring(L, 1);
-        const char* text = nullptr;
-        size_t size = 0;
         for (const auto& b : builtins)
         {
-            if (std::strcmp(name, b.name) == 0 && resourceSource(b.id, text, size))
+            if (std::strcmp(name, b.name) != 0)
             {
-                lua_pushlstring(L, text, size);
+                continue;
+            }
+            if (const std::string text = resourceSource(b.id); !text.empty())
+            {
+                lua_pushlstring(L, text.data(), text.size());
                 return 1;
             }
         }
@@ -4905,9 +4899,8 @@ namespace
     {
         g_started = true;
         QueryPerformanceFrequency(&g_frequency);
-        const char* source = nullptr;
-        size_t size = 0;
-        if (!kernelSource(source, size))
+        const std::string source = resourceSource(IDR_GEAR_KERNEL);
+        if (source.empty())
         {
             LOG("Lua: the kernel resource is missing: mods are off");
             return;
@@ -4922,7 +4915,7 @@ namespace
         luaL_openlibs(L);
         lua_sethook(L, countHook, LUA_MASKCOUNT, 10000);
 
-        if (luaL_loadbufferx(L, source, size, "=kernel", "t") != 0)
+        if (luaL_loadbufferx(L, source.data(), source.size(), "=kernel", "t") != 0)
         {
             LOG("Lua: kernel does not compile: {}", lua_tostring(L, -1));
             lua_close(L);
