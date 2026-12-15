@@ -316,6 +316,10 @@ namespace
             .tip(L"Sacred's own interface from before Underworld, which Sacred Gold still contains: the gold HUD with "
                  L"green vines, the windows' gold frames, the old main menu with its stone portal and the blue loading "
                  L"bar.");
+        ui.check(L"Sacred 1.x main menu", {L"UI", L"ClassicMenu"}, Config::ui.classicMenu)
+            .enabledIf([](const Form& f) { return f.on(L"UI", L"Classic"); })
+            .tip(L"The main menu as Sacred 1.x had it: \"New Campaign\" instead of \"Ancaria Campaign\", and no "
+                 L"\"Underworld Campaign\" (its campaign can't be started then).");
         ui.edit(L"Sacred 1.x folder:", {L"UI", L"ClassicFolder"}, Config::ui.classicFolder)
             .enabledIf([](const Form& f) { return f.on(L"UI", L"Classic"); })
             .tip(L"Optional: the folder of a Sacred 1.x install (e.g. C:\\Program Files (x86)\\Sacred). Sacred Gold keeps "

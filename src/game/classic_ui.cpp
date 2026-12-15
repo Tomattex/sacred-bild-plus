@@ -233,6 +233,71 @@ namespace
         return true;
     }
 
+    // The main menu as Sacred 1.x had it ([UI] ClassicMenu). Gold's (cUI_MainMenu's constructor, ENG 00713670) lists
+    // "Ancaria Campaign" (key UI_MAINMENU_CAMPAIGN_SACRED) and "Underworld Campaign" (UI_MAINMENU_CAMPAIGN_ADDON) above
+    // Multiplayer, in rows of 32 from y 188 with the switch on (238 without); Sacred's listed "New Campaign" (text 0x410,
+    // which Gold still has in every language) and no Underworld row, from y 204. Each row is a block of the constructor
+    // that adds its control and counts the row.
+    uintptr_t g_menuRowBase = 0, g_menuFirstText = 0, g_menuAddonKey = 0, g_menuNextRow = 0;
+    const Sig::Entry kMenuSigs[] = {
+        // `mov [esp+28h], 0EEh; call classicCheck; test al, al; jz; mov [esp+28h], 0BCh`
+        {"mainMenuRowBase", "C7 44 24 28 EE 00 00 00 E8 ?? ?? ?? ?? 84 C0 74 08 C7 44 24 28 BC 00 00 00", 21, Sig::Take::Match,
+            &g_menuRowBase},
+        // the first row: `push 80605h; push eax; push key; ...; call textOfKey`
+        {"mainMenuFirstText", "68 05 06 08 00 50 68 ?? ?? ?? ?? C7 84 24 44 01 00 00 09 00 00 00 C7 44 24 40 01 00 00 00 E8", 30,
+            Sig::Take::Match, &g_menuFirstText},
+        // the Underworld row's `push 80605h; inc esi (the row); push eax; push key`
+        {"mainMenuAddonKey", "68 05 06 08 00 46 50 68 ?? ?? ?? ?? C7 84 24 44 01 00 00 15 00 00 00", 0, Sig::Take::Match,
+            &g_menuAddonKey},
+    };
+    constexpr uintptr_t kAddonRowBefore = 0x183, kNextRowAfter = 0x171;     // from the key's push to the rows' starts
+
+    uint32_t __stdcall newCampaignText(const char*)
+    {
+        return 0x410;
+    }
+
+    // In place of the Underworld row's block: what the next row takes from it as it leaves them (the window's control list
+    // in [esp+24h], its child list in ebp), then on to that row.
+    __declspec(naked) void skipAddonRow()
+    {
+        __asm
+        {
+            mov ecx, dword ptr [esp + 0x20]
+            add ecx, 0x158
+            mov dword ptr [esp + 0x24], ecx
+            mov ebp, dword ptr [esp + 0x30]
+            jmp dword ptr [g_menuNextRow]
+        }
+    }
+
+    bool sacredMainMenu()
+    {
+        if (Sig::resolve(kMenuSigs) != 0)
+        {
+            return false;
+        }
+        // Both rows start alike: the previous row's `mov edx, [ecx]; call [edx+28h]`, then `push 8Ch; call operator new`.
+        const uintptr_t addonRow = g_menuAddonKey - kAddonRowBefore;
+        g_menuNextRow = g_menuAddonKey + kNextRowAfter;
+        for (const uintptr_t row : {addonRow, g_menuNextRow})
+        {
+            if (!Patch::verify(row - 5, {0x8B, 0x11, 0xFF, 0x52, 0x28, 0x68, 0x8C, 0x00, 0x00, 0x00, 0xE8}))
+            {
+                return false;
+            }
+        }
+        if (!Patch::verify(g_menuFirstText, {0xE8}) || !Patch::imm32(g_menuRowBase, 0xBC, 0xCC) ||
+            !Patch::redirectCall(g_menuFirstText, reinterpret_cast<const void*>(&newCampaignText)))
+        {
+            return false;
+        }
+        uint8_t jump[5] = {0xE9};
+        const int32_t rel = static_cast<int32_t>(reinterpret_cast<uintptr_t>(&skipAddonRow) - (addonRow + 5));
+        std::memcpy(jump + 1, &rel, sizeof(rel));
+        return Patch::write(addonRow, jump, sizeof(jump));
+    }
+
     void __fastcall switchTextures(void* ui, void* edx, uint32_t classic)
     {
         reinterpret_cast<void(__fastcall*)(void*, void*, uint32_t)>(g_switch)(ui, edx, classic);
@@ -283,6 +348,10 @@ void ClassicUi::install()
         "attributes header shadow: {}, loading bar: {})",
         lights ? "Sacred's" : "unchanged", saveScreen ? "Sacred's" : "unchanged", optionsScreen ? "Sacred's" : "unchanged",
         shadow ? "aligned" : "unchanged", loadingBar ? "Sacred's" : "unchanged");
+    if (Config::ui.classicMenu)
+    {
+        LOG("Classic UI: main menu {}", sacredMainMenu() ? "as Sacred's (New Campaign, no Underworld campaign)" : "unchanged (not found)");
+    }
     if (!Config::ui.classicFolder.empty())
     {
         ClassicTextures::install(Config::ui.classicFolder);
