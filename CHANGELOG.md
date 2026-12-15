@@ -18,6 +18,8 @@
   game): moving the caret in the chat sent the camera off.
 - Several games can run at once (more than one client on a PC): the game's "Sacred is already running" check lets a
   second one start. Its log is `SacredBild.2.log`.
+- New setting `[UI] ArtTimers` (on by default; settings window: Interface): the seconds a combat art, spell or combo
+  on the taskbar still needs to regenerate, over its slot (the game only greys the icon).
 
 ## 0.4.0
 

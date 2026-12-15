@@ -30,6 +30,7 @@
 #include "game/map_cache.h"
 #include "game/portal_sound.h"
 #include "game/multi_instance.h"
+#include "game/art_timers.h"
 #include "game/resolution.h"
 #include "game/screenshot.h"
 #include "game/skin_check.h"
@@ -165,6 +166,7 @@ void Sacred::installHooks()
     OptionsScreen::install();
     Movie::install();
     Screenshot::install();
+    ArtTimers::install();
     TextEdit::install();
     InventoryCells::install();
     VersionLabel::install();

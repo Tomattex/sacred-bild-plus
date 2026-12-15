@@ -32,6 +32,8 @@ namespace Config
         bool linearFilter = true;   // bilinear filtering for the scaled UI instead of the game's point sampling
         // In game, the effects on the hero (arts, spells, poison) as icons with their time left beside the portrait.
         bool effectsBar = true;
+        // In game, the seconds a combat art, spell or combo still regenerates over its taskbar slot.
+        bool artTimers = true;
         // Sacred's own interface from before Underworld (gold and green HUD, the old menu backgrounds), which Sacred
         // Gold still contains.
         bool classic = false;

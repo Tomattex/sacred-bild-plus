@@ -331,7 +331,12 @@ namespace Sacred
         static constexpr int levelUpX = 898;
         static constexpr int levelUpY = 10;
 
-        uint8_t _84[0x164 - 0x84];
+        uint8_t _84[0x154 - 0x84];
+        // The hero whose weapon and combat art slots and belt it shows (setHero, ENG 006E0070) and its player's
+        // record of action bars (ENG 005DEC90).
+        uint32_t heroId;
+        uint16_t player;
+        uint8_t _15A[0x164 - 0x15A];
         cUI_Control2* weaponSlots[slotCount];   // cUI_Static
         cUI_Control2* artSlots[slotCount];
         // "+", opens the character stats; blinks with flag 0x400000 while points are unspent.
@@ -340,6 +345,7 @@ namespace Sacred
         cUI_Button2 potionButtons[slotCount];
         cUI_Button2 potionButtonsEmpty[slotCount];
     };
+    static_assert(offsetof(cUI_Taskbar2, heroId) == 0x154 && offsetof(cUI_Taskbar2, player) == 0x158);
     static_assert(offsetof(cUI_Taskbar2, weaponSlots) == 0x164 && offsetof(cUI_Taskbar2, artSlots) == 0x178);
     static_assert(offsetof(cUI_Taskbar2, levelUpButton) == 0x18C && offsetof(cUI_Taskbar2, potionButtons) == 0x258);
     static_assert(offsetof(cUI_Taskbar2, potionButtonsEmpty) == 0x604);

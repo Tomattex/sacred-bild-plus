@@ -324,6 +324,9 @@ namespace
         ui.check(L"Place the HUD windows at the screen edges", {L"UI", L"Anchor"}, Config::ui.anchor)
             .tip(L"In game, place the taskbar, minimap, inventory and the other HUD windows at the screen edges, at the "
                  L"positions below. Off: the whole interface stays in the centered 1024 x 768 area.");
+        ui.check(L"Show the regeneration time over the combat art slots", {L"UI", L"ArtTimers"}, Config::ui.artTimers)
+            .tip(L"In game, the seconds a combat art, spell or combo on the taskbar still needs to regenerate, over its "
+                 L"slot.");
         ui.beginEnabledIf([](const Form& f) { return f.on(L"UI", L"Anchor"); });
         ui.text(L"Each window keeps its 1024 x 768 layout and moves to its place below; windows at the same place keep "
                 L"their original arrangement.");
