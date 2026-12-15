@@ -35,6 +35,9 @@
   (SacredClosedNet.exe), told apart by their code, not their name.
 - `gear.input` key remaps stay off while a network game's chat line is open (they only knew the console), so typing
   in the chat no longer presses remapped game keys.
+- Mods cost less per frame: `gear.mp.active()` and `gear.ui.window(name)` no longer build every player or window,
+  creature values are read without a table, events and key polls no longer copy their handler lists, and RmlUi
+  windows answer their mouse regions in one table.
 
 ## 0.4.0
 

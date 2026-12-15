@@ -152,6 +152,13 @@ local native = {
     hero = function() return hero_id end,
     world_changes = function() return hero_id ~= nil end,
     object = function(id) return objects[id] end,
+    object_read = function(id)
+        local o = objects[id]
+        if not o then return end
+        return o.type or 0, o.flags or 0, o.x, o.y, o.layer, o.sector, o.creature and true or false, o.hp, o.max_hp, o.gold, o.exp,
+            o.level, o.in_combat, o.casting
+    end,
+    hero_count = function() local n = 0; for id = 1, 16 do if objects[id] and objects[id].creature then n = n + 1 end end; return n end,
     clipboard_set = function(text) clipboard_text = text; return true end,
     clipboard_get = function() return clipboard_text end,
     creatures_near = function() local t = {}; for id in pairs(objects) do t[#t + 1] = id end; table.sort(t); return t end,
@@ -190,6 +197,11 @@ local native = {
     ui_font_count = function() return 8 end,
     ui_text_size = function(text) return #text * 7, 14 end,
     ui_windows = function() return {{name = 'UI_WND_INVENTORY', slot = 1, x = 0, y = 388, width = 640, height = 256, visible = true, drawn = true, movable = true}} end,
+    ui_window = function(name)
+        if name:upper() == 'UI_WND_INVENTORY' then
+            return {name = 'UI_WND_INVENTORY', slot = 1, x = 0, y = 388, width = 640, height = 256, visible = true, drawn = true, movable = true}
+        end
+    end,
     ui_state = function() return {available = true, mode = 'game', mouse_x = ui_mouse_at[1], mouse_y = ui_mouse_at[2], screen_left = 0, screen_top = 0, screen_right = 1024, screen_bottom = 768} end,
     item = function(id)
         if id == 50 then return {id = 50, type = 2, kind = 5, flags = 0, type_flags = 0, on_ground = true, rarity = 13, set = false, classes = 0x8, gold = false, x = 1, y = 2, layer = 0} end

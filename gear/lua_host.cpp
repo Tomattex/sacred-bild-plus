@@ -1934,6 +1934,22 @@ namespace
         return 1;
     }
 
+    // native.hero_count() -> how many of the hero slots (ids 1..16) hold a creature: gear.mp.active() without building the players
+    int nativeHeroCount(lua_State* L)
+    {
+        int n = 0;
+        World::Object o;
+        for (uint32_t id = 1; id <= 16; ++id)
+        {
+            if (World::object(id, o) && o.creature)
+            {
+                ++n;
+            }
+        }
+        lua_pushinteger(L, n);
+        return 1;
+    }
+
     // native.object(id) -> {id, type, flags, x, y, layer, sector, creature, hp, max_hp, gold, exp, level, in_combat} | nil
     int nativeObject(lua_State* L)
     {
@@ -1967,6 +1983,37 @@ namespace
             set("casting", o.casting);
         }
         return 1;
+    }
+
+    // native.object_read(id) -> type, flags, x, y, layer, sector, creature[, hp, max_hp, gold, exp, level, in_combat, casting]
+    // | nothing: nativeObject's fields as values, no table (the creature accessors, many times a frame).
+    int nativeObjectRead(lua_State* L)
+    {
+        const uint32_t id = checkId(L, 1);
+        World::Object o;
+        if (!id || !World::object(id, o))
+        {
+            return 0;
+        }
+        lua_pushnumber(L, o.type);
+        lua_pushnumber(L, o.flags);
+        lua_pushnumber(L, o.position.x);
+        lua_pushnumber(L, o.position.y);
+        lua_pushnumber(L, o.position.layer);
+        lua_pushnumber(L, o.position.sector);
+        lua_pushboolean(L, o.creature);
+        if (!o.creature)
+        {
+            return 7;
+        }
+        lua_pushnumber(L, o.health);
+        lua_pushnumber(L, o.maxHealth);
+        lua_pushnumber(L, o.gold);
+        lua_pushnumber(L, o.experience);
+        lua_pushnumber(L, o.level);
+        lua_pushboolean(L, o.inCombat);
+        lua_pushnumber(L, o.casting);
+        return 14;
     }
 
     // native.creatures_near(x, y, layer, radius, limit) -> {id, ...}
@@ -3266,6 +3313,19 @@ namespace
             pushWindow(L, list[i]);
             lua_rawseti(L, -2, static_cast<int>(i + 1));
         }
+        return 1;
+    }
+
+    // native.ui_window(name) -> one window of ui_windows, or nil
+    int nativeUiWindow(lua_State* L)
+    {
+        Ui::WindowInfo w;
+        if (!Ui::window(luaL_checkstring(L, 1), w))
+        {
+            lua_pushnil(L);
+            return 1;
+        }
+        pushWindow(L, w);
         return 1;
     }
 
@@ -5043,6 +5103,8 @@ namespace
             {"item_color", nativeItemColor},
             {"hero_name", nativeHeroName},
             {"object", nativeObject},
+            {"object_read", nativeObjectRead},
+            {"hero_count", nativeHeroCount},
             {"creatures_near", nativeCreaturesNear},
             {"spawn", nativeSpawn},
             {"teleport", nativeTeleport},
@@ -5110,6 +5172,7 @@ namespace
             {"ui_font_count", nativeUiFontCount},
             {"ui_text_size", nativeUiTextSize},
             {"ui_windows", nativeUiWindows},
+            {"ui_window", nativeUiWindow},
             {"ui_text_focus", nativeUiTextFocus},
             {"ui_type_text", nativeUiTypeText},
             {"ui_state", nativeUiState},
