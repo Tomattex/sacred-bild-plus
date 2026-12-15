@@ -1,4 +1,5 @@
 #include "input.h"
+#include "sig.h"
 #include "ui.h"
 #include "game/gear_addr.h"
 
@@ -47,7 +48,7 @@ namespace
     // Offsets in the UI manager (SacredBild's src/sacred/ui.h).
     constexpr uint32_t kFlagsOff = 0x08, kWindowsOff = 0x80, kDialogOff = 0x144;
     constexpr uint32_t kInMenus = 0x01, kInGame = 0x04, kWindowsCreated = 0x08, kCinematic = 0x10, kInputBlocked = 0x80;
-    constexpr int kConsole = 9, kSavegame = 11, kEscapeMenu = 12, kOptions = 15, kCharacter = 20;
+    constexpr int kConsole = 9, kSavegame = 11, kEscapeMenu = 12, kOptions = 15, kNetworkInfo = 18, kCharacter = 20;
     constexpr uint32_t kVisible = 0x01, kControlFlagsOff = 0x10;
 
     const uint8_t* manager()
@@ -68,6 +69,23 @@ namespace
     bool visible(const uint8_t* control)
     {
         return control && (u32(control, kControlFlagsOff) & kVisible);
+    }
+
+    // ENG 017EA344 (SacredBild's g_textInputActive): set while a network game's chat line is open. Enter in a network
+    // game shows the network window and sets it, sending the line clears it and hides the window; the window gives its
+    // field the focus flag itself. Found once, through the code that reads it (not in gear_sigs.inc: one address of
+    // this module only).
+    const uint8_t* chatLineFlag()
+    {
+        static const uintptr_t address = [] {
+            uintptr_t found = 0;
+            const Sig::Entry sigs[] = {
+                {"g_textInputActive", "A0 ?? ?? ?? ?? 83 EC 0C 84 C0 53 8B 5C 24 18 56", 1, Sig::Take::Abs32, &found},
+            };
+            Sig::resolve(sigs);
+            return found;
+        }();
+        return reinterpret_cast<const uint8_t*>(address);
     }
 
     bool isModifier(int vk)
@@ -178,15 +196,18 @@ std::vector<Input::Event> Input::takeEvents()
 
 bool Input::typing()
 {
-    // The game routes what is typed into the chat line by whether the console window shows; its edit control keeps the
+    // The game routes what is typed into the console by whether the console window shows; its edit control keeps the
     // keyboard focus flag after the line closed (and takes it in single player where nobody can chat), so the focus
-    // says nothing.
+    // says nothing. A network game's chat line is the network window's field, open while chatLineFlag is set (the
+    // window too: a flag left behind says nothing).
     const uint8_t* ui = manager();
     if (!ui || !(u32(ui, kFlagsOff) & kWindowsCreated))
     {
         return false;
     }
-    return visible(ptrAt(ui, kWindowsOff + 4 * kConsole));
+    const uint8_t* chat = chatLineFlag();
+    return visible(ptrAt(ui, kWindowsOff + 4 * kConsole)) ||
+           (chat && *chat && visible(ptrAt(ui, kWindowsOff + 4 * kNetworkInfo)));
 }
 
 bool Input::context()

@@ -45,7 +45,7 @@ namespace Input
 
     // Whether remapping applies now: in game, nobody types, no message box, escape menu, savegame, options or character screen.
     bool context();
-    // Whether the chat line is open (keys go to text).
+    // Whether the console or a network game's chat line is open (keys go to text).
     bool typing();
 
     // keyblock.cpp's hooks, for every message the game fetches: may turn it into another (a mouse button into a key)

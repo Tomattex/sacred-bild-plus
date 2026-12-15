@@ -32,7 +32,9 @@
 
 - Sacred Gear runs in the game under any file name (a copy patched for large addresses, an HD launcher's copy such
   as pureHD's), not only `sacred.exe`; it refuses to load into third-party builds whose makers don't want it
-  (SacredClosedNet.exe), told apart by their code, not their name. (Upstream 80d4f5f, 4659a9a.)
+  (SacredClosedNet.exe), told apart by their code, not their name.
+- `gear.input` key remaps stay off while a network game's chat line is open (they only knew the console), so typing
+  in the chat no longer presses remapped game keys.
 
 ## 0.4.0
 
