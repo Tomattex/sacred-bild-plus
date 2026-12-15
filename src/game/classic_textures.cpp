@@ -238,9 +238,11 @@ namespace
         int supersetRows;
         const char* file;   // relative to the game folder, which the game's paths start from
     };
+    // GUI_MAIN_ICONS: the rows of small icons end at row 51 (Gold's third row, 35..50, is all new), Sacred's skulls
+    // start at 55 and differ from Gold's.
     constexpr Texture kTextures[] = {
         {"GUI_MAIN_15.TGA", 0, ".\\SacredBild\\Classic\\GUI_MAIN_15.TGA"},
-        {"GUI_MAIN_ICONS.TGA", 48, ".\\SacredBild\\Classic\\GUI_MAIN_ICONS.TGA"},
+        {"GUI_MAIN_ICONS.TGA", 54, ".\\SacredBild\\Classic\\GUI_MAIN_ICONS.TGA"},
     };
     bool g_served[std::size(kTextures)] = {};
 
