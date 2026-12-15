@@ -1,6 +1,7 @@
 #pragma once
+#include <string>
 
-// [Game] in SacredBild.ini (read by config.cpp): fixes of the game's own behaviour.
+// [Game] in SacredBild.ini (read by config.cpp): fixes of the game's own behaviour, and how it is played.
 namespace Config
 {
     struct Game
@@ -10,6 +11,9 @@ namespace Config
         // creatures next door. On: the eight neighbour sectors are always searched (every creature is still tested
         // against the radius).
         bool areaSectors = true;
+        // A key or mouse button that uses the selected combat art or spell as the right mouse button does, at the
+        // cursor (game/cast_key.cpp has the names); empty: none.
+        std::wstring castKey;
     };
     inline Game game;
 }

@@ -232,6 +232,13 @@ namespace
             .tip(L"The game's area collector (Multi-Hit, area attacks) searches a neighbouring sector only when the spot "
                  L"is within 80 units of it, so a bigger area missed the creatures next door. On: the eight neighbouring "
                  L"sectors are always searched (each creature is still tested against the area). Off: as the game does.");
+        ui.combo(L"Cast key:", {L"Game", L"CastKey"},
+              {{L"None", L""}, {L"Middle mouse button", L"MouseMiddle"}, {L"Mouse button 4", L"Mouse4"},
+               {L"Mouse button 5", L"Mouse5"}, {L"D", L"D"}, {L"G", L"G"}, {L"T", L"T"}, {L"V", L"V"}, {L"Z", L"Z"}},
+              Config::game.castKey)
+            .tip(L"A key or mouse button that uses the selected combat art or spell where the cursor is, as the right "
+                 L"mouse button does; held, it goes on. In the ini also any other letter or digit, F1 to F12, Space or "
+                 L"Tab: in game the key then does only this.");
 
         ui.page(L"Graphics");
         ui.group(L"Renderer");
@@ -317,6 +324,9 @@ namespace
 
         ui.column();
         ui.group(L"HUD layout");
+        ui.check(L"Show the regeneration time over the combat art slots", {L"UI", L"ArtTimers"}, Config::ui.artTimers)
+            .tip(L"In game, the seconds a combat art, spell or combo on the taskbar still needs to regenerate, over its "
+                 L"slot.");
         ui.check(L"Show the effects on the hero beside the portrait", {L"UI", L"EffectsBar"}, Config::ui.effectsBar)
             .tip(L"In game, a row of the game's icons left of the hero's portrait: the combat arts and spells working on "
                  L"the hero (its own, the party's, monsters' curses) and poison, each with the time it has left. The "
@@ -324,9 +334,6 @@ namespace
         ui.check(L"Place the HUD windows at the screen edges", {L"UI", L"Anchor"}, Config::ui.anchor)
             .tip(L"In game, place the taskbar, minimap, inventory and the other HUD windows at the screen edges, at the "
                  L"positions below. Off: the whole interface stays in the centered 1024 x 768 area.");
-        ui.check(L"Show the regeneration time over the combat art slots", {L"UI", L"ArtTimers"}, Config::ui.artTimers)
-            .tip(L"In game, the seconds a combat art, spell or combo on the taskbar still needs to regenerate, over its "
-                 L"slot.");
         ui.beginEnabledIf([](const Form& f) { return f.on(L"UI", L"Anchor"); });
         ui.text(L"Each window keeps its 1024 x 768 layout and moves to its place below; windows at the same place keep "
                 L"their original arrangement.");

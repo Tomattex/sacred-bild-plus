@@ -1,4 +1,5 @@
 #include "game/focus.h"
+#include "game/cast_key.h"
 #include "game/controller.h"
 #include "game/gear_nav.h"
 #include "game/lobby_select.h"
@@ -220,7 +221,7 @@ namespace
         {
             return 0;   // SacredBild's own screen has the keyboard and mouse
         }
-        if (LobbySelect::message(message, wParam) || TextEdit::message(message, wParam))
+        if (LobbySelect::message(message, wParam) || CastKey::message(message, wParam) || TextEdit::message(message, wParam))
         {
             return 0;
         }

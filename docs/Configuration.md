@@ -70,6 +70,7 @@ Start is Play. Text fields need the keyboard.
 | Render | AtlasPages | 2 | Pages per texture format; the least recently used one is reused when full. |
 | Render | AtlasMaxTextureSize | 512 | Larger textures are used directly. |
 | Screenshot | Format | png | Print Screen and Ctrl+B save `Capture\shotNNNN.png`; `jpg` = JPEG (quality 95) instead. |
+| Game | CastKey | | A key or mouse button that uses the selected combat art or spell at the cursor, as the right mouse button does (held, it goes on): a letter, a digit, `F1`..`F12`, `Space`, `Tab`, `MouseMiddle`, `Mouse4` or `Mouse5`. In game, while nobody types and no menu is open, the key does only this; elsewhere it is an ordinary key. Empty = none. |
 | Game | AreaSectors | 1 | The game's area collector (Multi-Hit, area attacks) always searches the eight neighbour sectors; the game only does when the spot is within 80 units of them, so areas next to a sector border missed creatures next door. |
 | Net | Relay | 1 | Hosted games: the gameserver announces on every adapter and answers `Hosts` subscriptions. |
 | Net | Port | 2105 | Host side: UDP port of the relay, the UDP game connection and the matchmaker. |
