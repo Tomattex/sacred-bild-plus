@@ -2,7 +2,7 @@
 #include "log.h"
 #include "netmsg.h"
 #include "patch.h"
-#include "game/gear_addr.h"
+#include "engine/gear_addr.h"
 
 #include <windows.h>
 

@@ -1,5 +1,4 @@
 #include <winver.h>
-#include "gear_res.h"
 #include "version_info.h"
 
 VS_VERSION_INFO VERSIONINFO
@@ -29,17 +28,21 @@ BEGIN
     END
 END
 
-// The Lua and RML texts are embedded gzipped (cmake/PackResource.cmake, under packed/ of the generated directory;
-// resource.cpp inflates them).
-// The trusted Lua side of the host (lua_host.cpp loads it by this id).
-IDR_GEAR_KERNEL RCDATA "packed/lua/kernel.lua"
-
-// The mod manager screen (Lua, loaded by the kernel as a mod of its own).
-IDR_GEAR_MODMANAGER RCDATA "packed/lua/modmanager.lua"
-IDR_GEAR_LOOKUP RCDATA "packed/lua/lookup.lua"
-IDR_GEAR_FMT RCDATA "packed/lua/fmt.lua"
-IDR_GEAR_TOAST RCDATA "packed/lua/toast.lua"
-IDR_GEAR_STORE RCDATA "packed/lua/store.lua"
-IDR_GEAR_MODMANAGER_UI RCDATA "packed/lua/modmanager.rml"
-IDR_GEAR_KIT RCDATA "packed/lua/kit.lua"
-IDR_GEAR_ICONS RCDATA "res/GearIcons.ttf"
+// The files embedded in the DLL, found by name: the file name in capitals with '.' as '_' (lua_host.cpp: native.builtin(name)
+// finds NAME_LUA or, for a name with an extension, NAME_EXT). This list is the only one: CMake makes gear.rc depend on every
+// file in lua/ and res/.
+// The trusted Lua side of the host: the parts in lua/kernel.parts, joined at build time (cmake/JoinKernel.cmake).
+KERNEL_LUA RCDATA "packed/gear_kernel.lua"
+// The mod manager screen (loaded by the kernel as a mod of its own) and the libraries every mod gets.
+MODMANAGER_LUA RCDATA "packed/lua/modmanager.lua"
+MODMANAGER_RML RCDATA "packed/lua/modmanager.rml"
+LOOKUP_LUA RCDATA "packed/lua/lookup.lua"
+FMT_LUA RCDATA "packed/lua/fmt.lua"
+TOAST_LUA RCDATA "packed/lua/toast.lua"
+STORE_LUA RCDATA "packed/lua/store.lua"
+KIT_LUA RCDATA "packed/lua/kit.lua"
+NPC_LUA RCDATA "packed/lua/npc.lua"
+SETS_LUA RCDATA "packed/lua/sets.lua"
+_FXBIND_LUA RCDATA "packed/lua/fxbind.lua"
+// The icon font of the mod UI (rml.cpp).
+GEARICONS_TTF RCDATA "res/GearIcons.ttf"

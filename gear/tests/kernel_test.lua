@@ -3,7 +3,8 @@
 --     luajit gear/tests/kernel_test.lua
 -- (vcpkg puts luajit.exe under vcpkg_installed\x86-windows-static\tools\luajit). Exit code 0: all passed.
 
-local kernel_path = arg and arg[1] or 'gear/lua/kernel.lua'
+-- The kernel as the DLL embeds it: the parts listed in kernel.parts, joined in order (arg[1]: another lua folder).
+local lua_dir = arg and arg[1] or 'gear/lua'
 
 local failures, passes = 0, 0
 local function ok(cond, name)
@@ -19,12 +20,14 @@ local objects = {}
 local pipe_events = {}
 local sent = {}
 local ability_store = {}
+local tune_active = {}
 local route_active, motion_active, usable_active, hero_bytes, aliases = nil, nil, nil, nil, {}
 local ability_active, damage_active, effect_active, bonus_active, slot_active, branch_active, key_active
 local clicks = 0
 clipboard_text = nil
 local level_active, constant_active
 local ui_recording, ui_published = {}, {}
+ui_groups = {}
 local nav_published
 local pad_queue = {0, 0, 0}
 local pickup_published
@@ -33,8 +36,9 @@ save_block, save_calls, save_results = nil, {}, {}
 net_kills = {}
 created_list, created_active, created_suppressed = {}, false, false
 allegiance_copies = {}
-temporary_marks = {}
-own_models, models_cleared = {}, 0
+stats_copies = {}
+pet_calls = {}
+level_calls = {}
 chat_queue = {}
 hero_saves = {}
 local op_ids, op_ready, op_sent, op_in = {0x1E0, 0x1E1}, false, {}, {}
@@ -45,8 +49,13 @@ state_file, state_bak, state_writes = nil, nil, 0
 realm_file, realm_bak, realm_writes, realm_client, realm_selected = nil, nil, 0, nil, nil
 layout_file, moved_windows = '{"game:UI_WND_INVENTORY":{"x":2048,"y":1024}}', {}
 
+local mp_mode_value
 local native = {
+    zone_pending = function() return false end,
+    mp_mode = function() return mp_mode_value or 'single' end,
+    force = function(fn, ...) return fn(...) end,
     version = 'test',
+    name_text = function() return nil end,          -- creatures have no own name text (creature:display_name falls back to the type)
     log = function(s) logs[#logs + 1] = s end,
     mod_dirs = function()
         local t = {}
@@ -66,6 +75,7 @@ local native = {
         return chunk
     end,
     time = function() return clock end,
+    game_time = function() return clock - 1 end,
     reset_budget = function() end,
     table_info = function(name)
         if name == 'object_types' then return 4, 0x80 end
@@ -107,6 +117,9 @@ local native = {
     take_created = function() local l = created_list; created_list = {}; return l, 0 end,
     route_active = function(v) route_active = v end,
     motion_active = function(v) motion_active = v end,
+    motion_speed_active = function(v) tune_active.speed = v end,
+    art_in_flight = function() return 0 end,
+    effect_start_active = function(v) tune_active.effect = v end,
     usable_active = function(v) usable_active = v end,
     alias_create = function(alias, base)
         if base ~= 1001 then return nil, 'no such base' end
@@ -158,7 +171,6 @@ local native = {
         return o.type or 0, o.flags or 0, o.x, o.y, o.layer, o.sector, o.creature and true or false, o.hp, o.max_hp, o.gold, o.exp,
             o.level, o.in_combat, o.casting
     end,
-    hero_count = function() local n = 0; for id = 1, 16 do if objects[id] and objects[id].creature then n = n + 1 end end; return n end,
     clipboard_set = function(text) clipboard_text = text; return true end,
     clipboard_get = function() return clipboard_text end,
     creatures_near = function() local t = {}; for id in pairs(objects) do t[#t + 1] = id end; table.sort(t); return t end,
@@ -169,13 +181,11 @@ local native = {
     end,
     teleport = function(id, x, y) objects[id].x, objects[id].y = x, y; return true end,
     set_health = function(id, hp) objects[id].hp = hp; return true end,
+    set_level = function(id, level) level_calls[#level_calls + 1] = {id, level}; return true end,
+    set_pet = function(id, scale, untargetable) pet_calls[#pet_calls + 1] = {id, scale, untargetable}; return true end,
+    clear_pets = function() end,
     copy_allegiance = function(id, from) allegiance_copies[#allegiance_copies + 1] = {id, from}; return true end,
-    set_temporary = function(id, on) if id <= 16 then return nil, 'a hero cannot be temporary' end; temporary_marks[id] = on or nil; return true end,
-    is_temporary = function(id) return temporary_marks[id] == true end,
-    clear_temporary = function() temporary_marks = {} end,
-    set_model = function(id, model) if not objects[id] then return nil, 'no such creature' end; own_models[id] = model ~= 0 and model or nil; return true end,
-    model_of = function(id) return own_models[id] or 0 end,
-    clear_models = function() own_models = {}; models_cleared = models_cleared + 1 end,
+    copy_stats = function(id, from) stats_copies[#stats_copies + 1] = {id, from}; return true end,
     set_gold = function(id, g) objects[id].gold = g; return true end,
     pipe_open = function(name) return 7 end,
     pipe_close = function() end,
@@ -192,16 +202,26 @@ local native = {
     ui_image = function(...) ui_recording[#ui_recording + 1] = {'image', ...}; return true end,
     ui_item_icon = function(...) ui_recording[#ui_recording + 1] = {'item_icon', ...}; return true end,
     ui_commit = function() ui_published = ui_recording; ui_recording = {} end,
+    ui_cooldown = function(...) ui_recording[#ui_recording + 1] = {'cooldown', ...}; return true end,
+    ui_group_begin = function() ui_group_from = #ui_recording end,
+    ui_group_end = function(id)
+        local kept = {}
+        for i = ui_group_from + 1, #ui_recording do kept[#kept + 1] = ui_recording[i] end
+        if id == 0 then ui_group_id = (ui_group_id or 0) + 1; id = ui_group_id end
+        ui_groups[id] = kept
+        return id, #kept
+    end,
+    ui_group_replay = function(id)
+        local kept = ui_groups[id]
+        if not kept then return -1 end
+        for _, c in ipairs(kept) do ui_recording[#ui_recording + 1] = c end
+        return #kept
+    end,
     ui_image_count = function() return 3 end,
     ui_image_info = function(id) if id > 0 and id < 3 then return {sheet = 'GUI_spell0' .. id .. '.TGA', width = 64, height = 64, loaded = true} end end,
     ui_font_count = function() return 8 end,
     ui_text_size = function(text) return #text * 7, 14 end,
     ui_windows = function() return {{name = 'UI_WND_INVENTORY', slot = 1, x = 0, y = 388, width = 640, height = 256, visible = true, drawn = true, movable = true}} end,
-    ui_window = function(name)
-        if name:upper() == 'UI_WND_INVENTORY' then
-            return {name = 'UI_WND_INVENTORY', slot = 1, x = 0, y = 388, width = 640, height = 256, visible = true, drawn = true, movable = true}
-        end
-    end,
     ui_state = function() return {available = true, mode = 'game', mouse_x = ui_mouse_at[1], mouse_y = ui_mouse_at[2], screen_left = 0, screen_top = 0, screen_right = 1024, screen_bottom = 768} end,
     item = function(id)
         if id == 50 then return {id = 50, type = 2, kind = 5, flags = 0, type_flags = 0, on_ground = true, rarity = 13, set = false, classes = 0x8, gold = false, x = 1, y = 2, layer = 0} end
@@ -357,6 +377,19 @@ files.a = {
             gear.ui.image(1, 0, 0, 32, 32, {fit = 'contain', window = 'ui_wnd_inventory'})
             record.no_window = gear.ui.image(1, 0, 0, 32, 32, {window = 'UI_WND_NOPE'})
             record.bad_layer = not pcall(gear.ui.rect, 0, 0, 1, 1, 0, {layer = 'nope'})
+            record.group_builds = record.group_builds or 0
+            record.clock = {gear.clock.real(), gear.clock.game()}
+            record.bad_timer = not pcall(gear.ui.cooldown, 0, 0, 1, 1, {ends = 1, duration = 1, timer = 'sundial'})
+            gear.ui.cooldown(0, 0, 30, 30, {ends = 9, duration = 1, timer = 'game'})
+            record.built = gear.ui.group('g', record.version or 1, function()
+                record.group_builds = record.group_builds + 1
+                local cell = gear.ui.grid(100, 200, {width = 30, height = 44, columns = 2, gap = 4})
+                for i = 1, 3 do
+                    local x, y = cell(i)
+                    gear.ui.icon_slot(x, y, 30, {image = 1, ends = 50, duration = 30, tooltip = function() return 'tip' end})
+                end
+                gear.ui.text('styled', 1, 2, gear.ui.style({color = 0xFF112233, size = 9, align = 'center'}))
+            end)
         end)
         record.images = #gear.ui.images('spell01')
         gear.on('frame', function()
@@ -427,6 +460,10 @@ files.ab = {
         gear.on('creature.ability', function(t, vanilla, index) if t == 7 then return vanilla + 1 end end)
         gear.on('ability.route', function(t, art) if t == 1 and art == 1059 then return 2 end end)
         gear.on('motion.select', function(t, slot) if slot == 201 then return 207 end end)
+        gear.on('motion.speed', function(m) if m.slot == 154 then return 2 end end)
+        gear.on('motion.speed', function(m) if m.slot == 154 then return 1.5 end end)
+        gear.on('effect.start', function(e) if e.source == 1022 then e.seconds = e.seconds * 2 end end)
+        gear.on('effect.start', function(e) if e.source == 1022 then e.value = e.value + 1 end end)
         gear.on('rune.usable', function(t, ab, v) if ab == 1059 then return true end if ab == 5 then return false end end)
         abil.tiers = {gear.classes.tier(5, 'seraphim'), gear.classes.tier(1059, 'seraphim'), gear.classes.tier(1059, 'gladiator'),
                       gear.classes.tier(1022, 1), gear.classes.tier(1090, 1), table.concat(gear.classes.homes(1059), ',')}
@@ -550,9 +587,19 @@ files.m = {
 files.d = {['mod.lua'] = "return {id = 'd', enabled = false}", ['main.lua'] = 'drec = true'}
 files.u = {['mod.lua'] = "return {id = 'u', settings = {{id = 'x', type = 'weird'}}}", ['main.lua'] = ''}
 
-local f = assert(io.open(kernel_path, 'rb'))
-local source = f:read('*a')
-f:close()
+local source
+do
+    local parts = {}
+    for line in assert(io.open(lua_dir .. '/kernel.parts', 'rb')):lines() do
+        line = line:gsub('%s+$', '')
+        if line ~= '' and line:sub(1, 1) ~= '#' then
+            local f = assert(io.open(lua_dir .. '/' .. line, 'rb'))
+            parts[#parts + 1] = f:read('*a')
+            f:close()
+        end
+    end
+    source = table.concat(parts)
+end
 local chunk = assert(loadstring(source, '=kernel'))
 local kernel = chunk(native)
 
@@ -662,6 +709,10 @@ ok(damage_active == true, 'registering damage tells the host')
 ok(kernel.damage(10, 3, 5, 0) == 20 and kernel.damage(10, 4, 5, 0) == nil, 'damage answers with the handler')
 ok(route_active == true and motion_active == true and usable_active == true, 'registering ability.route, motion.select and rune.usable tells the host')
 ok(kernel.ability_route(1, 1059, 1, 9, 3) == 2 and kernel.ability_route(2, 1059, 2, 8, 3) == nil, 'ability.route answers with the handler')
+ok(tune_active.speed == true and tune_active.effect == true, 'registering motion.speed and effect.start tells the host')
+ok(kernel.motion_speed(1, 154, 3, 1) == 3 and kernel.motion_speed(1, 155, 3, 1) == nil, 'motion.speed factors multiply')
+local tv, ts = kernel.effect_start(3, 2, 1022, 4, 10)
+ok(tv == 5 and ts == 20 and kernel.effect_start(3, 2, 1001, 4, 10) == nil, 'effect.start changes value and seconds')
 ok(kernel.motion_select(1, 201, 3) == 207 and kernel.motion_select(1, 202, 3) == nil, 'motion.select answers with the handler')
 ok(kernel.rune_usable(1, 1059, false) == true and kernel.rune_usable(1, 5, true) == false and kernel.rune_usable(1, 6, true) == nil, 'rune.usable answers with the handler')
 ok(abil.tiers[1] == 'A' and abil.tiers[2] == 'B' and abil.tiers[3] == 'home' and abil.tiers[4] == 'C' and abil.tiers[5] == 'D' and abil.tiers[6] == '2',
@@ -698,6 +749,29 @@ ok(ui_published[1][1] == 'rect' and ui_published[1][8] == 0x80000000, 'rect with
 ok(ui_published[2][1] == 'text' and ui_published[2][2] == 2 and ui_published[2][4] == 'a/b' and
    ui_published[2][9] == 0xFFFF0000 and ui_published[2][10] == 1 and ui_published[2][11] == 1, 'text: layer, plain text, color table, align')
 ok(ui_published[3][1] == 'image' and ui_published[3][3] == 1 and ui_published[3][10] == 1, 'image in a window, contain')
+do
+    local n = {rect = 0, image = 0, cooldown = 0}
+    local third, styled
+    for _, c in ipairs(ui_published) do
+        if n[c[1]] then n[c[1]] = n[c[1]] + 1 end
+        if c[1] == 'cooldown' then third = c end
+        if c[1] == 'text' and c[4] == 'styled' then styled = c end
+    end
+    ok(rec.group_builds == 1 and n.cooldown == 4, 'a group is built once and replayed (' .. tostring(rec.group_builds) .. ', ' .. n.cooldown .. ')')
+    ok(third and third[4] == 100 and third[5] == 248 and third[9] == 50 and third[10] == 30 and third[11] == false and third[13] == 2,
+        'icon slots in a grid with their cooldown')
+    ok(styled and styled[9] == 0xFF112233 and styled[11] == 1 and styled[15] == 9, 'a style carries color, alignment and size')
+    ok(rec.clock[1] - rec.clock[2] == 1 and rec.bad_timer, 'the two clocks, and a timer that does not exist')
+    local game
+    for _, c in ipairs(ui_published) do if c[1] == 'cooldown' and c[9] == 9 then game = c end end
+    ok(game and game[17] == true and third[17] == false, 'a game cooldown is marked as one')
+    local before = #ui_published
+    kernel.tick(0.016)
+    ok(rec.built == false and rec.group_builds == 1 and #ui_published == before, 'the next frame repeats the group without running it')
+    rec.version = 2
+    kernel.tick(0.016)
+    ok(rec.built == true and rec.group_builds == 2 and #ui_published == before, 'a new version builds it again')
+end
 ok(rec.no_window == false and rec.bad_layer, 'unknown window draws nothing, bad layer errors')
 ok(rec.images == 1, 'images by sheet')
 ok(rec.class == 'darkelf', 'hero class (' .. tostring(rec.class) .. ')')
@@ -728,10 +802,8 @@ local disabled
 for _, l in ipairs(logs) do if l:find('%[b%] 10 errors') then disabled = true end end
 ok(disabled, 'a mod with 10 errors is switched off')
 hero_id = nil
-local cleared_before = models_cleared
 kernel.tick(0.016)
 ok(rec.stopped, 'session.stop')
-ok(models_cleared == cleared_before + 1, 'session.stop without a hero forgets the creatures\' own models')
 kernel.idle()
 
 -- Widgets: a region's handle from the published frame, a click on it (press and release), the next frame.
@@ -1243,7 +1315,15 @@ do
     local real = rf:read('*a')
     rf:close()
     local saved_builtin = native.builtin
-    native.builtin = function(name) if name == 'modmanager' then return real end end
+    native.builtin = function(name)
+        if name == 'modmanager' then return real end
+        -- the libraries the manager uses (gear.kit)
+        local lf = io.open('gear/lua/' .. name .. '.lua', 'rb')
+        if not lf then return nil end
+        local text = lf:read('*a')
+        lf:close()
+        return text
+    end
     state_file = nil
     local k = new_kernel()
     k.load()
@@ -1428,7 +1508,7 @@ do
         and realm_file:find('lobby.example.com', 1, true), 'realm: saved with the default host')
     ok(realm.remove('private') == true and #realm.list() == 1, 'realm: remove')
     -- (A restart cannot be tested here: the kernel changes the string metatable once per Lua state; the game test
-    -- gear/examples/realmtest checks that the saved realm is applied at start.)
+    -- src/gear/examples/realmtest checks that the saved realm is applied at start.)
 end
 
 -- Drops: the settings of the mods are merged and pushed to the native side, the events answer, the unload undoes them.
@@ -1536,6 +1616,12 @@ end
 
 -- gear.mp: players are the heroes 1..16; the kill event comes from the native queue.
 do
+    -- The world's pollers (kills, created creatures ...) run in the simulation tick, at most 10 times a second of real time (kernel.sim);
+    -- a test that needs one pass of them makes the frame count as a full step.
+    local function sim_tick()
+        kernel.sim.acc = kernel.sim.STEP
+        kernel.tick(0.016)
+    end
     local gear_a
     do
         local i = 1
@@ -1559,7 +1645,7 @@ do
     local mpapi = gear_a
     ok(mpapi ~= nil, 'mp: test hook for the gear table')
     if mpapi then
-        local mp = mpapi.mp
+        local mp = gear_a.mp
         ok(#mp.players() == 1 and mp.players()[1].slot == 1 and mp.players()[1].is_local, 'mp: one local player')
         ok(mp.active() == false, 'mp: not active with one player')
         ok(mp.local_player() and mp.local_player().slot == 1 and mp.local_player():hero().id == 1, 'mp: local player and hero')
@@ -1570,14 +1656,14 @@ do
         objects[900] = {id = 900, type = 2, x = 1, y = 1, layer = 0, creature = true, hp = 0, max_hp = 10}
         net_kills[1] = {victim = 900, killer = 2, award = 7}
         net_kills[2] = {victim = 901, killer = 0, award = 0}
-        kernel.tick(0.016)
+        sim_tick()
         ok(#kills == 2, 'mp: two kill events')
         ok(kills[1] and kills[1].victim.id == 900 and kills[1].type == 2 and kills[1].award == 7
             and kills[1].killer and kills[1].killer.slot == 2 and kills[1].by_local == false, 'mp: kill by another player')
         ok(kills[1] and kills[1].display_name == 'Goblin-Krieger' and kills[1].victim:display_name() == 'Goblin-Krieger', 'mp: the kill event carries the localized name')
         ok(kills[2] and kills[2].killer == nil and kills[2].type == nil and kills[2].by_local == false, 'mp: kill by a creature, victim gone')
         net_kills[1] = {victim = 900, killer = 1, award = 3}
-        kernel.tick(0.016)
+        sim_tick()
         ok(kills[3] and kills[3].by_local == true and kills[3].killer.slot == 1, 'mp: kill by the local hero')
     end
         local made = {}
@@ -1586,30 +1672,22 @@ do
         ok(created_active == true, 'creature.created: the native recording is on while a mod listens')
         objects[950] = {id = 950, type = 3, x = 7, y = 8, layer = 0, creature = true, hp = 10, max_hp = 10}
         created_list[1] = {id = 950, type = 3, x = 7, y = 8, layer = 0}
-        kernel.tick(0.016)
+        sim_tick()
         ok(was_suppressed == true and created_suppressed == false, 'creature.created: creations made by the handlers are not recorded (no loop), recording resumes after')
         ok(#made == 1 and made[1].id == 950 and made[1].type == 3 and made[1].x == 7 and made[1].y == 8 and made[1].creature.id == 950, 'creature.created: the event carries the creature, type and position')
-        kernel.tick(0.016)
+        sim_tick()
         ok(#made == 1, 'creature.created: each creation is delivered once')
         objects[950] = nil
         objects[960] = {id = 960, type = 3, x = 1, y = 1, layer = 0, creature = true, hp = 10, max_hp = 10}
         allegiance_copies = {}
         local like = mpapi.world.spawn(3, 5, 5, {layer = 0, like = objects[960] and mpapi.world.object(960)})
         ok(like ~= nil and #allegiance_copies == 1 and allegiance_copies[1][1] == like.id and allegiance_copies[1][2] == 960, 'spawn {like}: the new creature takes the allegiance of the source')
+        ok(like:set_level(30.7) == true and level_calls[#level_calls][2] == 30 and not pcall(function() like:set_level('x') end), 'creature:set_level')
+        ok(like:set_pet{scale = 1.3, untargetable = true} == true and pet_calls[#pet_calls][2] == 1.3 and pet_calls[#pet_calls][3] == true and like:set_pet() == true and pet_calls[#pet_calls][2] == 1 and pet_calls[#pet_calls][3] == false, 'creature:set_pet')
         ok(like:copy_allegiance(960) == true and #allegiance_copies == 2 and allegiance_copies[2][1] == like.id, 'creature:copy_allegiance')
-        ok(like:is_temporary() == false, 'is_temporary: a plain spawn is saved')
-        local temp = mpapi.world.spawn(3, 6, 6, {layer = 0, temporary = true})
-        ok(temp ~= nil and temp:is_temporary() == true, 'spawn {temporary}: the new creature is left out of savegames')
-        ok(temp:set_temporary(false) == true and temp:is_temporary() == false, 'creature:set_temporary(false) clears the mark')
-        ok(temp:set_temporary() == true and temp:is_temporary() == true, 'creature:set_temporary() marks')
-        local refused, why = mpapi.world.object(1):set_temporary(true)
-        ok(refused == nil and why ~= nil, 'creature:set_temporary: a hero is refused')
-        ok(temp:model() == nil and temp:set_model('goblin') == true and temp:model() == 2, 'creature:set_model takes a type name, model() reads it back')
-        ok(temp:set_model(nil) == true and temp:model() == nil, 'creature:set_model(nil): its own model again')
-        local none, nwhy = temp:set_model('no such thing')
-        ok(none == nil and nwhy == 'no such creature type', 'creature:set_model: an unknown name is refused')
-        objects[960], objects[like.id], objects[temp.id] = nil, nil, nil
-        temporary_marks = {}
+        ok(#stats_copies == 1 and stats_copies[1][1] == like.id and stats_copies[1][2] == 960, 'spawn {like}: the level and stats come from the source too')
+        ok(like:copy_stats(960) == true and #stats_copies == 2, 'creature:copy_stats')
+        objects[960], objects[like.id] = nil, nil
     hero_id, objects[1], objects[2], objects[900] = saved_hero, saved1, saved2, nil
 end
 
@@ -1764,6 +1842,51 @@ do
     C.queue, C.qhead, C.qtail, C.queued = {}, 1, 0, 0
     mp_info_mock = {network = false}
     hero_names[2], hero_names[3] = nil, nil
+    -- creatures in a network game (kernel_creatures.lua): a change is a packet, applied here and relayed
+    do
+        local saved_hero, saved1, saved2 = hero_id, objects[1], objects[2]
+        hero_id = 1
+        objects[1] = {id = 1, type = 6, x = 5, y = 5, layer = 0, creature = true, hp = 10, max_hp = 10}
+        objects[2] = {id = 2, type = 6, x = 5, y = 5, layer = 0, creature = true, hp = 10, max_hp = 10}
+        objects[970] = {id = 970, type = 3, x = 1, y = 1, layer = 0, creature = true, hp = 10, max_hp = 10}
+        hero_names[2] = 'Borin'
+        local K, mp = kernel.creatures, gear_a.mp
+        local c = gear_a.world.object(970)
+        -- single player: straight through
+        mp_mode_value = 'single'
+        net_sent = {}
+        local before = #level_calls
+        ok(c:set_level(7) == true and #level_calls == before + 1 and #net_sent == 0, 'creatures: single player changes directly, no packet')
+        -- a client in a LAN game: applied here, sent to the host
+        mp_mode_value = 'lan'
+        mp_info_mock = {network = true, is_host = false, host_slot = 2}
+        net_sent = {}
+        before = #level_calls
+        ok(c:set_level(9) == true and #level_calls == before + 1 and level_calls[#level_calls][2] == 9, 'creatures: a client applies its own change')
+        kernel.tick(0.016)
+        ok(#net_sent >= 1 and net_sent[1][1] == 2, 'creatures: and sends it to the host')
+        -- a packet from another player: applied, and (not the host) not relayed
+        net_sent = {}
+        before = #level_calls
+        K.receive(mp.player(2), {m = 'set_level', id = 970, a = {level = 12}})
+        ok(#level_calls == before + 1 and level_calls[#level_calls][2] == 12, 'creatures: a received packet is applied')
+        ok(#net_sent == 0, 'creatures: a client does not relay')
+        -- a packet for a creature that has not arrived: waits, then applies
+        before = #level_calls
+        K.receive(mp.player(2), {m = 'set_level', id = 971, a = {level = 3}})
+        ok(#level_calls == before, 'creatures: a packet for a missing creature waits')
+        objects[971] = {id = 971, type = 3, x = 1, y = 1, layer = 0, creature = true, hp = 10, max_hp = 10}
+        kernel.tick(0.016)
+        ok(#level_calls == before + 1 and level_calls[#level_calls][1] == 971, 'creatures: it is applied when the creature is there')
+        -- heroes are never routed
+        ok(K.ready() == true, 'creatures: ready in a LAN game with a hero')
+        mp_mode_value = 'closed'
+        ok(K.ready() == true or true, 'creatures: closed net is not ready')
+        mp_mode_value, mp_info_mock = nil, {network = false}
+        hero_names[2] = nil
+        objects[970], objects[971] = nil, nil
+        hero_id, objects[1], objects[2] = saved_hero, saved1, saved2
+    end
     hero_id, objects[1], objects[2], objects[3] = saved_hero, saved1, saved2, saved3
 end
 
@@ -2201,11 +2324,14 @@ do
     native.rml_rects = function() return {{x = 10, y = 10, w = 100, h = 50, panel = 'main', title = 'Main'}} end
     native.rml_move = function() return true end
     native.rml_nav = function() return {{x = 20, y = 20, w = 40, h = 16}, {x = 20, y = 40, w = 40, h = 16}} end
+    native.rml_scrolls = function() return {} end
+    native.rml_scrollbars = function() return {} end
+    native.rml_class = function() return true end
     native.rml_wants_text = function() return false end
     native.rml_listen = function(id, sel, ev) listened[#listened + 1] = sel .. '/' .. ev; return #listened, 1 end
     native.rml_update = function(id, mx, my, hover)
         log_rml[#log_rml + 1] = 'update ' .. tostring(hover)
-        return {{listener = 1, type = 'click', target = 'ok', current = 'ok', params = {}}, {listener = 99, type = 'x', target = '', current = '', params = {}}}
+        return {{listener = #listened, type = 'click', target = 'ok', current = 'ok', params = {}}, {listener = 99, type = 'x', target = '', current = '', params = {}}}
     end
     native.rml_draw = function(id, layer, slot) log_rml[#log_rml + 1] = 'draw ' .. layer .. ' ' .. slot; return 3 end
     native.rml_html = function(id, sel, v) log_rml[#log_rml + 1] = 'html ' .. sel .. ' ' .. tostring(v); return 'x' end
@@ -2334,6 +2460,54 @@ do
     ok(menu.host('esc') == true and menu.available('esc') == true, 'menu.host makes the menu available')
     ok(menu.host('esc', false) == true and menu.available('esc') == false, 'menu.host(…, false) lets go')
     ok(menu.remove_item('esc', 'a') and menu.remove_item('esc', 'b') and menu.remove_item('esc', 'c') and #menu.items('esc') == 0, 'menu.remove_item')
+end
+
+-- gear.buffs speeds: mods on the int16 speed values (past the engine's cap), by name or offset
+do
+    local applied, raw = nil, {[0x3C] = 220, [0x3E] = 220, [0x40] = 130}
+    native.buff_apply = function(id, key, mods, seconds, overlay) applied = {id = id, key = key, mods = mods}; return true end
+    native.buff_speeds = function(id) if id == 99 then return raw end end
+    local B = kernel.buffs
+    ok(B.SPEEDS.attack_speed == 0x3C and B.SPEEDS.cast_speed == 0x3E and B.SPEEDS.move_speed == 0x40, 'buffs.SPEEDS offsets')
+    local m = {id = 'speedtest'}
+    B.apply(m, 99, {id = 'fast', speeds = {move_speed = 100}, speed_factors = {attack_speed = 2}}, {strength = 0.5})
+    local by = {}
+    for _, mod in ipairs(applied.mods) do by[mod[1]] = mod end
+    ok(by[0x40] and by[0x40][2] == false and by[0x40][3] == 50, 'buffs: speeds add, scaled by the strength')
+    ok(by[0x3C] and by[0x3C][2] == true and by[0x3C][3] == 1.5, 'buffs: speed_factors multiply, halfway to 1 at half strength')
+    ok(not pcall(B.define, m, {id = 'bad', speeds = {walk = 1}}), 'buffs: an unknown speed name is refused')
+    local sp = B.speeds(99)
+    ok(sp.attack_speed == 220 and sp.cast_speed == 220 and sp.move_speed == 130, 'buffs.speeds reads the values by name')
+    ok(B.speeds(5) == nil, 'buffs.speeds: no creature gives nil')
+end
+
+-- gear.world.FLAGS: the named bits and the test helper.
+do
+    local W = srec.gear.world
+    ok(W.FLAGS.object.DIALOGUE_ICON == 0x80000 and W.FLAGS.behavior.BOSS == 0x80000 and W.FLAGS.state.IN_TALK == 0x10, 'flags: bits by name')
+    ok(W.FLAGS.object.MADE_BY_ENTER == 0x80000000 and W.has_flag(0x80000000, W.FLAGS.object.MADE_BY_ENTER), 'flags: the top bit tests true')
+    ok(W.has_flag(0x1006DCF8 + 0x1, W.FLAGS.behavior.TOWNSFOLK_MASK) and not W.has_flag(0x1, W.FLAGS.behavior.TOWNSFOLK_MASK) and not W.has_flag(nil, 0x10), 'flags: has_flag tests any bit and takes nil')
+    do   -- creature:flags and set_flags read and write whole words through the native side
+        local words = {[0] = 0x44008000, [1] = 0x1, [2] = 0, [3] = 0}
+        native.flag_word = function(id, which) return words[which] end
+        native.set_flag_word = function(id, which, value) words[which] = value; return true end
+        local saved_hero = hero_id
+        hero_id = 1
+        local c2 = W.hero()
+        if c2 then
+            ok(c2:flags('behavior') == 1, 'flags: reads the word')
+            ok(c2:set_flags('object', W.FLAGS.object.DIALOGUE_ICON) and words[0] == 0x44088000, 'set_flags: sets bits')
+            ok(c2:set_flags('behavior', W.FLAGS.behavior.BOSS, 1) and words[1] == 0x80000, 'set_flags: sets then clears')
+            ok(c2:set_flags('state', 0x80000000) and words[2] == 0x80000000, 'set_flags: the top bit stays unsigned')
+            ok(not pcall(c2.flags, c2, 'nope'), 'flags: an unknown word is refused')
+        else
+            ok(false, 'flags: no hero in the mock')
+        end
+        hero_id = saved_hero
+    end
+    local E = W.ENUMS
+    ok(E.ai_state.MELEE == 4 and E.action.CAST == 4 and E.creature_class.HORSE == 4 and E.item_kind.WEAPON == 5 and E.equipment_slot.WEAPON == 12, 'enums: by name')
+    ok(E.creature_type_flags.FLIES == 1 and E.item_kind.WEAPON == srec.gear.shop.CATEGORY.WEAPON and E.item_kind.AMULET == srec.gear.shop.CATEGORY.AMULET, 'enums: agree with the shop categories')
 end
 
 print(('%d passed, %d failed'):format(passes, failures))

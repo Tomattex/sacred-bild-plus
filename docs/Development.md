@@ -163,7 +163,7 @@ For development, symlink `ddraw.dll`/`ddraw.pdb` in the game folder to the build
 
 ## Sacred Gear
 
-Sources are in `gear/`. Sacred Gear links the code it shares with SacredBild (log, patches and hooks, signature search)
+Sources are in `gear/` (upstream's `src/gear/`, folder for folder: an upstream change to `src/gear/x` is `gear/x` here). Sacred Gear links the code it shares with SacredBild (log, patches and hooks, signature search)
 from the `sacred_core` library. Building: part of the normal build (`out/build/msvc-x86/RelWithDebInfo/SacredGear.dll`;
 `-DSACREDGEAR=OFF` leaves it out); vcpkg provides LuaJIT, statically linked. The engine facts it relies on are in
 [RE notes](RE_NOTES.md#objects-items-saving-and-the-ui-pass-sacred-gear).
@@ -171,26 +171,26 @@ from the `sacred_core` library. Building: part of the normal build (`out/build/m
 | Path | What it is |
 |---|---|
 | `gear/main.cpp` | DLL entry: one instance per process, signatures, hooks; headless in `gameserver.exe` (file overlay only) |
-| `gear/lua_host.*` | The LuaJIT state on the engine thread, native functions for the kernel, time budget |
-| `gear/lua/kernel.lua` | The trusted Lua side (embedded as a resource): manifests, load order, sandboxes, events, table views, the mod catalog (settings, key binds, live load and unload, `gear_mods.json`) |
+| `gear/lua_host.*`, `lua_native.h`, `*_lua.cpp` | The LuaJIT state on the engine thread, the time budget and the kernel calls; the native functions for the kernel, each area's in a `*_lua.cpp` next to its module (`world/world_lua.cpp`, `items/items_lua.cpp`, `ui/ui_lua.cpp`, `save_lua.cpp` ...), the helpers they share in `lua_native.h` |
+| `gear/lua/kernel*.lua`, `kernel.parts` | The trusted Lua side, in parts by area joined in the order of `kernel.parts` into one chunk (one scope) at build time and embedded as a resource: manifests, load order, sandboxes, events, table views, the mod catalog (settings, key binds, live load and unload, `gear_mods.json`) |
 | `gear/lua/modmanager.lua` | The Mods screen, loaded as the mod `gear-mods`; the only mod that gets the kernel's `admin` table |
 | `gear/lua/*.lua` | Libraries shipped in the DLL (`fmt`, `lookup`, `store`, `toast`, ...) |
 | `gear/hooks.*` | The engine hooks: the per-frame tick (the game's per-frame zoom function: anything replacing that call must still let it run) |
-| `gear/world.*`, `party.*`, `inventory.*` | Objects through the game's object manager; companions; containers and item export |
-| `gear/ui.*`, `itemicon.*`, `replace.*` | Mod drawing (draw commands, the hooks in the UI pass, Direct3D 7 quads with the game's states saved and restored, fonts and UI images, window and UI state queries); item icons; replaced windows |
-| `gear/pickup.*`, `drops.*` | Pickup rules; drop hooks ([Gear drops](GearDrops.md)) |
+| `gear/world/world.*`, `party.*`, `inventory.*` | Objects through the game's object manager; companions; containers and item export |
+| `gear/ui/ui.*`, `itemicon.*`, `replace.*` | Mod drawing (draw commands, the hooks in the UI pass, Direct3D 7 quads with the game's states saved and restored, fonts and UI images, window and UI state queries); item icons; replaced windows |
+| `gear/items/pickup.*`, `drops.*` | Pickup rules; drop hooks ([Gear drops](GearDrops.md)) |
 | `gear/overlay.*` | The file overlay and delta patches |
-| `gear/rml.*` | RmlUi for `gear.ui.rml`: its system, file and render interfaces (meshes recorded as draw commands, `Kind::Mesh` in `ui.cpp`), a context per document, element access and the event queue for Lua. Documents read only the mod's own folder |
+| `gear/ui/rml.*` | RmlUi for `gear.ui.rml`: its system, file and render interfaces (meshes recorded as draw commands, `Kind::Mesh` in `ui.cpp`), a context per document, element access and the event queue for Lua. Documents read only the mod's own folder. Clean documents are not updated or rendered again and are drawn from retained vertex buffers (`Kind::Retained`, [RmlRetained.md](RmlRetained.md)) |
 | `gear/netmsg.*`, `gear/realm.*` | Custom net messages; the lobby host and port of the network menu |
 | `gear/chat.*`, `input.*`, `padnav.*`, `itemtip.*`, `text.*`, `gamecfg.*`, `sitehook.*` | Chat lines; remapping the game's keys; the controller on mod UI; item tooltips; game text; `Settings.cfg`; engine hook sites (`gear.hooks`) |
 | `gear/save.*`, `savegames.*` | Saving and loading; the savegame list and per-savegame mod data |
-| `gear/keyblock.*`, `gear/pipe.*` | The keyboard kept from the game while a screen captures it; named pipe clients |
+| `gear/ui/keyblock.*`, `gear/pipe.*` | The keyboard kept from the game while a screen captures it; named pipe clients |
 | `gear/automation.*` | Automation: options, input isolation, UI state, savegame loading, screenshots |
 | `gear/tables.*` | The engine's data tables, read in place with bounds and fault checks |
-| `gear/host_guard.*` | Which exes Sacred Gear runs in: any but `gameserver.exe` and blocked third-party builds (by code hash, banner, name) |
-| `gear/game/gear_addr.h`, `gear_sigs.inc` | The sacred.exe addresses Sacred Gear uses; their signatures (generated by `tools/gen_gear_sigs.py`) |
+| `src/host_guard.*` (in `sacred_core`) | Which exes Sacred Gear runs in: any but `gameserver.exe` and blocked third-party builds (by code hash, banner, name) |
+| `gear/engine/gear_addr.h`, `gear_sigs.inc` | The sacred.exe addresses Sacred Gear uses; their signatures (generated by `tools/gen_gear_sigs.py`) |
 | `gear/meta/*.lua` | The LuaLS annotations of the API: the source of `docs/GearApi.md` and of the MDK |
-| `gear/mdk/`, `gear/dist/mdk/` | The MDK's own files (README, template, tools); the generated kit (committed) |
+| `gear/mdk/` | The MDK's own files (README, template, tools); the kit itself is generated (`tools/gen_gear_mdk.py`) and published by CI, not committed |
 | `gear/examples/`, `gear/tests/kernel_test.lua` | Example mods and automation tests; the kernel's tests with the native side mocked (`luajit gear/tests/kernel_test.lua`) |
 
 **With SacredBild.** `ddraw.dll` exports `SacredBild_UiPushFrame(window, confine)`, `SacredBild_UiPopFrame()`,
@@ -210,17 +210,18 @@ Without SacredBild the layout is drawn as the game draws it and game windows sta
 The annotations in `gear/meta/*.lua` are part of the API: a change to what the Lua side offers is not done until
 they say so.
 
-1. Change the code (`gear/lua/kernel.lua`, and the native tables in `gear/lua_host.cpp`).
+1. Change the code (the kernel part of the area, `gear/lua/kernel_<area>.lua`, and the native tables in the area's `*_lua.cpp`).
 2. Change the matching annotation: a new function gets a description, `---@param` and `---@return` lines; a new
    field a `---@field`; a new option goes into the options class of the function; a new event gets a `gear.on`
    overload and a `GearEventName` entry.
-3. Run `python tools/gen_gear_api_docs.py` (rewrites `docs/GearApi.md`; never edit that file), `python
-   tools/gen_gear_mdk.py` (rewrites `gear/dist/mdk`) and `python tools/check_gear_api.py`.
+3. Run `python tools/gen_gear_api_docs.py` (rewrites `docs/GearApi.md`; never edit that file) and `python
+   tools/check_gear_api.py`. The MDK is built from the same sources by CI (`python tools/gen_gear_mdk.py` builds it locally
+   in `out/mdk`).
 
-`check_gear_api.py` reads `kernel.lua` and `lua_host.cpp` as text and compares names both ways (functions, fields,
+`check_gear_api.py` reads the kernel's parts and `lua_host.cpp` with every `*_lua.cpp` as text and compares names both ways (functions, fields,
 events, options, manifest keys); types and signatures are reviewed by hand. It also fails if `docs/GearApi.md` is not
 what the generator produces. If it cannot find a place in the code it expects, the code changed shape: update the check
-rather than silence it. CI runs `gen_gear_mdk.py --check`.
+rather than silence it. Run it with the kernel tests (`luajit gear/tests/kernel_test.lua`).
 
 The format:
 
@@ -246,9 +247,23 @@ Python 3 with `pefile` and `capstone`, `SACRED_ENG` as for SacredBild's tools:
 
 | Tool | Does |
 |---|---|
-| `tools/gen_gear_sigs.py` | Writes `gear/game/gear_sigs.inc` from the entries listed in it |
-| `tools/check_gear_overlap.py` | Fails if a Sacred Gear signature window overlaps one SacredBild patches, or the other way round |
+| `tools/gen_gear_sigs.py` | Writes `gear/engine/gear_sigs.inc` from the entries listed in it |
+| `tools/check_gear_overlap.py` | Fails if Sacred Gear and SacredBild patch the same bytes (two Detours hooks of one function are fine: they chain). Signatures are searched in the exe file's code, so a patch of one never hides the bytes the other's signatures read |
 | `tools/check_gear_api.py` | Fails if the annotations and the Lua API disagree, or `docs/GearApi.md` is out of date |
 | `tools/gen_gear_api_docs.py` | Writes `docs/GearApi.md` from `gear/meta/*.lua` and `docs/GearApi.head.md` |
-| `tools/gen_gear_mdk.py` | Writes `gear/dist/mdk` (`--check`: fails if it is stale; `--zip`: the release zip) |
+| `tools/gen_gear_mdk.py` | Writes the MDK to `out/mdk/sacred-gear-mdk` (`--zip`: also the zip); CI runs it and publishes the kit |
 
+## Per-mod profiling
+
+Start the game with the environment variable `SACREDGEAR_PROF` set (any value; `nogc` also stops Lua's garbage collector). Without it the
+profiler does not exist: the kernel pays one nil test per handler call and the native side one bool test per scope.
+
+Every 5 s Gear writes the cumulative counters of the older profiler (`PROFC` native scopes, `PROFL` per native / handler / tick phase)
+and, new, the window since the last report as `PROFM` lines: one header (role `single` / `host` / `client`, frames, simulation ticks, the kernel
+tick's total and worst time), one line per mod and one per kernel tick phase. A mod line holds the mod's own time (the time of the handlers it
+triggers in other mods is theirs, not its) split into `frame`, `draw`, `sim` (`simulation.tick`), `timer`, `task`, `net` (`gear.net` channel
+handlers), `pipe`, `input` (keys, menus), `ui` (panel pages), `other` (all other events) and `idle`, the worst frame and worst simulation tick of the
+mod, and its costliest handlers. `python tools/gear_prof_report.py SacredGear.log [--last N] [--phases] [--csv]` adds the windows up and prints a table
+(ms per second of play, per frame, per simulation tick); give it the logs of the host and of a client to compare them. What is not counted: the native
+side of a mod's RmlUi document renders (they are in the `PROFC` lines), and `gear.mp` channel messages (they reach the mods' own handlers, which are counted).
+Tests without the game: `SACREDGEAR_PROF=1 luajit gear/tests/prof_test.lua`.

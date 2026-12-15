@@ -1,4 +1,5 @@
 #include "game/gear_nav.h"
+#include "bild_gear.h"
 #include "game/ui_canvas.h"
 #include "input/gamepad.h"
 #include "input/input_mode.h"
@@ -13,13 +14,7 @@
 
 namespace
 {
-    // The layout Gear reports (its Ui::Command space); POD so that the DLLs need no shared headers.
-    struct NavStop
-    {
-        float x, y;
-        float left, top, width, height;
-        int32_t kind;
-    };
+    using NavStop = SacredBild_NavStop;     // the layout Gear reports (its Ui::Command space)
     constexpr int kModal = 1, kWindow = 2;
     constexpr int kMaxStops = 512;
     constexpr ULONGLONG kStaleMs = 600;

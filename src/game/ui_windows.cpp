@@ -1,4 +1,5 @@
 #include "game/ui_windows.h"
+#include "bild_gear.h"
 #include "game/sacred_addr.h"
 #include "game/ui_nav.h"
 #include "log.h"

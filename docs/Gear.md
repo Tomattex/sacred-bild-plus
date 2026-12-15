@@ -18,9 +18,7 @@ repository next to SacredBild but independent of it: it works with SacredBild, w
 
 Supported executable: the **English** GOG `Sacred.exe` (PE timestamp `0x452F85C7`). Sacred Gear finds the game's code
 by byte signatures, like SacredBild, so other builds with the same code may work; if a signature isn't found, Sacred
-Gear logs it and leaves that feature off. It runs in the game under any file name (a copy patched for large addresses,
-an HD launcher's copy), never in `gameserver.exe`, and refuses to load into third-party builds whose makers don't want
-it (SacredClosedNet.exe: by the hash of its code, its build banner or its name; `SacredGear-blocked.log` says so).
+Gear logs it and leaves that feature off.
 
 ## Install
 
@@ -83,6 +81,7 @@ end)
 | `description`, `author` | Shown in the Mods screen |
 | `priority` | Lower loads first (default 0); ties load by id. The player's load order (below) comes before it |
 | `requires` | Ids that must load first; the mod is skipped if one is missing (and off while one of them is off) |
+| `recommended` | Ids of mods that go well with this one (`id`, or `id>=version`). Gear ignores it; the external Mod Manager shows it and offers the missing ones on install |
 | `enabled` | `false`: off until the player switches it on in the Mods screen (a default, not a lock) |
 | `settings`, `keys` | Declared settings and key binds: the [Mod manager](#mod-manager) builds their pages |
 | `config` | Default values for `gear.config`; `config.lua` in the mod's folder (a table, values only) overrides them. For what has no screen (lists, self test switches). A declared setting with the same id takes its default from there. |
@@ -102,12 +101,64 @@ Custom events have a dot in their name (`twitch.command`; `session.*`, `gear.*` 
 fired with `gear.emit`. A mod that publishes events for other mods declares them with `gear.events.declare`
 ([Hooks between mods](GearApi.md#hooks-between-mods-gearevents)).
 
+### Rebalancing combat arts and spells
+
+| What | How |
+|---|---|
+| Damage per art level | Change the ability record in `gear.data.abilities[id]`: a value at level L is `base + L * per_level` (spells: `damage_*_base` / `damage_*_per_level`; combat arts: `effect_base` / `effect_per_level`, whose meaning depends on the art). For another curve, scale the hit in a `damage` handler with `attacker:casting()` and `attacker:ability(art).level`. `casting()` stays set after a cast, so check `attacker:action() == 'ability'` too or later plain hits are scaled as well (spells use the action `busy`, and a projectile may hit after the action ended). |
+| Animation and cast speed, per art | `gear.on('motion.speed', function(m) if m.art == 1022 then return 2 end end)`: a factor on the playback of the hero's motion. The action's steps follow the clip, so a transformation is over sooner. `m = {id, type, slot, speed, art}`; `art` stays set after a cast, so a motion that follows (walking, standing) may carry it too. Heroes only (companions included). |
+| Speed while a buff runs | `gear.buffs` `speeds` / `speed_factors`. |
+| How long buffs last | `gear.on('effect.start', function(e) if e.source == 21 then e.seconds = e.seconds * 2 end end)`: every timed entry the game puts in a creature's effect list (`creature:effects()`): `e = {creature, effect, source, value, seconds}`, `value` and `seconds` writable. For damage over time `value` is per second. Entries a mod adds with `creature:add_effect` are not asked about. |
+| How long crowd control spells hold | The spell record's `param0_base` / `param0_per_level` (for the spells that keep their duration there). |
+
+In a network game every computer needs the same mod: each computer asks `effect.start` itself, with the game's own seconds, so all of
+them have to give the same answer. `motion.speed` speeds up the cast on the computer that controls the hero; the other computers play
+that hero's motion with `m.art` nil, so a handler that goes by the art leaves it at its normal speed there. The example `arttunetest`
+shows all three knobs and tests them (in single player).
+
+### Which UI to use
+
+**UI that is always on screen (buff and skill icons, cooldowns, bars, counters, any HUD element) is drawn with
+`gear.ui`'s immediate drawing, not with RmlUi.** It is drawn every frame for as long as the game runs, and an RmlUi
+document that changes every frame costs several times as much. RmlUi is for windows and screens the player opens.
+
+Keep the HUD cheap:
+
+1. Draw it inside `ui.group(key, version, fn)`. `fn` runs only when `version` changes; until then Gear repeats the
+   drawing. Put everything the drawing depends on into `version` (the entries, their end times, the position).
+2. Let Gear animate: `ui.cooldown` and `ui.icon_slot` move their shade and number every frame from `ends`, so a
+   running timer needs no new `version`. Use `timer = 'game'` with `gear.clock.game()` for anything that should stop
+   while the game is paused, such as buffs.
+3. Read the data a few times a second, not every frame.
+4. Draw calls are batched by Gear: quads of the same picture or font that do not overlap something drawn between them
+   go out together, so draw rows of boxes the plain way and do not merge or reorder by hand.
+5. Make it a `bare` panel (`ui.panel(..., {bare = true})`), so the layout editor (ALT) can move it.
+
+```lua
+local version, buffs, read_at = 0, {}, 0
+gear.on('draw', function()
+    if gear.time() - read_at >= 0.2 then
+        read_at = gear.time()
+        buffs, version = read_buffs()        -- your function: the entries, and a text that changes when they do
+    end
+    local p = gear.ui.panel('buffs', 'Buffs', 600, 16, 200, 44, {bare = true})
+    gear.ui.group('buffs', version .. ' ' .. p.x .. ' ' .. p.y, function()
+        local cell = gear.ui.grid(p.x, p.y, {width = 30, gap = 4})
+        for i, b in ipairs(buffs) do
+            local x, y = cell(i)
+            gear.ui.icon_slot(x, y, 30, {image = b.image, ends = b.ends, duration = b.seconds, timer = 'game',
+                tooltip = b.name})
+        end
+    end)
+end)
+```
+
 ### When mods run
 
 The mods load with the first in-game frame (with [automation](#automation) on: in the main menu already). All mod
 code runs on one thread at a time: in game the engine thread, between the game's update and the drawing of the frame,
 so handlers see the frame's state, never a half-updated one, and need no locks. Timers (`gear.after`, `gear.every`)
-count real seconds while the game runs frames; `gear.task(fn)` runs code that may wait (`gear.wait`,
+count real seconds while the game runs frames (`gear.clock.game()` is the clock that stops with the game); `gear.task(fn)` runs code that may wait (`gear.wait`,
 `gear.wait_until`).
 
 ### What a mod gets
@@ -145,9 +196,16 @@ Rules that hold across the API:
 - **HTML/CSS documents (prototype):** `gear.ui.rml` loads a `.rml` document and its `.rcss` styles from the mod's folder
   ([RmlUi](https://mikke89.github.io/RmlUiDoc/): `div`, `button`, `input`, flexbox, `:hover`, animations) and draws it every frame
   with `doc:draw()`; `doc:on('#ok', 'click', fn)` calls Lua, `doc:text`, `doc:class`, `doc:style` and `doc:value` change the
-  document. Every button, link and input is a pad stop, a focused text field takes the keyboard, the default font is Segoe UI, and the
+  document. A document that nothing changed costs almost nothing per frame: it is laid out, walked and drawn again only when an input,
+  a change from Lua or an animation calls for it, and its vertices stay on the GPU ([RmlRetained.md](RmlRetained.md)); setting the same
+  value, text or class again every frame does not count as a change. Every button, link and input is a pad stop, a focused text field takes the keyboard, the default font is Segoe UI, and the
   game's own UI images are available as `gear:image/<id>`, CSS `transform` works. No JavaScript, no filters or drop shadows yet. Web-style conveniences work: `@font-face` with `url()` (icon fonts: `.home::before { content: "\e88a" }`), templates and styles shared between mods as `@mod-id/path` (a mod lists what it shares as `exports` in `mod.lua`), `gear.kit` widgets that look the same in Gear's plain style and in the theme, and developer hot reload (an empty file `mods\.rml-hot`, or the environment variable `GEAR_RML_HOT`). See
   [HTML/CSS documents](GearApi.md#htmlcss-documents-gearuirml) and `gear/examples/rmldemo`.
+- **Merchants' stock:** `gear.shop` and the `shop.stock` event hook the game's own shop code. A merchant's wares sit on three pages
+  (its tabs), each a stock grid; the game fills them when another merchant is opened and only swaps a few wares when the same one is
+  opened again. `shop.stock` fires after the game did that (once per page, with the reason), and a handler adds wares with
+  `gear.shop.add{category, quality, level}` or removes them, so what a mod adds stays until the game resets the page: a mod never rolls on
+  every opening. See [Shops](GearApi.md#shops-gearshop).
 - **Item data:** `gear.inv.values(item)` decodes an item's resolved value record (level, requirements, damage, attack, defense,
   protection, the eight bonus slots with code, attribute and stored value, and the records its sockets merged in), and
   `gear.inv.bonus_text(item, entry, slot)` gives the game's own tooltip line for one bonus slot (the engine's routine, so the
@@ -184,6 +242,20 @@ settings, a file, a savegame's data, a message to a server) follows these rules:
   resolves to nothing as it is, so it survives an update that adds the type. The reader accepts both forms for good.
 - **Protocols.** What a server understands stays what it understands: add the id next to the name instead of replacing it.
 
+### Packs and layers (`vfs`)
+
+A mod with many files (a few thousand map tiles, say) can keep them in a few pack files. A pack is a ZIP archive (files stored or deflated, no encryption, no ZIP64), by convention `*.pak` or `*.gpak`. `mod.lua` lists the packs as layers, in order:
+
+```lua
+vfs = {
+    {file = 'resources/data01.pak', mount = '/'},      -- the pack's ui/a.jpg is the mod's ui/a.jpg
+    {file = 'resources/patch.pak'},                      -- mount defaults to '/'; a later layer wins over an earlier one
+    {file = 'resources/maps.pak', mount = 'ui/maps'},    -- the pack's x.jpg is the mod's ui/maps/x.jpg
+},
+```
+
+All layers are merged when the mod loads into one ordered index (path, case-insensitive, to the pack and entry that win), so a lookup is one search and `gear.vfs.list` is a range of the index. A file in the mod's folder on disk wins over every layer, so a pack can be patched by dropping a file in. Without `vfs`, every `*.gpak` in the mod's folder is mounted at `/` in name order. Each pack is opened once and only its directory is read; a file is a positioned read at its offset (and an inflate when deflated), with no file open, permission check or virus scan per file and nothing of the pack held in the 32-bit address space, and copying or downloading the mod is a few files. Documents, style sheets, templates and images (PNG, TGA, JPG, DDS) of RmlUi read through the layers, and so does `gear.vfs.read(path)` / `exists(path)` / `list(prefix)`; Lua files, fonts and `mod:` paths of the Lua API do not yet. Build a pack with any ZIP tool, e.g. `zipfile.ZipFile('x.pak', 'w', zipfile.ZIP_STORED)` for files that are compressed already.
+
 ## Replacing game files (file overlay)
 
 A mod can ship data files that the game opens instead of its own. `mods/<id>/overlay.txt` has one rule per line
@@ -214,6 +286,8 @@ the patch was made for is served unpatched and logged.
 
 - **Bytes:** `return {size = n, crc32 = 0x..., ops = {{offset, 'hex'[, replaced]}, ...}}`: offsets in the original,
   ascending; the hex bytes replace `replaced` bytes (default: as many as there are).
+  The data of an op may also be a table of pieces, each a hex string or a fill `{byte, count}` (run-length encoding of long runs of one value):
+  `{4096, {'0a0b', {0, 4096}, 'ff'}}` is `0a0b`, 4096 zero bytes, `ff`. Needs a Sacred Gear with run-length ops; a plain hex string works everywhere.
 - **`kind = 'words'`**, for tables of 32-bit words like `balance.bin`: `ops = {{first word index, {value, ...}}, ...}`
   (a value is an unsigned integer or `{f = float}`), and for tables of records `records = {first = word index of
   record 0, words = words per record, fields = {name = word in the record}}` with `edits = {{record = n | records =
@@ -338,10 +412,25 @@ built-in code draws a small **Paste** button inside it at its right end. A click
 been typed (line breaks and tabs become spaces; the box applies its own length limit, 63 characters for the character name). It needs the mouse
 (the controller has the game's own on-screen keyboard) and no mod. Under the hood: `native.ui_text_focus()` finds the focused `cUI_EditControl`
 (`cUI_Manager` +0x148, checked against its RTTI name and against its parents being shown: the game leaves the focus flag on the control of a closed
-window) and gives its rect in the 1024x768 layout, `native.ui_type_text()` posts the characters as `WM_CHAR` to the game window; both are in `gear/ui.cpp`,
+window) and gives its rect in the 1024x768 layout, `native.ui_type_text()` posts the characters as `WM_CHAR` to the game window; both are in `gear/ui/ui.cpp`,
 the button is the end of `gear/lua/modmanager.lua`.
 
 The button shows only for a box that takes typing and whose window is open: not on the savegame screen's quicksave box, not while the screen is loading (no box takes typing there), not on the box a closed window left focused, and not over a mod's screen (a modal one, a window or widget on that spot, or a game window a mod replaces). Test: `gear/examples/pastebuttontest`.
+
+**Ctrl+V** does the same as the button (the text is typed once Ctrl is released; not with AltGr).
+
+### Text fields of RmlUi documents: selection and clipboard
+
+Every `<input type="text">` / `<textarea>` of a mod's document (the shared sacred-theme and Gear's own base style highlight the selection) takes:
+
+| | |
+|---|---|
+| Ctrl+A / Ctrl+C / Ctrl+X / Ctrl+V | select all, copy, cut, paste (the Windows clipboard, Unicode; a single-line field turns a pasted line break into nothing) |
+| Shift+Left / Right / Home / End | extend the selection (Ctrl+Shift+arrows by word) |
+| mouse | click puts the caret, Shift+click extends, click-drag selects, double click selects the word |
+
+The controller keeps its flow: with the pad the last used input, A on a field still clicks its centre and the on-screen keyboard types. Mods style the
+highlight with the `selection` pseudo-element (`input.field selection { background-color: ...; color: ... }`). Test: `gear/examples/clipboardtest`.
 
 ## Online play: game mode and realms
 
@@ -448,10 +537,13 @@ of the game folder.
 | `tabletest` | `gear.ui.table`: tables of labels, dropdowns, checkboxes, sliders and buttons in columns, a scrolling table, an auto column, borders, row and column spans and alignments; the self test checks the geometry and clicks the cells (24 checks). |
 | `partytest` | `gear.party`: recruit, orders, switching control, shared experience, save and load with a companion (`-gear-load=N`, a savegame with an enemy nearby; writes savegame 63). |
 | `classtest` | `gear.classes`, `gear.models`, `gear.text.add`, `creature:learn` / `forget`: catalog and tiers, hero skills, an ability copy used by a recruited Gladiator; 26 checks. `classspike` is the first run of the class and motion hooks. See [Custom classes](https://github.com/kirides/sacred-bild/blob/main/docs/CustomClasses.md). |
-| `modeltest`, `modeltest2` | `creature:set_model`: a companion in another creature's body walks, fights (with its own model too), dies and is revived, and gets its own model back (`-gear-load=N`; PASS/FAIL lines, screenshots `modeltest-*`); `modeltest2` takes screenshots of a Gladiator in big creature bodies and of a goblin in an ogre's body. |
 | `droptest` | The drop hooks: the loot function run a few hundred times per phase with changed chances, rarity weights, a veto, a replaced item and the generators; 31 checks. See [Gear drops](https://github.com/kirides/sacred-bild/blob/main/docs/GearDrops.md). |
 | `pfxtest` | `gear.pfx`: a Wood Elf casts spells as the game does and with a colour rule, a level rule, a `select` function and a texture swap; 8 checks and screenshots. See [Skill effects](https://github.com/kirides/sacred-bild/blob/main/docs/GearPfx.md). |
 | `bosstest` | Creature modifiers: health, damage dealt and taken, reflection, regeneration, spawn with modifiers, save and load with a boss (a savegame with a hostile creature 1266; 24 checks). |
+| `shoptest` | `gear.shop` and the `shop.stock` event: finds a merchant by teleporting to the world map's trader symbols, checks that a reopened merchant keeps its stock, adds wares by category and by type and removes them. |
+| `npctest` | `gear.npc`: NPCs of an existing model with a name of their own, a dialog and a real click on its button, a routine (walks when the hero is near, is put at the point when the hero is far), click to talk (the world pick is faked in an isolated run), tints. |
+| `npchostiletest` | A neutral boss NPC turns hostile on the wrong dialog answer: faction, attacks the hero, boss level and modifiers, a weapon, a tint. |
+| `npcsavetest` | An NPC across a save and a load (`-gear-load=N`; saves slot 90): the name text, the kind, the mod's list and the tint come back. |
 | `savegametest` | Per-savegame data (`gear.store.game`) across saves and loads. |
 | `mptest`, `netopstest` | The mod channel and `gear.net` (loopback, or a hosted LAN game; `netopstest` against the stock or the SacredEngineRemake server). |
 | `realmtest`, `closedtest` | `gear.realm` in the menus; Closed Internet end to end against a test lobby. |

@@ -1,4 +1,5 @@
 #include "game/ui_canvas.h"
+#include "bild_gear.h"
 #include "game/build.h"
 #include "game/controller.h"
 #include "game/device_proxy.h"

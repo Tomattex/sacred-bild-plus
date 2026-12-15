@@ -66,6 +66,7 @@
 ---@field COLORS GearColors The widgets' colours.
 ---@field native GearUiNative Pieces of the game's own look built from its UI images (`gear.ui.native.frame`).
 ---@field rml GearUiRml HTML/CSS-style documents (RmlUi): `gear.ui.rml.load`.
+---@field texture GearUiTexture Reference counted image files: `gear.ui.texture.load`.
 local GearUi = {}
 
 ---@class GearColors
@@ -126,6 +127,91 @@ function GearUi.text(text, x, y, opts) end
 ---@param opts? GearImageOpts
 ---@return boolean drawn
 function GearUi.image(id, x, y, w, h, opts) end
+
+---@class GearCooldownOpts : GearDrawOpts
+---@field ends? number When it is over, in the seconds of `timer` (`gear.clock.real()` or `gear.clock.game()`). Gear then moves the shade and the number every frame by itself.
+---@field timer? 'real'|'game' Default `'real'`, which never stops; `'game'` stands still while the game does (pause, menu, loading).
+---@field left? number Instead of `ends`: the seconds left, standing still.
+---@field duration number The whole time in seconds.
+---@field color? GearColor The shade; default 69 % black.
+---@field text? 'below'|'center'|boolean Where the seconds left are written; default `'below'` the box, `false`: nowhere.
+---@field text_color? GearColor Default white.
+---@field size? number The number's size (default 13).
+---@field face? string
+---@field bold? boolean
+---@field shadow? boolean
+---@field outline? boolean
+
+--- A box shaded from the top as time passes, with the seconds left. Drawn every frame by Gear from `ends`, so a mod
+--- need not redraw it (see `group`).
+---@param x number
+---@param y number
+---@param w number
+---@param h number
+---@param opts GearCooldownOpts
+---@return boolean drawn
+function GearUi.cooldown(x, y, w, h, opts) end
+
+---@class GearIconSlotOpts : GearDrawOpts
+---@field image? integer An image id for `image`.
+---@field label? string Written in the middle when there is no `image`.
+---@field label_color? GearColor
+---@field ends? number As in `cooldown`; neither `ends` nor `left`: no cooldown.
+---@field left? number
+---@field duration? number
+---@field timer? 'real'|'game' As in `cooldown`.
+---@field color? GearColor The cooldown's shade.
+---@field text? 'below'|'center'|boolean As in `cooldown`.
+---@field size? number The label's and number's size (default 11).
+---@field background? GearColor
+---@field tooltip? string|fun():string Shown while the mouse rests on the slot; a function is called only then.
+---@field id? string Names the tooltip's region (default: from `x` and `y`).
+
+--- A square icon with its cooldown and tooltip: a buff or a skill slot.
+---@param x number
+---@param y number
+---@param size number
+---@param opts? GearIconSlotOpts
+---@return boolean drawn
+function GearUi.icon_slot(x, y, size, opts) end
+
+--- Draws what `fn` draws, and calls `fn` again only when `version` changes: until then Gear repeats the drawing itself.
+--- For things that change rarely; `cooldown` and icon slot tooltips keep working inside. Only drawing belongs in `fn`
+--- (no buttons or other widgets, no scroll area), and everything the drawing depends on belongs in `version`, the
+--- screen's size too if positions come from it.
+---@param key string|number Names the group within the mod.
+---@param version any Compared with `==`: a number or a string.
+---@param fn fun()
+---@return boolean built True when `fn` was called.
+function GearUi.group(key, version, fn) end
+
+---@class GearGridOpts
+---@field width number A cell's width.
+---@field height? number Default: `width`.
+---@field columns? integer Cells per row; default: one row.
+---@field gap? number
+---@field gap_x? number
+---@field gap_y? number
+
+--- Positions of cells laid out in rows.
+---@param x number
+---@param y number
+---@param opts GearGridOpts
+---@return fun(i: integer): number, number cell The top left of the i-th cell, from 1.
+function GearUi.grid(x, y, opts) end
+
+--- One row of cells `width` wide.
+---@param x number
+---@param y number
+---@param width number
+---@param gap? number
+---@return fun(i: integer): number, number cell
+function GearUi.row(x, y, width, gap) end
+
+--- Text options read once: pass the result to `text` in place of the options, many times.
+---@param opts GearTextOpts
+---@return GearTextOpts style
+function GearUi.style(opts) end
 
 --- What the game's inventory windows show for an item, its own 3D model, drawn by the game's model renderer as large as
 --- fits the box (x, y, w, h) and centered in it (the inventory's own size is 32 units a cell). Give an item (a table from
@@ -382,9 +468,11 @@ function GearUiNative.insets(style) end
 -- path gear.ui.rml
 --- UI written as documents (RmlUi's HTML and CSS dialect: `.rml` and `.rcss` files with `div`, `button`, `input`, flexbox,
 --- `:hover` and animations) in the mod's own folder. A document is loaded once and drawn every frame from a `draw` handler with
---- `doc:draw()`; its buttons, links and inputs take the mouse and the controller (every one is a pad stop), a focused
+--- `doc:draw()` (a frame in which nothing changed it costs next to nothing: it is laid out, walked and drawn again only after
+--- an input, a change from Lua or while an animation runs, and a value, text, class or style set to what it already is counts
+--- as no change, see [RmlRetained.md](RmlRetained.md)); its buttons, links and inputs take the mouse and the controller (every one is a pad stop), a focused
 --- text field takes the keyboard, and events (`click`, `change` ...) call Lua functions registered with `doc:on`. The default
---- font is Segoe UI, as for `gear.ui` text; `rml.load_font` adds the mod's own. Images: a file of the mod's folder (PNG, TGA, JPG), or
+--- font is Segoe UI, as for `gear.ui` text; `rml.load_font` adds the mod's own. Images: a file of the mod's folder (PNG, TGA, JPG, or DDS: BC1 to BC3 are uploaded as they are, BC4 to BC7 and uncompressed formats are decoded once; the top mip only), or
 --- the game's own UI images as `gear:image/<id>` (`gear.ui.images`, or a picture id of Gear's own such as `gear.game.save_picture`'s: a savegame's thumbnail, drawn as it is, kept by the mod, not released with the document) `gear:texture/<NAME.TGA>` (Texture.pak) and an item's own model, as the game's inventory windows show it, as `gear:item/<item type id>` (a temporary item of that type, single player only) or `gear:item/id/<item object id>` (a live item; no tint or CSS transform, drawn as large as fits the box of the element, only while the whole box lies inside its clip, so a scrolled list hides the icons it cuts), with `?flip=h`, `?flip=v`
 --- or `?flip=hv` mirroring them, `?point` sampling them with the nearest texel instead of the bilinear filter (a picture scaled up stays crisp: `gear:image/54?point`): `<img src="gear:image/54">`, `decorator: image(gear:image/54)`. Button prompts of the controller (needs Sacred Bild; the glyphs of the pad in use) as `gear:pad/<button>` (`a b x y lb rb lt rt back start l3 r3 up down left right`, also `confirm` = a, `cancel` = b, `menu` = start): `<img src="gear:pad/a"/>` in front of the label, sized in `em` so it follows the text. `doc:draw` sets the classes `pad` (the controller was used last), `pad-ps` and `pad-switch` (the pad's style) on `<body>`, so a stylesheet shows the prompts only while they matter (the theme mod below ships that rule): `.padkey { display: none; } body.pad .padkey { display: inline-block; }`. The icon is chosen when the image loads, so it follows the pad's style from the next load on. Theme: a running mod whose `mod.lua` has `theme = 'file.rcss'` provides the shared stylesheet (classes for windows, buttons, fields, lists, bars, pad prompts); Gear puts it in front of every document's own styles, so documents only override; `{theme = false}` in the load options opts out. Data binding: load with `{model = {...}, calls = {...}}` and write `<body data-model="model">` with `{{ expression }}`, `data-value`, `data-if`, `data-for`, `data-class-x`, `data-attr-x` (the attribute's text: a false value is still the text "false", so the attribute is there), `data-attrif-x` (a flag attribute such as `checked` or `disabled`: set while the expression is true, removed while it is false) and `data-event-click="name(args)"`. Rings: `<gear-ring value="0.4" thickness="3" on="#e0c040" off="#40404080" start="0" dots="0" segments="96"/>` is an element that draws a ring (or, with `dots="n"`, a ring of n dots) in the size of its CSS box (`display: inline-block; width; height`), lit clockwise from the top (`start` degrees further round) for the fraction `value` (0 to 1) of its circle in the `on` colour, the rest in `off` (`#rgb`, `#rrggbb` or `#rrggbbaa`): `data-attr-value="time_left / total"` makes it follow the data model; change values with `doc.model.key = value` (nested writes work too) and the document refreshes only what depends on them.
 ---
@@ -399,6 +487,7 @@ local GearUiRml = {}
 --- The options of `load` and `load_string`.
 ---@class GearRmlLoadOpts
 ---@field theme? boolean `false`: do not add the theme mod's stylesheet to this document. Default: added.
+---@field sprites? boolean The theme's sprite sheet (`theme_sprites` in its `mod.lua`, the `.sprite-N` classes of sacred-theme): `true` links it into this document, `false` never does; by default it is linked when the markup mentions `sprite-` (a class that Lua adds later needs `true`).
 ---@field model? table Data binding: the values of the document's data model, named `model` (`<body data-model="model">`, then `{{ hp }}`, `data-value="name"`, `data-if="hp < 10"`, `data-for="item : items"`, `data-class-low="hp < 10"` ...). Top-level keys fix what can be bound; their values may be numbers, strings, booleans, lists and records (nested up to 8 deep). Change them through `doc.model`.
 ---@field calls? table<string, fun(args: string[], doc: GearRmlDoc, event: GearRmlEvent)> Functions for `data-event-click="name(arg, ...)"` attributes; `args` are the call's arguments as text.
 ---@field on_change? fun(doc: GearRmlDoc, model: table) Called after the document changed a value itself (an input with `data-value`); the table is up to date.
@@ -554,6 +643,31 @@ function GearUiRml.load_string(markup, opts) end
 ---@param fallback? boolean Use it for characters the other fonts lack.
 ---@return boolean ok
 function GearUiRml.load_font(path, fallback) end
+
+--- Reference counted textures: an image file of the mod (PNG, TGA, JPG or DDS) loaded once, shared by everything that asks for the same file.
+---@class GearUiTexture
+local GearUiTexture = {}
+
+--- A loaded image file. Show it in a document with `<img data-attr-src="tex.src">` (or `decorator: image(...)` with the same source).
+---@class GearTexture
+---@field id integer
+---@field src string The image source for RmlUi documents (`gear:tex/<id>`).
+---@field width integer In pixels.
+---@field height integer
+---@field released boolean True after `release`.
+---@field picture? integer The picture id of the image (for `gear.ui.image` and `creature:set_texture`).
+local GearTexture = {}
+
+--- Loads an image file of the mod (a path in its folder, or `@mod-id/path` of a file another mod exports), or takes one more reference to it if it is loaded
+--- already (by this or another mod). The file is decoded now; the GPU texture is made when it is first drawn. BC1 to BC3 DDS files are uploaded as they are.
+---@param path string
+---@return GearTexture? texture
+---@return string? message
+function GearUiTexture.load(path) end
+
+--- Lets go of this reference. The last one frees the texture: RmlUi's copy is purged and the GPU resource is destroyed once the frames that may still use
+--- it are done (no frame in flight draws a freed texture). A mod's textures are released when it stops.
+function GearTexture:release() end
 
 ---@class GearRmlFont
 ---@field family string The name for `font-family`.

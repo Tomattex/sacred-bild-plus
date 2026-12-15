@@ -1,9 +1,9 @@
 #include "sitehook.h"
-#include "drops.h"
+#include "items/drops.h"
 #include "log.h"
 #include "lua_host.h"
 #include "patch.h"
-#include "game/gear_addr.h"
+#include "engine/gear_addr.h"
 
 #include <windows.h>
 #include <atomic>
@@ -64,7 +64,7 @@ namespace
         uint32_t offset;
         uint8_t extra;              // bytes after a `jcc rel8` that are copied into the stub (0 for a `jcc rel32`)
     };
-#include "game/gear_sites.inc"
+#include "engine/gear_sites.inc"
 
     constexpr int kNoAnswer = static_cast<int>(0x80000000);   // the handler's "no mod answered"
 
@@ -143,7 +143,7 @@ namespace
     std::atomic<unsigned> g_constCalls{0}, g_constAnswered{0}, g_constBusy{0};
     std::atomic<unsigned> g_constSiteCalls[std::size(kConstSites)];
 
-    // The drop tuning (gear/drops.h) rides on three of the loot function's 0.01 constants: the chance scale (00559F08, site 0 of
+    // The drop tuning (src/gear/items/drops.h) rides on three of the loot function's 0.01 constants: the chance scale (00559F08, site 0 of
     // `scale.559BF0`) and the two rarity bonus scales (0055A149, 0055A248, sites 1 and 2). A multiplier of 1 (no mod) is exactly the
     // engine's own value.
     float dropScale(int site)

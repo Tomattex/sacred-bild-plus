@@ -72,6 +72,45 @@ function GearInv.container(which) end
 ---@return boolean network
 function GearInv.can_change() end
 
+--- First and last item type id a mod may define (6150 to 6199).
+---@type integer
+GearInv.TYPE_FIRST = 6150
+---@type integer
+GearInv.TYPE_LAST = 6199
+
+--- The options of `define_type`.
+---@class GearItemTypeOpts
+---@field size integer[]? The size in cells, `{width, height}` (1 to 8), written into the item record the type points to. Every type that shares that record changes too, so use it with a `look` type no other item uses (refused when the record is shared by more than one other type).
+---@field icon_scale number? With `size`: the scale the icon is drawn at in the item record (a game scroll uses 3.0 for 1 x 2 cells; a smaller number fits one cell).
+---@field look integer? Another item type whose look the new type takes (its model, inventory icon and size, price record): a potion that looks like a scroll is `define_type(id, potion_type, name, {look = scroll_type})`. What the item does stays the base's.
+---@field model string? A Granny file of the mod (`'models/blade.grn'`, inside the game's folder) the type is drawn with: in the world, the backpack and a hero's hand. It is placed like the type's own model (the look's, or the base's), and uses the textures its file names (or `set_type_texture`). Made for weapons, shields, armour pieces and potions; with no file there the type keeps its model.
+---@field values string? The value template every new item of the type starts with (loot, merchants, `gear.world.spawn`): the 130-byte value record of an item (`sWeaponInfo`, as in an export), raw or as 260 hex digits. Its first dword is set to the type. The type gets an item record of its own (a copy of its base's or its look's), so `size` then changes only this type. Items made before keep theirs.
+
+--- Draws the inventory icon of every item of an item type with other textures (a merchant's window, the backpack, the chest and the windows of mods that draw the item with `gear.ui.item_icon`): `spec` is an image id for the whole model, or `{all = id, parts = {[n] = id}}` for single meshes (in the order the game draws them, as `creature:set_texture`). An id is `gear.ui.texture_image(name)` (a texture of the game's Texture.pak) or the `picture` of a `gear.ui.texture.load(path)` handle (an image file of the mod: PNG, TGA, JPG or DDS, both sides a power of two; keep the handle). The texture replaces the mesh's own one, so it needs the same texture layout (a type made with `define_type{look = ...}` has the layout of its look's model). nil clears it. Needs SacredBild 0.5.0 (every renderer: Direct3D 9, NVRHI on Direct3D 12 or Vulkan); set it again each time the mod starts.
+---@param type integer
+---@param spec integer|{all: integer?, parts: table<integer, integer>?}?
+---@return boolean? ok
+---@return string? error
+function GearInv.set_type_texture(type, spec) end
+
+--- The raw item record (0x102 bytes, as hex) an item type points to: the icon's scale and angles, the size in cells (bytes 0x1C and 0x1D), what `look` and `size` of `define_type` work with. nil and a message if there is none.
+---@param type integer
+---@return string? hex
+---@return string? error
+function GearInv.type_record(type) end
+
+--- Defines an item type of Gear's own, `type` (6150 to 6199, free in the game's type table): a copy of the type record of `base` (any item type, e.g. a potion
+--- or a rune) with the name text `name_text` (`gear.text.key` / `gear.text.add`; 0 keeps the base's name). The item looks and works like the base item
+--- (a potion: its model and size; drinking it goes to the `item.use` event), and is a plain unknown item in a game without Sacred Gear. Define it every
+--- time the mod starts, before a savegame loads: a savegame keeps the id. Spawn it with `gear.world.spawn(type, x, y)`.
+---@param type integer
+---@param base integer
+---@param name_text integer? Default 0.
+---@param opts GearItemTypeOpts?
+---@return boolean? ok
+---@return string? error
+function GearInv.define_type(type, base, name_text, opts) end
+
 --- The size of an item in cells, or nil.
 ---@param item_id integer
 ---@return integer? w
@@ -86,6 +125,14 @@ function GearInv.size(item_id) end
 ---@return boolean? ok
 ---@return string? error
 function GearInv.socket(item_id, upgrade_id) end
+
+--- Besides runes and jewellery (by their category) the engine lets six item types into a socket by their number. Puts
+--- `new_type` where `old_type` stands in that list, for as long as the mod is on.
+---@param old_type integer A type in the list: 6112, 6113, 6075, 6076, 6089 or 5100 in the original game.
+---@param new_type integer
+---@return boolean? ok
+---@return string? error
+function GearInv.replace_socketable(old_type, new_type) end
 
 --- Copies an item to a binary string: its type and its own data, not where it is. `hex` makes it text for JSON.
 ---@param item_id integer

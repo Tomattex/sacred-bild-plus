@@ -1,7 +1,7 @@
 #include "realm.h"
 #include "log.h"
 #include "patch.h"
-#include "game/gear_addr.h"
+#include "engine/gear_addr.h"
 
 #include <windows.h>
 #include <cstdlib>

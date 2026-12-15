@@ -15,7 +15,7 @@ editor completes and checks mod code (VS Code with the "Lua" extension by sumnek
 In this repository nothing is needed: `.luarc.json` at the root points LuaLS at `gear/meta`, so the examples in
 `gear/examples` get completion and checks.
 
-**Without this repository: the MDK.** `gear/dist/mdk` (generated, committed) and each release has `sacred-gear-mdk.zip`, a mod development kit built from
+**Without this repository: the MDK.** Each release (and each nightly) has `sacred-gear-mdk.zip`, a mod development kit built from
 `gear/meta` by `tools/gen_gear_mdk.py` (so it is always current): the definitions, this reference, `Gear.md`, a mod
 template, a few examples and scripts to create and pack a mod. Extract it, open the folder in VS Code and run
 `tools/new-mod.ps1`; `.luarc.json` is already set up.
@@ -78,12 +78,15 @@ of `gear.config` (declare your own with `---@type {my_setting: number}` on a loc
 - [World (gear.world)](#world-gearworld)
 - [Party (gear.party)](#party-gearparty)
 - [Buffs (gear.buffs)](#buffs-gearbuffs)
+- [Item sets (gear.sets)](#item-sets-gearsets)
 - [Skill effects (gear.pfx)](#skill-effects-gearpfx)
+- [Ground zones and sentries (gear.zones)](#ground-zones-and-sentries-gearzones)
 - [Classes (gear.classes)](#classes-gearclasses)
 - [Models (gear.models)](#models-gearmodels)
 - [Drops (gear.drops)](#drops-geardrops)
 - [Saving (gear.game)](#saving-geargame)
 - [Clipboard (gear.clipboard)](#clipboard-gearclipboard)
+- [Script variables (gear.script)](#script-variables-gearscript)
 - [Realms (gear.realm)](#realms-gearrealm)
 - [Multiplayer (gear.mp)](#multiplayer-gearmp)
 - [Custom net messages (gear.net)](#custom-net-messages-gearnet)
@@ -92,6 +95,8 @@ of `gear.config` (declare your own with `---@type {my_setting: number}` on a loc
 - [Menus (gear.menu)](#menus-gearmenu)
 - [Remapping the game's keys (gear.input)](#remapping-the-games-keys-gearinput)
 - [Inventories (gear.inv)](#inventories-gearinv)
+- [Shops (gear.shop)](#shops-gearshop)
+- [Custom NPCs (gear.npc)](#custom-npcs-gearnpc)
 - [Lookups (gear.lookup)](#lookups-gearlookup)
 - [Formatting (gear.fmt)](#formatting-gearfmt)
 - [Toasts (gear.toast)](#toasts-geartoast)
@@ -115,7 +120,8 @@ of `gear.config` (declare your own with `---@type {my_setting: number}` on a loc
 | Value | |
 |---|---|
 | `'load'` | All mods are loaded. |
-| `'frame'` | Every in-game frame. |
+| `'frame'` | Every in-game frame (the UI tick: input, windows, drawing; hundreds a second at a very high fps). |
+| `'simulation.tick'` | The game's world, 10 times a second of real time whatever the frame rate: `(dt)`, the seconds since the last one (0.1 or more after a long frame). Poll the world here (creatures, items, health) instead of in `frame`. Not run in the menus. |
 | `'draw'` | After the frame handlers, to draw the UI. |
 | `'idle'` | Automation only: every 50 ms in the menus. |
 | `'unload'` | The player switched this mod off in the mod manager: clean up (handlers, timers and the rest are dropped after it). |
@@ -148,6 +154,8 @@ of `gear.config` (declare your own with `---@type {my_setting: number}` on a loc
 | `'damage'` | The final damage of a hit, before the engine applies it; a handler may return another damage (0 to 20,000,000). |
 | `'ability.hit'` | A hit of a creature that has a combat art or spell (or a copy, ids from 100) in flight: `(attacker, victim, art, damage)`; `art` is the id the hero used (a copy's own id). |
 | `'ability.route'` | A hero has a combat art in flight and the engine asks which class's code runs it: `(type, art, vanilla, action, id)`; return a hero type 1 to 9 or nil. |
+| `'motion.speed'` | A hero is about to play a motion (an attack, a cast, a transformation); a handler may return a factor on its playback speed (see `GearMotion`). The action gets shorter or longer with it. |
+| `'effect.start'` | The engine puts a timed entry (a buff, debuff or transformation timer) in a creature's effect list; a handler may change its `value` and `seconds` (see `GearEffectStart`). |
 | `'motion.select'` | A hero is about to play a motion slot: `(type, slot, id)`; return another slot (0 to 255) or nil. |
 | `'master.price'` | The combo master's rune exchange page asks the gold the exchange costs: `(rune, ability, count)` (the chosen rune's item type, the ability it teaches, the runes in the slots); return an integer (0 hides the price) or nil for the engine's own table. |
 | `'master.layout'` | The rune exchange page lays out its controls: return true to take the runes away (the four slots get no size). |
@@ -155,11 +163,16 @@ of `gear.config` (declare your own with `---@type {my_setting: number}` on a loc
 | `'master.describe'` | The rune exchange page is drawn: `(rune, ability, count)` for the shown rune's art or spell; return a level to have the page write the engine's own "name - Level n" for it at the left of the page, nil or false for no text. |
 | `'master.maximum'` | The rune exchange page is drawn: `(rune, ability, count)`; return true to have it write the red "Maximum Level Attained" under the result box. |
 | `'kill.recorded'` | The engine recorded a kill of the local hero or of a creature it owns (minion, summon), in single player also of a party hero or its minion: `(e)`, see `GearKillRecorded`. Fires for every such kill, also those that give no experience; runs inside the engine's death handling. |
+| `'shop.stock'` | The game stocked a page of the merchant window (another merchant, a refresh, or a swap of some wares): `(e)`, see `GearShopStock`; add and remove wares with `gear.shop`. Fires once per page and only when the game itself changed it, so what a mod adds stays until the game resets that page. |
 | `'potion.pick'` | The engine picks the item type of a random potion (a merchant's stock, a creature's drop): `(e)`, see `GearPotionPick`; return an item type to use that one, or nil for the engine's pick. |
 | `'rune.usable'` | A hero type is checked for the class mask of an ability (reading a rune): `(type, ability, vanilla)`; return true or false, or nil to leave it. |
 | `'pfx.select'` | An art or spell is making an effect (the engine sets up an effect object of type `fx`): `(ctx)`, see `GearPfxContext`; return the id of a `gear.pfx` variant to use, or nil for the engine's own look. Asked for every effect while a handler exists, so keep it short. |
 | `'item.use'` | A potion is drunk: `(e)`, see `GearItemUse`; return `'consume'` (no effect, the potion is used up as ever), `'keep'` (no effect, the potion stays; the drinking sound plays) or nil (the engine's effect). Not asked while Lua code itself runs, so a drink a mod starts (`creature:drink_potion`) has the engine's effect. |
-| `'creature.created'` | The engine's own code created a creature (a sector filled with its spawn table, a script, a respawn): `(e)`, see `GearCreatureCreated`. Delivered on the next tick, so the creature is complete. Not for creatures `gear.world.spawn` makes, nor for those a savegame loads. |
+| `'portal.list'` | The game's portal list ("Transferportal") is about to open: a portal was stepped on (the script command Teleporter, after it marked the portal known) or the game opened it otherwise: `(e)`, see `GearPortalList`; return true when the mod shows its own list instead, and the game's does not open. Not asked for `gear.world.open_teleporter`, nor while Lua code itself runs (a script function a mod calls with `gear.script.call`). |
+| `'item.equip'` | A creature put an item on (any hero, mercenary or monster: the equipment window, a double click, the weapon keys, the engine giving a creature its gear): `(e)`, see `GearEquipChange`. Delivered on the next simulation tick (within 0.1 s), in the order it happened; equipping over a worn item raises `item.unequip` for the old one first. |
+| `'item.unequip'` | A creature took an item off (it goes to the backpack, the cursor or the ground, or is replaced): `(e)`, see `GearEquipChange`. |
+| `'creature.stats'` | The engine worked out a creature's combat values anew (a change of items, a level, a buff, a loaded savegame that restored its equipment): `(e)`, see `GearCreatureStats`. Delivered on the next simulation tick (within 0.1 s), once per creature however often it happened. |
+| `'creature.created'` | The engine's own code created a creature (a sector filled with its spawn table, a script, a respawn): `(e)`, see `GearCreatureCreated`. Delivered on the next simulation tick (within 0.1 s), so the creature is complete. Not for creatures `gear.world.spawn` makes, nor for those a savegame loads. |
 | `'creature.ability'` | The creature AI picks the ability (skill or spell id) a creature uses; a handler may return another id. |
 | `'level.factor'` | The engine asks for the integer factor of a level (a hook inside its own code; the first handler that returns a number answers). |
 
@@ -172,6 +185,15 @@ A handler registered with `gear.on`; pass it to `gear.off` to remove it. What th
 | `item` | `integer` | The potion's object id. |
 | `type` | `integer` | The potion's item type. |
 | `creature` | `integer` | The id of the creature that drinks it. |
+
+### GearPortalList
+
+What the `portal.list` event gets: the game's portal list is about to open.
+
+| Field | Type | |
+|---|---|---|
+| `list` | `integer` | The game's list: 5 the main game's portals, 6 the Underworld's (the game picks it from the portal's number). |
+| `mask` | `integer` | The hero's portal word (`gear.world.portals`): bit n set for each portal it knows. |
 
 ### GearKillRecorded
 
@@ -192,6 +214,28 @@ What the `potion.pick` event gets: the arguments of the engine's potion picker a
 | `tier` | `integer` | -1, or 0 to 5 to force the tier (5 healing, 4 concentration, 3 antidote, 2 hell's blood, 1 and 0 mentor in the game's table). |
 | `address` | `integer` | The caller's return address (English Sacred.exe). |
 | `site` | `string` | The caller's name: 'merchant.first' (the stock of a merchant the window did not show last), 'merchant.reopen', 'merchant.refresh', 'merchant.wrapper', 'merchant.helper', 'death.drop', 'loot', 'loot.other'; nil for another caller. (optional) |
+
+### GearEquipChange
+
+What the `item.equip` and `item.unequip` events get.
+
+| Field | Type | |
+|---|---|---|
+| `creature` | `Creature` | Who wears or wore it. |
+| `id` | `integer` | Its object id. |
+| `slot` | `integer` | The equipment slot 0 to 18 (`gear.world.ENUMS.equipment_slot`). |
+| `item` | `GearItem` | The item as it is now (nil when it is already gone). (optional) |
+| `item_id` | `integer` | The item's object id. |
+| `type` | `integer` | The item's object type id (also when the item is gone). |
+
+### GearCreatureStats
+
+What the `creature.stats` event gets.
+
+| Field | Type | |
+|---|---|---|
+| `creature` | `Creature` |  |
+| `id` | `integer` | Its object id. |
 
 ### GearCreatureCreated
 
@@ -246,6 +290,26 @@ What a handler of `effect.add` answers; nil means the engine does its own store 
 | `finish` | `boolean` | Leave the function after this entry (default false: go on with the next). (optional) |
 | `stack` | `'set'\|'inc'` | The creature's effect counter becomes 1 / grows by one. (optional) |
 
+### GearMotion
+
+| Field | Type | |
+|---|---|---|
+| `id` | `integer` | The hero's id. |
+| `type` | `integer` | Its creature type. |
+| `slot` | `integer` | The motion slot about to play. |
+| `speed` | `number` | The engine's own playback factor (cast or attack speed / 100, or the art's constant). |
+| `art` | `integer` | The art or spell the hero has in flight; it stays after the cast until the next one, so check `creature:action()` where that matters. (optional) |
+
+### GearEffectStart
+
+| Field | Type | |
+|---|---|---|
+| `creature` | `integer` | The creature's id. |
+| `effect` | `integer` | The entry's kind (as in `creature:effects()`). |
+| `source` | `integer` | The art or spell that puts it there (some are engine numbers, not ability ids). |
+| `value` | `number` | The entry's value; may be changed. Handlers of several mods change it one after another. |
+| `seconds` | `number` | How long it lasts; may be changed. A damage over time deals `value` per second, so this also changes its total. |
+
 ### GearHandler
 
 | Field | Type | |
@@ -268,13 +332,52 @@ What `gear.mod` tells a mod about itself.
 | `version` | `string` | The manifest's `version` (default `'0'`). |
 | `dir` | `string` | The mod's folder name under `mods`. |
 
-### Gear
+### GearClock
 
 Reached as `gear`.
 
 The `gear` global: Sacred Gear's API, one copy per mod (each mod has its own globals).
 
-All mod code runs on the engine thread, between the game's update and the drawing of the frame, one handler at a time, so handlers see a consistent state and need no locks.
+All mod code runs on the engine thread, between the game's update and the drawing of the frame, one handler at a time, so handlers see a consistent state and need no locks. The two clocks, in seconds. Only differences mean something.
+
+#### `gear.real() -> number`
+
+The same as `gear.time()`: it never stops.
+
+- returns `number`
+
+#### `gear.game() -> number`
+
+The game's own time: it stands still while the game does (pause, the game's menu in single player, loading, the main menu). Buff durations and `'game'` cooldowns run on it.
+
+- returns `number`
+
+### GearVfs
+
+The files of the mod's folder as the game sees them: on disk, or else in the layers of `vfs` in mod.lua (packs).
+
+#### `GearVfs.read(path) -> string?`
+
+The bytes of a file of the mod (a path relative to its folder, forward slashes).
+
+- `path`: `string`
+- returns `bytes` `string?` - nil if there is no such file.
+
+#### `GearVfs.exists(path) -> boolean`
+
+Whether the file exists, on disk or in a layer.
+
+- `path`: `string`
+- returns `boolean`
+
+#### `GearVfs.list(prefix) -> string[]`
+
+The files below a folder that the layers provide (not the loose files on disk), as paths relative to the mod's folder, lower case, in order.
+
+- `prefix`: `string` (optional) - A folder of the mod (`ui/maps`); default all.
+- returns `string[]`
+
+### Gear
 
 | Field | Type | |
 |---|---|---|
@@ -290,18 +393,23 @@ All mod code runs on the engine thread, between the game's update and the drawin
 | `world` | `GearWorld` | The world: hero, creatures, items, spawning, pickup rules. |
 | `drops` | `GearDrops` | Item drops: chance, rarity weights, the generator, the roll and select events. |
 | `inv` | `GearInv` | Inventories: containers, items, export and import of items. |
+| `shop` | `GearShop` | Merchants' stock: the pages of the merchant window, `shop.stock`, adding and removing wares. |
 | `game` | `GearGame` | The game itself: difficulty and saving. |
 | `chat` | `GearChat` | The game's chat and message lines: who sent them, the session's history, the game's overlay. |
 | `clipboard` | `GearClipboard` | The Windows clipboard: copy text out of the game. |
+| `script` | `GearScript` | The game's script variables (quest and dialog state): read, and set in single player. |
 | `realm` | `GearRealmApi` | The online play server (realms): list, switch, add. |
 | `party` | `GearParty` | Companion heroes in single player: recruit, switch control, orders. |
 | `buffs` | `GearBuffs` | Buffs, debuffs and auras on any creature: combat values for a while, with the game's spell overlays. |
 | `pfx` | `GearPfx` | Skill particle effects: variants of the engine's effects (textures, colours, speed) and rules that pick one when an art or spell makes its effect. |
+| `zones` | `GearZones` | Ground zones (a circle on the ground that hurts the creatures in it) and sentries (a post that shoots the enemies in range), run from the game's own creature updates, without timers. |
 | `classes` | `GearClasses` | Custom hero classes: the tier of each art for each body, ability copies, hero skills. |
 | `models` | `GearModels` | The models' motion slots (which clips a body has, giving it another's). |
 | `lookup` | `GearLookup` | Finding things of the game (items, creatures, abilities, a mod's own kinds) by a few letters, with a picker window. |
 | `fmt` | `GearFmt` | Numbers, times and texts made ready to show (thousands, clocks, cut to a length, markup removed). |
 | `kit` | `GearKit` | The core widgets of RmlUi screens as markup (window, tabs, buttons, check boxes, sliders, rows, bars, lists, a confirm dialog); the same classes work in Gear's plain look and in the theme mods. |
+| `sets` | `GearSets` | Item sets: bonuses for two, three, four ... worn pieces of a set of items, with the set's pieces and bonuses listed beside the item tooltip. |
+| `npc` | `GearNpc` | Custom NPCs made of the game's own models: a name, dialog pages whose buttons mods react to, a daily routine. |
 | `toast` | `GearToast` | Short messages that stack up on the screen and fade; the layout editor moves them. |
 | `events` | `GearEvents` | Hooks between mods: declare the custom events the mod emits, list what is declared. |
 | `savegame` | `GearSavegame` | The savegame being played: its scope, and the mod's files that belong to it. |
@@ -314,9 +422,11 @@ All mod code runs on the engine thread, between the game's update and the drawin
 | `mods` | `GearMods` | The installed mods; a page of this mod's own in the mod manager. |
 | `menu` | `GearMenu` | Menus mods add items to (the game menu) and the mod that draws them. |
 | `ui` | `GearUi` | Drawing on top of the game, widgets, panels and the layout. |
+| `clock` | `GearClock` | The two clocks: real time and the game's own. |
+| `vfs` | `GearVfs` | The files of the mod's folder, from the disk or the layers of its `vfs` packs. |
 | `auto` | `GearAuto` | Automation (only with `-gear-auto` and `automation = true` in `mod.lua`). (optional) |
 
-#### `gear.on(event, fn) -> GearHandler`
+#### `Gear.on(event, fn) -> GearHandler`
 
 Calls `fn` for `event`; returns a handle for `gear.off`. Built-in events: see `GearEventName`. Any other name is a custom event that `gear.emit` fires (it has a dot: `twitch.command`).
 
@@ -324,6 +434,7 @@ Forms:
 
 - `fun(event: 'load', fn: fun()): GearHandler`
 - `fun(event: 'frame', fn: fun(dt: number)): GearHandler`
+- `fun(event: 'simulation.tick', fn: fun(dt: number)): GearHandler`
 - `fun(event: 'draw', fn: fun(state: GearUiState)): GearHandler`
 - `fun(event: 'idle', fn: fun()): GearHandler`
 - `fun(event: 'unload', fn: fun()): GearHandler`
@@ -356,6 +467,8 @@ Forms:
 - `fun(event: 'damage', fn: fun(hit: GearHit): integer?): GearHandler`
 - `fun(event: 'ability.hit', fn: fun(attacker: Creature, victim: Creature, art: integer, damage: integer)): GearHandler`
 - `fun(event: 'ability.route', fn: fun(type: integer, art: integer, vanilla: integer, action: integer, id: integer): integer?): GearHandler`
+- `fun(event: 'motion.speed', fn: fun(m: GearMotion): number?): GearHandler`
+- `fun(event: 'effect.start', fn: fun(e: GearEffectStart)): GearHandler`
 - `fun(event: 'motion.select', fn: fun(type: integer, slot: integer, id: integer): integer?): GearHandler`
 - `fun(event: 'master.price', fn: fun(rune: integer, ability: integer, count: integer): integer?): GearHandler`
 - `fun(event: 'master.layout', fn: fun(): boolean?): GearHandler`
@@ -364,9 +477,14 @@ Forms:
 - `fun(event: 'master.maximum', fn: fun(rune: integer, ability: integer, count: integer): boolean?): GearHandler`
 - `fun(event: 'kill.recorded', fn: fun(e: GearKillRecorded)): GearHandler`
 - `fun(event: 'potion.pick', fn: fun(e: GearPotionPick): integer?): GearHandler`
+- `fun(event: 'shop.stock', fn: fun(e: GearShopStock)): GearHandler`
 - `fun(event: 'rune.usable', fn: fun(type: integer, ability: integer, vanilla: boolean): boolean?): GearHandler`
 - `fun(event: 'pfx.select', fn: fun(ctx: GearPfxContext): integer?): GearHandler`
 - `fun(event: 'item.use', fn: fun(e: GearItemUse): ('consume'|'keep')?): GearHandler`
+- `fun(event: 'portal.list', fn: fun(e: GearPortalList): boolean?): GearHandler`
+- `fun(event: 'item.equip', fn: fun(e: GearEquipChange)): GearHandler`
+- `fun(event: 'item.unequip', fn: fun(e: GearEquipChange)): GearHandler`
+- `fun(event: 'creature.stats', fn: fun(e: GearCreatureStats)): GearHandler`
 - `fun(event: 'creature.created', fn: fun(e: GearCreatureCreated)): GearHandler`
 - `fun(event: 'creature.ability', fn: fun(type: integer, vanilla: integer, index: integer, address: integer): integer?): GearHandler`
 - `fun(event: 'level.factor', fn: fun(level: number, site: integer): number?): GearHandler`
@@ -375,20 +493,20 @@ Forms:
 - `fn`: `fun(...: any)`
 - returns `GearHandler`
 
-#### `gear.off(handle)`
+#### `Gear.off(handle)`
 
 Removes a handler.
 
 - `handle`: `GearHandler`
 
-#### `gear.emit(event, ...)`
+#### `Gear.emit(event, ...)`
 
 Calls every handler of a custom event now. Custom names have a dot (`twitch.command`); the built-in events and the prefixes `session.`, `gear.`, `pipe.`, `game.`, `chat.` and `settings.` are reserved. Handlers may emit events too, up to 8 levels deep. Handlers of `prefix.*` (`gear.on('bounty.*', fn)`) also get every custom event below the prefix, with the event name first. See `gear.events` for publishing hooks.
 
 - `event`: `string`
 - `...`: `any`
 
-#### `gear.after(seconds, fn) -> GearTimer`
+#### `Gear.after(seconds, fn) -> GearTimer`
 
 Runs `fn` once after `seconds` (real seconds while the game runs frames, not in menus or loading screens).
 
@@ -396,7 +514,7 @@ Runs `fn` once after `seconds` (real seconds while the game runs frames, not in 
 - `fn`: `fun()`
 - returns `GearTimer`
 
-#### `gear.every(seconds, fn) -> GearTimer`
+#### `Gear.every(seconds, fn) -> GearTimer`
 
 Runs `fn` every `seconds`. A timer whose function raised an error stops. At most 1000 timers per mod.
 
@@ -404,25 +522,25 @@ Runs `fn` every `seconds`. A timer whose function raised an error stops. At most
 - `fn`: `fun()`
 - returns `GearTimer`
 
-#### `gear.cancel(timer)`
+#### `Gear.cancel(timer)`
 
 Stops a timer.
 
 - `timer`: `GearTimer`
 
-#### `gear.task(fn)`
+#### `Gear.task(fn)`
 
 Runs `fn` as a task: a coroutine that may wait with `gear.wait` and `gear.wait_until` without holding up the frame. It is resumed every tick (in game every frame; with automation in the menus too).
 
 - `fn`: `fun()`
 
-#### `gear.wait(seconds)`
+#### `Gear.wait(seconds)`
 
 Inside a task: waits `seconds`.
 
 - `seconds`: `number`
 
-#### `gear.wait_until(test, timeout) -> boolean`
+#### `Gear.wait_until(test, timeout) -> boolean`
 
 Inside a task: waits until `test()` returns true, at most `timeout` seconds.
 
@@ -430,7 +548,7 @@ Inside a task: waits until `test()` returns true, at most `timeout` seconds.
 - `timeout`: `number` (optional) - Default 30.
 - returns `satisfied` `boolean` - True when `test()` returned true, false after the timeout.
 
-#### `gear.guard(where, fn) -> F`
+#### `Gear.guard(where, fn) -> F`
 
 A function that calls `fn` with its arguments and catches its errors: the first error of each `where` is logged with its traceback, later ones are not, and none of them counts against the mod (a mod is switched off after many errors). Use it for handlers that run every frame: `gear.on('draw', gear.guard('draw', draw))`. Returns fn's first result, nil after an error.
 
@@ -438,19 +556,19 @@ A function that calls `fn` with its arguments and catches its errors: the first 
 - `fn`: `F`
 - returns `F`
 
-#### `gear.log(...)`
+#### `Gear.log(...)`
 
 A line in `SacredGear.log`, prefixed with the mod's id. Same as `print`.
 
 - `...`: `any`
 
-#### `gear.time() -> number`
+#### `Gear.time() -> number`
 
 Seconds, high resolution, from an arbitrary start.
 
 - returns `number`
 
-#### `gear.read(name) -> string?, string?`
+#### `Gear.read(name) -> string?, string?`
 
 Reads a file of the mod's own folder (directly in it, no subfolders).
 
@@ -458,7 +576,7 @@ Reads a file of the mod's own folder (directly in it, no subfolders).
 - returns `text` `string?`
 - returns `error` `string?`
 
-#### `gear.save(name, text) -> boolean?, string?`
+#### `Gear.save(name, text) -> boolean?, string?`
 
 Writes a file in the mod's folder, for settings a mod's own UI changes: `*.json`, `*.txt` or `*.lua` other than `mod.lua` and `main.lua`, at most 8 MB. The write is atomic: the text goes to `<name>.tmp`, is flushed and then replaces the file, so a crash leaves the old file or the new one, never part of one.
 
@@ -469,9 +587,16 @@ Writes a file in the mod's folder, for settings a mod's own UI changes: `*.json`
 
 ## The manifest (mod.lua)
 
-### GearModManifest
+### GearVfsLayer
 
-The table `mod.lua` returns. It runs without any globals, so it can only hold values. Annotate it with `---@type GearModManifest` above the `return`.
+The table `mod.lua` returns. It runs without any globals, so it can only hold values. Annotate it with `---@type GearModManifest` above the `return`. One pack of a mod's `vfs` list.
+
+| Field | Type | |
+|---|---|---|
+| `file` | `string` | The pack, a path inside the mod's folder (`resources/data01.pak`): a ZIP, files stored or deflated, no encryption, no ZIP64. |
+| `mount` | `string` | Where its files appear inside the mod's folder: `/` (default) the pack's `ui/a.jpg` is the mod's `ui/a.jpg`, `ui/maps` it is `ui/maps/ui/a.jpg`. (optional) |
+
+### GearModManifest
 
 | Field | Type | |
 |---|---|---|
@@ -482,6 +607,7 @@ The table `mod.lua` returns. It runs without any globals, so it can only hold va
 | `version` | `string` | Part of the mod set (default `'0'`). (optional) |
 | `priority` | `number` | Lower loads first (default 0); ties load by id. (optional) |
 | `requires` | `string[]` | Ids that must load first; the mod is skipped if one is missing. (optional) |
+| `recommended` | `string[]` | Ids of mods that go well with this one (`'id'` or `'id>=version'`). Sacred Gear ignores it; the external mod manager shows it and offers the missing ones on install. (optional) |
 | `enabled` | `boolean` | `false`: off until the player switches it on in the mod manager (the default, not a lock). (optional) |
 | `settings` | `GearSettingDef[]` | Declared settings: the mod manager builds their page; read them with `gear.settings`. (optional) |
 | `keys` | `GearKeyDef[]` | Declared key binds: the player rebinds them in the mod manager; use them with `gear.keys`. (optional) |
@@ -489,6 +615,9 @@ The table `mod.lua` returns. It runs without any globals, so it can only hold va
 | `pipes` | `string[]` | Names of the named pipes the mod may open (`gear.pipe.open`). (optional) |
 | `theme` | `string` | The `.rcss` file (path inside the mod) that Gear puts in front of every RmlUi document of every mod while this mod runs (the shared theme). (optional) |
 | `theme_dp` | `string` | The same stylesheet for documents laid out in screen pixels (`dp = true`; lengths in `dp`); Gear uses it for those documents instead of `theme`. (optional) |
+| `theme_sprites` | `string` | A second `.rcss` file of the theme (path inside the mod) that Gear links in after `theme` only into documents whose markup mentions `sprite-` (or that load with `sprites = true`): for a stylesheet with a rule per picture, which RmlUi keeps a copy of in every document that links it. (optional) |
+| `theme_sprites_dp` | `string` | The same sheet for `dp = true` documents (instead of `theme_sprites`). (optional) |
+| `vfs` | `GearVfsLayer[]` | Packs (ZIP archives) the mod's resources come from, in order; a later layer wins over an earlier one, and a file in the mod's folder wins over every layer. Without it every `*.gpak` in the mod's folder is one layer mounted at `/`. Documents, style sheets, templates and images read through the layers; `gear.vfs` reads any file. At most 32. (optional) |
 | `exports` | `string[]` | Files of the mod that the RmlUi documents of other mods may use while this mod runs, as `@<mod id>/<path>` in a link (`<link type="text/template" href="@sacred-theme/templates/window.rml"/>`, `<link type="text/rcss" ...>`), an image (`src`, `image(...)`) or `rml.load_font('@id/fonts/x.ttf')`: `'templates/'` (a folder and below), `'styles/*.rcss'` (the files of one folder with that ending), `'images/logo.png'` (one file), `'*'` (everything). Nothing else of the mod can be reached, and no path leaves its folder. (optional) |
 | `automation` | `boolean` | `true`: the mod gets `gear.auto` when the game runs with `-gear-auto`. (optional) |
 
@@ -915,6 +1044,22 @@ Makes a new text of Gear's own and returns its id (from 0x100000), which the gam
 - returns `id` `integer?`
 - returns `error` `string?`
 
+#### `gear.text.key(key, text) -> integer?, string?`
+
+A text of Gear's own whose id comes from `key` (a string that is yours alone, `'mymod.smith'`): the same id in every session, so an id a savegame keeps (a creature's name text, `creature:set_name_text`) means the same text once the mod registered the key again when it starts. Calling it again with the key changes the text. Two keys whose ids collide (about one in 65000 pairs) are refused: choose another key.
+
+- `key`: `string`
+- `text`: `string|table<string, string>`
+- returns `id` `integer?`
+- returns `error` `string?`
+
+#### `gear.text.key_of(id) -> string?`
+
+The key a text id was registered with this session (`gear.text.key`), nil if none.
+
+- `id`: `integer`
+- returns `string?`
+
 ## Files (gear.files)
 
 ### GearFiles
@@ -1138,18 +1283,109 @@ A hero class: the hero's type (1..9) and the bit an item's class mask has for it
 
 `'seraphim'|'gladiator'|'battlemage'|'darkelf'|'woodelf'|'vampiress'|'dwarf'|'daemon'`
 
+### GearObjectFlags
+
+The bits of the object flag word (`creature:info().flags`, the object's +0x14).
+
+| Field | Type | |
+|---|---|---|
+| `NOT_IN_WORLD` | `integer` | 0x2: carried or being picked up (an item), not lying in the world. |
+| `REMOVED` | `integer` | 0x10: freed or parked; the object is gone. |
+| `DIALOGUE_ICON` | `integer` | 0x80000: the "!?" icon over the creature's head. Every dialogue assignment sets it; the game clears it when the dialogue goes. The speech-bubble cursor does not read it, it reads the dialogue id. |
+| `THROWN` | `integer` | 0x100000: in a throw's flight. |
+| `MADE_BY_ENTER` | `integer` | 0x80000000: made by a sector's Enter function (the fills' creatures among them). |
+
+### GearBehaviorFlags
+
+The bits of the behavior word (the second value of `creature:allegiance()`, +0x1F4): what a creature does by itself. Several are the modes the scripts' creature maker (`CreateNPC`) gives by its tags.
+
+| Field | Type | |
+|---|---|---|
+| `AGGRESSIVE` | `integer` | 0x1: hostile and awake, attacks. |
+| `FOLLOWER` | `integer` | 0x4: follows a partner (the scripts' companions). |
+| `TOWNSPERSON` | `integer` | 0x8: the townsfolk's mode; 0x8000 runs as this one. |
+| `ANIMAL_10` | `integer` | 0x10: an animal mode (moves only while standing). |
+| `ANIMAL_20` | `integer` | 0x20: an animal mode (the loose farm animals'). |
+| `ANIMAL_40` | `integer` | 0x40: an animal mode. |
+| `ANIMAL_80` | `integer` | 0x80: an animal mode. |
+| `HIRED` | `integer` | 0x100: a hired follower at its master's side. |
+| `TOWNSPERSON_400` | `integer` | 0x400: the townsfolk's second mode. |
+| `STANDS_800` | `integer` | 0x800: stands. |
+| `STANDS_1000` | `integer` | 0x1000: stands. |
+| `GUARD` | `integer` | 0x4000: the guards' mode. |
+| `TOWNSPERSON_8000` | `integer` | 0x8000: runs as TOWNSPERSON. |
+| `SLIDE` | `integer` | 0x20000: a slide. |
+| `NO_TALK` | `integer` | 0x40000: gets no generic dialogue and no speech-bubble cursor. |
+| `BOSS` | `integer` | 0x80000: a boss; its ring is drawn under it. |
+| `FLYING` | `integer` | 0x200000: flies. |
+| `SIGHT` | `integer` | 0x400000: runs its sight function once the hero comes in view. |
+| `JUGGLER` | `integer` | 0x10000000: the jugglers' mode. |
+| `EFFECT_32_MARK` | `integer` | 0x40000000: set while effect 32 holds; the creature render draws an extra marker over it. |
+| `TOWNSFOLK_MASK` | `integer` | 0x1006DCF8: the bits that let a creature talk by the generic dialogues, show a doing's icon (Alt) and take the AI's behaviours. |
+
+### GearStateFlags
+
+The bits of the creature state word (+0x200).
+
+| Field | Type | |
+|---|---|---|
+| `IN_TALK` | `integer` | 0x10: in a talk; no speech-bubble cursor while it is set. |
+| `PLAYER_HERO` | `integer` | 0x40: a player's hero (the game's own reactions are off). |
+| `FIGHT_STANCE` | `integer` | 0x8000: the fight stance, enemies about (what `creature:in_combat()` reads). |
+| `HELD` | `integer` | 0x40000: held by a stun, knock-down or knock-back. |
+| `SMITH` | `integer` | 0x1000: a smith (hammer cursor, smith window). |
+| `MERCHANT` | `integer` | 0x2000: a merchant (bag cursor, trade window). |
+| `COMBAT_MASTER` | `integer` | 0x4000: a combat art master. |
+| `HORSE_TRADER` | `integer` | 0x4000000: the horse trader. |
+
+### GearRankFlags
+
+| Field | Type | |
+|---|---|---|
+| `CHAMPION` | `integer` | 0x400: champion-levelled; its ring is drawn under it. |
+
+### GearCreatureFlags
+
+| Field | Type | |
+|---|---|---|
+| `rank` | `GearRankFlags` |  |
+| `object` | `GearObjectFlags` |  |
+| `behavior` | `GearBehaviorFlags` |  |
+| `state` | `GearStateFlags` |  |
+
+### GearWorldEnums
+
+| Field | Type | |
+|---|---|---|
+| `ai_state` | `table<'IDLE'\|'GO_TO'\|'BEHAVIOR'\|'MELEE'\|'CAST'\|'RANGED'\|'DEAD'\|'TALK'\|'WEAPON_ART'\|'PICK_UP', integer>` | A creature's AI state (+0xFC): the switch of the creatures' update. |
+| `action` | `table<'STAND'\|'MOVE'\|'MELEE_STRIKE'\|'CAST'\|'SHOOT'\|'DYING'\|'TALK'\|'GLADIATOR'\|'SERAPHIM'\|'DARK_ELF'\|'WOOD_ELF'\|'BATTLE_MAGE'\|'VAMPIRESS'\|'DWARF'\|'DAEMON', integer>` | A creature's action (+0x150, what `creature:action()` reports): 8 to 15 are the hero classes' own arts. |
+| `creature_class` | `table<'HERO'\|'MONSTER'\|'NPC'\|'HORSE'\|'UNDEAD'\|'ANIMAL'\|'MERCENARY'\|'GOBLIN'\|'DEMON'\|'DRAGON'\|'ENERGY'\|'ELF'\|'ALL_ENEMIES'\|'HUMAN'\|'DRYAD', integer>` | The class byte of a creature type. 1 to 6 are tested by the game's own predicates; 7 to 15 take their names from the open reimplementations. |
+| `creature_type_flags` | `table<'FLIES'\|'GHOST', integer>` | The flag word of a creature type. |
+| `item_kind` | `table<string, integer>` | The kind of an item or object type record (`GearItem.kind`): WORLD_OBJECT, CREATURE, CONTAINER, WEAPON, CHEST_ARMOR, RING, POTION, DOOR, EFFECT, SHIELD, KEY, QUEST_ITEM, BOOK, HELMET, FOOT_ARMOR, BELT, AMULET, SHOULDER_ARMOR, ARM_ARMOR, LEG_ARMOR, GLOVES, WINGS, SMITHING_ACTION, PROJECTILE, RUNE, HORSE_EQUIPMENT, DWARF_CANNON. WEAPON, CHEST_ARMOR, RING, POTION, SHIELD, HELMET, FOOT_ARMOR, BELT and AMULET are the ones `gear.shop.CATEGORY` uses; the others rest on the reimplementation's names. |
+| `equipment_slot` | `table<'HEAD'\|'BODY'\|'BELT'\|'FEET'\|'GLOVES'\|'ARMS'\|'AMULET_1'\|'AMULET_2'\|'RING_1'\|'RING_2'\|'RING_3'\|'RING_4'\|'WEAPON'\|'SHIELD'\|'CANNON'\|'SHOULDER'\|'LEGS'\|'WINGS'\|'MOUNT', integer>` | The creature's equipment slots (0 to 18), as `creature:carry(slot, item)` takes them. |
+
 ### GearWorld
 
 Reached as `gear.world`.
 
-Positions are world units (`TILE`, about 53.7, is one tile; the screen shows about 534 x 400 around the hero) and a layer (0 outdoors; dungeons have their own). The functions that change the world work only in single player (`can_change()`); in a network game they return nil and a message.
+Positions are world units (`TILE`, about 53.7, is one tile; the screen shows about 534 x 400 around the hero) and a layer (0 outdoors; dungeons have their own). The functions that change the world work in single player and in LAN and open net games (`can_change()`). In a network game a change is a packet (channel `gear.world`): the call applies it here, the host relays it to the other players, so every computer's copy of the creature changes; the mod has to run on every computer. In Closed Net they return nil and a message.
 
 | Field | Type | |
 |---|---|---|
 | `TILE` | `number` | World units per tile. |
 | `CLASSES` | `GearClassInfo[]` | The hero classes. |
+| `FLAGS` | `GearCreatureFlags` | The named bits of a creature's flag words (object, behavior, state, rank), read from the game's own tests of them. `gear.world.has_flag(word, mask)` tests one. |
+| `ENUMS` | `GearWorldEnums` | Named numbers of the engine: AI states, actions, creature classes, creature type flags, item kinds and equipment slots, each a table of name to number. |
 | `QUALITIES` | `GearQuality[]` | Item qualities in ascending order; `quality_rank` is the index. |
 | `QUALITY_COLORS` | `table<GearQuality, integer>` | The game's item label colours (ARGB) by quality: white, blue, yellow, gold, green for set items. |
+
+#### `gear.world.has_flag(word, mask) -> boolean`
+
+True where `word` has any bit of `mask`, e.g. `gear.world.has_flag(creature:info().flags, gear.world.FLAGS.object.DIALOGUE_ICON)`.
+
+- `word`: `integer` (optional)
+- `mask`: `integer`
+- returns `boolean`
 
 #### `gear.world.hero() -> Creature?`
 
@@ -1164,9 +1400,17 @@ The object with `id` (as a creature handle), or nil if there is none.
 - `id`: `integer`
 - returns `Creature?`
 
+#### `gear.world.clock() -> integer?, integer?, integer?`
+
+The game's clock, the one the day and night cycle runs on: minutes since midnight (0 to 1439), the hour and the minute. nil if the game's clock was not found (no game running).
+
+- returns `minutes` `integer?`
+- returns `hour` `integer?`
+- returns `minute` `integer?`
+
 #### `gear.world.can_change() -> boolean`
 
-Whether the world may be changed now (a single player game runs).
+Whether the world may be changed now: a single player game, or a LAN or open net game (changes then go to the other players as packets).
 
 - returns `boolean`
 
@@ -1315,14 +1559,14 @@ The number of pickups refused so far.
 | Field | Type | |
 |---|---|---|
 | `layer` | `integer` | Default: the hero's layer. (optional) |
-| `like` | `Creature\|integer` | A creature whose allegiance the new one takes (`creature:copy_allegiance`); if that fails the new creature is removed and spawn fails. A plain create has the faction of its type, which can differ from a creature the game placed (a soldier hostile to the hero by its spawn, neutral by its type). (optional) |
+| `like` | `Creature\|integer` | A creature whose allegiance (`creature:copy_allegiance`) and level, stats and health share (`creature:copy_stats`) the new one takes; if that fails the new creature is removed and spawn fails. A plain create has the faction of its type, which can differ from a creature the game placed (a soldier hostile to the hero by its spawn, neutral by its type). (optional) |
 | `label` | `any` | Kept for the creature this session (`creature:label()`). (optional) |
 | `temporary` | `boolean` | true: the creature is never written into a savegame (`creature:set_temporary`). (optional) |
 | `modifiers` | `GearModifiers` | Boss modifiers (`creature:set_modifiers`) set on the new creature; if they are refused the creature is removed again and spawn fails. (optional) |
 
 ### GearModifiers
 
-Boss modifiers of one creature (`creature:set_modifiers`). A field left out does nothing. The health is written into the creature (maximum and current value); the rest is applied by Gear's `damage` hook on every hit the engine resolves, so it holds for melee, arrows and spells alike as far as they reach the hook. Modifiers exist for this session only: they are forgotten when a savegame is loaded (object ids then mean other creatures). A savegame written while a boss exists keeps it as a plain strong creature (its boosted maximum and current health); to keep the boss, store its id, type and `base_hp` in `gear.store.game` and call `set_modifiers{health = ..., base_hp = ...}` after the load (the world-events mod does). Not available: size, movement speed and resistances other than `taken`. Test: `gear/examples/bosstest`.
+Boss modifiers of one creature (`creature:set_modifiers`). A field left out does nothing. The health is written into the creature (maximum and current value); the rest is applied by Gear's `damage` hook on every hit the engine resolves, so it holds for melee, arrows and spells alike as far as they reach the hook. Modifiers exist for this session only: they are forgotten when a savegame is loaded (object ids then mean other creatures). A savegame written while a boss exists keeps it as a plain strong creature (its boosted maximum and current health); to keep the boss, store its id, type and `base_hp` in `gear.store.game` and call `set_modifiers{health = ..., base_hp = ...}` after the load (the world-events mod does). Not available: size, movement speed and resistances other than `taken`. Test: `src/gear/examples/bosstest`.
 
 | Field | Type | |
 |---|---|---|
@@ -1441,7 +1685,126 @@ The object type id.
 
 #### `creature:display_name() -> string?`
 
-The creature's name for the player: the localized name of its type (`gear.data.object_types:display_name`), the internal type name when the game has no text for it. Use it for anything the player reads; `type_name` stays the identifier to match on.
+The creature's name for the player: its own name text (`creature:set_name_text`) if it has one, else the localized name of its type (`gear.data.object_types:display_name`), the internal type name when the game has no text for it. Use it for anything the player reads; `type_name` stays the identifier to match on.
+
+- returns `string?`
+
+#### `creature:name_text() -> integer?`
+
+The text id of the creature's own name (the creature's `+0x3C`), 0 if it shows its type's name, nil if there is no such creature.
+
+- returns `integer?`
+
+#### `creature:set_name_text(id) -> boolean?, string?`
+
+Gives the creature (not a hero) a name of its own: the game shows this text over it, in its hover label and its lists, instead of its type's name; 0 gives the type's name back. The field is saved with the savegame, so use an id of `gear.text.key`, which is the same in every session. Single player.
+
+- `id`: `integer`
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
+#### `creature:set_talk(on) -> boolean?, string?`
+
+Marks the creature as one that talks, as the game's own NPCs are: the cursor over it becomes the game's talk cursor instead of the plain pointer (the game shows it for a creature whose speech id, at +0x245, is above 0). The click and what follows stay the mod's. Single player.
+
+- `on`: `boolean` (optional) - Default true.
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
+#### `creature:set_temporary(on) -> boolean?, string?`
+
+A temporary creature is never written into a savegame, nor is what it carries: after a load it is gone, dead or alive. For creatures a mod makes for the moment (extra monsters), so that savegames do not grow with them. The mark is not saved and ends with the game; a mod that wants such creatures back after a load makes them again. Items they dropped are ordinary items and are saved. In a network game the mark reaches every computer, so the host's world savegame leaves the creature out. Heroes cannot be temporary.
+
+- `on`: `boolean` (optional) - Default true.
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
+#### `creature:is_temporary() -> boolean`
+
+Whether the creature is marked as temporary (`set_temporary`).
+
+- returns `boolean`
+
+#### `creature:set_tint(spec) -> boolean?, string?`
+
+Draws the creature's model with a colour multiplied over it. `spec`: a colour (0xAARRGGBB; a number below 0x1000000 is taken as 0xRRGGBB, opaque) for the whole model, or `{all = colour, parts = {[1] = colour, ...}}` for single meshes in the order the game draws them (a character is made of a few meshes, for example the body and the cloth); a part's colour wins over `all`. nil clears it. Textures are multiplied, so a light texture takes the colour best. Needs SacredBild; single player; the tints end with the savegame (ids then mean other creatures), so a mod sets them again after a load.
+
+- `spec`: `integer|{all: integer?, parts: table<integer, integer>?}` (optional)
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
+#### `creature:set_model(model) -> boolean?, string?`
+
+Gives the creature the model of another creature type (an id or a name such as an Ice Elf's): its mesh and clips come from that type, while its own type keeps deciding its stats, class and abilities (a companion stays a hero). Where the model has no clip for the weapon style it plays the same action one handed or bare handed, and in a fight it keeps its normal stance. On another model a hero shows only what it holds in its hands, where the model has the bones: armor, hood and hair are meshes for the hero's own skeleton. Portraits (the game's and `portrait()`) show the model's, where the game has one. nil: its own model again. The mesh is loaded again at once. Single player; ends with the savegame, so a mod sets it again after a load.
+
+- `model`: `integer|string` (optional)
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
+#### `creature:model() -> integer?`
+
+The creature type whose model `set_model` gave the creature, nil if it has its own.
+
+- returns `integer?`
+
+#### `creature:set_texture(spec) -> boolean?, string?`
+
+Draws the creature's model with other textures. `spec`: an image id for the whole model, or `{all = id, parts = {[n] = id}}` for single meshes in the order the game draws them (as `set_tint`'s parts). An id is `gear.ui.texture_image(name)` (a texture of the game's Texture.pak) or the `picture` of a `gear.ui.texture.load(path)` handle (an image file of the mod: PNG, TGA, JPG or DDS, both sides a power of two; keep the handle as long as the creature uses it). The texture replaces the mesh's own one, so it needs the same texture layout (the skin of a model of the same family); opaque images only. nil clears it. Needs SacredBild; single player; the textures end with the savegame, so a mod sets them again after a load.
+
+- `spec`: `integer|{all: integer?, parts: table<integer, integer>?}` (optional)
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
+#### `creature:carry(slot, item) -> boolean?, string?`
+
+Puts an item object (made with `gear.world.spawn`, lying in the world) into equipment slot 0 to 18 of a creature that is no hero: the item leaves the world and the creature carries it there, as the creatures the game places do. A weapon in slot 12 is wielded (the model shows it), a shield in 13. Single player.
+
+- `slot`: `integer`
+- `item`: `GearItem|integer`
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
+### GearFlagWord
+
+A raw flag word of the object: `'object'` (any object, the one `info().flags` returns), `'behavior'`, `'state'` or `'rank'` (creatures); the bits are in `gear.world.FLAGS`.
+
+`'object'|'behavior'|'state'|'rank'`
+
+#### `creature:flags(word) -> integer?`
+
+The raw flag word, or nil when the object is gone (or is no creature, for the creature words).
+
+- `word`: `GearFlagWord`
+- returns `integer?`
+
+#### `creature:set_flags(word, set, clear) -> boolean?, string?`
+
+Sets the bits of `set` in a flag word, then clears those of `clear` (a field left out stays). Single player. Bits the game's object manager owns (0x2 and 0x10 of the object word) stay as they are. The bits are the game's own: a wrong one changes what the creature does, e.g. `FLAGS.object.DIALOGUE_ICON` shows the icon over its head, `FLAGS.behavior.BOSS` and `FLAGS.rank.CHAMPION` its ring.
+
+- `word`: `GearFlagWord`
+- `set`: `integer` - Bits to set.
+- `clear`: `integer` (optional) - Bits to clear.
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
+#### `creature:allegiance() -> integer?, boolean?`
+
+The creature's faction (0 to 15, the class the game's hostility table is indexed by) and whether its behavior flags say aggressive.
+
+- returns `faction` `integer?`
+- returns `aggressive` `boolean?`
+
+#### `creature:set_allegiance(spec) -> boolean?, string?`
+
+Sets the faction and/or the aggression of a creature (a field left out stays). Not for heroes. Single player.
+
+- `spec`: `{faction: integer?, aggressive: boolean?}`
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
+#### `creature:name_key() -> string?`
+
+The `gear.text.key` key of the creature's own name text, if a mod registered it this session.
 
 - returns `string?`
 
@@ -1494,6 +1857,41 @@ Sends the creature the message a drunk potion sends its drinker, so a mod can gi
 - returns `ok` `boolean?`
 - returns `error` `string?`
 
+### GearEffectEntry
+
+| Field | Type | |
+|---|---|---|
+| `effect` | `integer` | The entry's kind (1 and 2 are the two entries the War Cry art leaves). |
+| `value` | `number` | The entry's value. |
+| `scale` | `number` | The entry's second number (a duration factor). |
+| `source` | `integer` | The ability that put the entry there (1089, War Cry). |
+
+#### `creature:effects() -> GearEffectEntry[]?, string?`
+
+The entries of the creature's effect list, the timed effects arts and spells leave on it (the list the `effect.add` event walks). Nil and a message when the creature is gone.
+
+- returns `entries` `GearEffectEntry[]?`
+- returns `error` `string?`
+
+#### `creature:add_effect(effect, value, scale, source) -> boolean?, string?`
+
+Puts one entry in the creature's effect list with the engine's own function (what the War Cry art calls for its caster and each follower), then the creature's values are worked out again. To copy an entry another creature has, pass the fields `effects()` gave.
+
+- `effect`: `integer`
+- `value`: `number`
+- `scale`: `number`
+- `source`: `integer`
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
+#### `creature:remove_effect(effect) -> integer?, string?`
+
+Takes every entry of `effect` out of the creature's effect list with the engine's own function, then the creature's values are worked out again. Returns how many there were. Effect 22 is the Vampiress's daylight timer: its `source` is not an ability id but a tick counter that runs through all small numbers, so never match or copy it by source.
+
+- `effect`: `integer`
+- returns `count` `integer?`
+- returns `error` `string?`
+
 #### `creature:level() -> integer?`
 
 - returns `integer?`
@@ -1541,11 +1939,54 @@ Sets the hit points (1..max: mods do not kill through it). Single player only.
 - returns `ok` `boolean?`
 - returns `error` `string?`
 
+#### `creature:copy_stats(source) -> boolean?, string?`
+
+Gives this creature the level of `source` through the game's own level function (the one its sector fill uses): the experience the level starts at, the derived stats and the maximum health come from the creature's type and that level; the current health keeps the donor's share of the maximum. A creature made by `gear.world.spawn` is level 1 with 100 health whatever its type. Single player; not for heroes.
+
+- `source`: `Creature|integer`
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
 #### `creature:copy_allegiance(source) -> boolean?, string?`
 
 Gives this creature the allegiance of `source`: its faction (the class the game's hostility table is indexed by) and the aggression flag. A creature made by `gear.world.spawn` has the faction of its type; one the game placed (a sector fill, a script) can have another, so a copy of a hostile soldier may be neutral until this is called. Single player.
 
 - `source`: `Creature|integer`
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
+#### `creature:set_level(level) -> boolean?, string?`
+
+Sets the level of a creature (not a hero) through the game's own level function, the one its sector fill uses: the experience the level starts at, the derived stats and the maximum health come from the creature's type and that level (a creature made by `gear.world.spawn` is level 1). It keeps its share of the health. Level 1 to 250. Single player and network games (a packet).
+
+- `level`: `integer`
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
+### GearPetOpts
+
+| Field | Type | |
+|---|---|---|
+| `scale` | `number` | The model is drawn this many times as large (0.1 to 4, default 1), about the creature's own origin. (optional) |
+| `untargetable` | `boolean` | The creature is left out of the world pick: no click, hover cursor or controller aim reaches it (default false). (optional) |
+
+#### `creature:owner() -> integer?`
+
+The player slot of the computer that simulates the creature (the heroes' ids 1 to 16 are the slots), nil if there is no such creature.
+
+- returns `slot` `integer?`
+
+#### `creature:owned_here() -> boolean`
+
+Whether this computer simulates the creature: always true in single player. A mod that gives orders (one per creature) checks it, so that in a network game one computer acts for each creature.
+
+- returns `boolean`
+
+#### `creature:set_pet(opts) -> boolean?, string?`
+
+Makes the creature a pet: drawn larger and/or not targetable (SacredBild; the hitbox and the creature's own logic are unchanged). `nil` or `{}` clears it. Forgotten when the game ends or another savegame loads (object ids then mean other creatures). Single player and network games (a packet).
+
+- `opts`: `GearPetOpts` (optional)
 - returns `ok` `boolean?`
 - returns `error` `string?`
 
@@ -1601,34 +2042,6 @@ Moves the creature. Single player only.
 - `layer`: `integer` (optional) - Default: the current layer.
 - returns `ok` `boolean?`
 - returns `error` `string?`
-
-#### `creature:set_temporary(on) -> boolean?, string?`
-
-A temporary creature is never written into a savegame, nor is what it carries: after a load it is gone, dead or alive. For creatures a mod makes for the moment (extra monsters), so that savegames do not grow with them. The mark is not saved and ends with the game; a mod that wants such creatures back after a load makes them again. Items they dropped are ordinary items and are saved. The mark is kept on this computer only (the savegame it writes). Heroes cannot be temporary.
-
-- `on`: `boolean` (optional) - Default true.
-- returns `ok` `boolean?`
-- returns `error` `string?`
-
-#### `creature:is_temporary() -> boolean`
-
-Whether the creature is marked as temporary (`set_temporary`).
-
-- returns `boolean`
-
-#### `creature:set_model(model) -> boolean?, string?`
-
-Gives the creature the model of another creature type (an id or a name such as an Ice Elf's): its mesh and clips come from that type, while its own type keeps deciding its stats, class and abilities (a companion stays a hero). Where the model has no clip for the weapon style it plays the same action one handed or bare handed, and in a fight it keeps its normal stance. On another model a hero shows only what it holds in its hands, where the model has the bones: armor, hood and hair are meshes for the hero's own skeleton. Portraits (the game's and `portrait()`) show the model's, where the game has one. nil: its own model again. The mesh is loaded again at once. Single player; ends with the savegame, so a mod sets it again after a load.
-
-- `model`: `integer|string` (optional)
-- returns `ok` `boolean?`
-- returns `error` `string?`
-
-#### `creature:model() -> integer?`
-
-The creature type whose model `set_model` gave the creature, nil if it has its own.
-
-- returns `integer?`
 
 #### `creature:is_hero() -> boolean`
 
@@ -1737,17 +2150,33 @@ What a party hero does now, and the game's raw action and movement states.
 
 #### `creature:order_move(x, y) -> boolean?, string?`
 
-Orders a party hero (`gear.party`) to walk to (x, y), as a click on the ground does for the controlled one.
+Orders a party hero (`gear.party`) to walk to (x, y), as a click on the ground does for the controlled one. In single player (`gear.world.can_change()`) this also works on any other creature, a summoned wolf for example (a creature of the game's own AI may walk back to what it was doing).
 
 - `x`: `number`
 - `y`: `number`
 - returns `ok` `boolean?`
 - returns `error` `string?`
 
+#### `creature:gait(value) -> integer?, string?`
+
+How the creature moves now: 1 walk, 2 run (the game's field at +0x1F8; 0: none yet). Pass a value to set it first (0 to 3). The game sets it when an order starts: a creature of the game's own AI runs while it chases (order_attack) and walks after `order_move`, so call `creature:gait(2)` right after `order_move` to make it run (measured on a wolf: 133 units a second walking, 335 running, the movement speed buffs scale both). The hero's own gait follows the Shift key, setting it has no effect there. Single player.
+
+- `value`: `integer` (optional)
+- returns `gait` `integer?`
+- returns `error` `string?`
+
 #### `creature:order_stop() -> boolean?, string?`
 
-Orders a party hero to stop.
+Orders a party hero to stop. In single player this also works on any other creature.
 
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
+#### `creature:pickup(item) -> boolean?, string?`
+
+A party hero picks up the world item `item` (an id or a table with `id`) at once, as the game's click and collect behaviour do when they arrive: no walking, the item may be anywhere. Single player.
+
+- `item`: `integer|GearItem`
 - returns `ok` `boolean?`
 - returns `error` `string?`
 
@@ -2038,6 +2467,7 @@ Reached as `gear.buffs`.
 |---|---|---|
 | `STATS` | `table<string, integer>` | The values a buff adds to, by name: `resist_physical`, `resist_fire`, `resist_magic`, `resist_poison`, `damage_min_physical` / `_fire` / `_magic` / `_poison`, `damage_max_physical` / `_fire` / `_magic` / `_poison` (their stats block offsets). |
 | `FACTORS` | `table<string, integer>` | The values a buff multiplies, by name: `attack_factor`, `speed_factor`, `armor_factor`, `regen_factor`, `art_regen_factor`. |
+| `SPEEDS` | `table<string, integer>` | The speed values (attack, cast, movement), by name: `attack_speed`, `cast_speed`, `move_speed` (their stats block offsets). 100 is normal speed; the animation runs value / 100 as fast. The engine caps each at 220 (260 for creatures with flag 0x10000, movement 380 for some); a buff's `speeds` are added after the cap, so they go beyond it. Values are clamped to 0..1000. |
 | `OVERLAYS` | `table<string, integer>` | The game's spell overlays: `light` (6, Lichtschild), `stone` (7, Steinhaut), `flame` (10, Flammenhaut). |
 
 ### GearBuffDef
@@ -2052,8 +2482,10 @@ A buff's definition.
 | `icon` | `string` | The game's texture name of its icon (for lists and editors). (optional) |
 | `stats` | `table<string\|integer, number>` | What it adds: `{resist_fire = 50}` (names of `STATS`, or stats block offsets). (optional) |
 | `factors` | `table<string\|integer, number>` | What it multiplies: `{armor_factor = 1.5}` (names of `FACTORS`, or offsets). (optional) |
+| `speeds` | `table<string\|integer, number>` | What it adds to the speed values, past the engine's cap of 220: `{move_speed = 80}` (names of `SPEEDS`, or offsets). (optional) |
+| `speed_factors` | `table<string\|integer, number>` | What it multiplies them by, past the cap: `{attack_speed = 2}` (names of `SPEEDS`, or offsets). (optional) |
 | `overlay` | `string\|integer` | The spell overlay shown while it runs: a name of `OVERLAYS` or its number. (optional) |
-| `seconds` | `number` | How long it lasts (0 or nil: until removed). (optional) |
+| `seconds` | `number` | How long it lasts, in the game's time (`gear.clock.game`): a paused game does not count (0 or nil: until removed). (optional) |
 | `debuff` | `boolean` | Marks a harmful one (for lists; the values decide what it does). (optional) |
 
 ### GearBuffOpts
@@ -2130,6 +2562,13 @@ The creature's combat values now, by stats block offset (`{[0x66] = 12.5, ...}`;
 - `target`: `Creature|integer`
 - returns `table<integer, number>?`
 
+#### `gear.buffs.speeds(target) -> table<string, integer>?`
+
+The creature's speed values now, by name (`{attack_speed = 140, cast_speed = 120, move_speed = 130}`), beyond the engine's cap when a buff lifted it. nil when it is no creature.
+
+- `target`: `Creature|integer`
+- returns `table<string, integer>?`
+
 #### `gear.buffs.change(before, after) -> table<integer, number>, table<integer, number>`
 
 What changed between two `fields` snapshots, as `stats` and `factors` of a definition (by offset).
@@ -2169,6 +2608,118 @@ Ends one of its Gear buffs (`gear.buffs.remove`).
 - `key`: `string`
 - returns `found` `boolean`
 
+## Item sets (gear.sets)
+
+A set is a list of item types (the game's own, or your own made with `gear.inv.define_type`) with bonuses for two, three, four ... worn pieces, like the game's own set items. The game's bonuses are code that no mod can extend, so Gear does it: when the engine works a creature's values out anew (`creature.stats`: items put on or taken off, a savegame that restores a hero's equipment, a level) and when a set is defined, it counts the pieces of each set the creature wears and keeps one Gear buff (`gear.buffs`) for each tier reached (nothing polls); the bonuses of the lower tiers stay while a higher one is reached. Bonuses are what a buff can do: resistances, damage, factors, speeds, an overlay. A panel beside the game's item tooltip names the set and lists its pieces (the worn ones green) and its bonuses (the reached ones green); `gear.sets.panel(false)` turns it off. Only different piece types count: two worn rings of one type are one piece. The library is shipped in the DLL (`src/gear/lua/sets.lua`) and runs once per mod, the first time the mod uses `gear.sets`. Test: `src/gear/examples/settest`.
+
+### GearSetPiece
+
+A piece of a set: an item type, or a table that also gives the name the panel shows for it.
+
+`integer|{type: integer, name: string?}`
+
+### GearSetBonus
+
+What a set bonus does: a buff body (see `gear.buffs.define`) and an optional text for the panel.
+
+| Field | Type | |
+|---|---|---|
+| `stats` | `table<string\|integer, number>` |  (optional) |
+| `factors` | `table<string\|integer, number>` |  (optional) |
+| `speeds` | `table<string\|integer, number>` |  (optional) |
+| `speed_factors` | `table<string\|integer, number>` |  (optional) |
+| `overlay` | `string\|integer` |  (optional) |
+| `pfx` | `{emitter: integer, height: number?, scale: number?}` | An emitter of `gear.pfx.emitter` that follows the wearer while the tier is reached (an aura), see `gear.pfx.bind`. It is drawn on every computer of a network game and comes back after a savegame load. (optional) |
+| `text` | `string\|string[]` | The panel's words for it (default: one generated line per value, "+40 fire resistance"). (optional) |
+
+### GearSetDef
+
+The definition `define` takes.
+
+| Field | Type | |
+|---|---|---|
+| `id` | `string` | Yours alone, kept stable. |
+| `name` | `string` | The set's name in the panel. (optional) |
+| `pieces` | `GearSetPiece[]` |  |
+| `bonuses` | `table<integer, GearSetBonus>` | By the number of worn pieces (1 to the number of pieces). |
+| `color` | `integer` | The name's colour in the panel (0xAARRGGBB). (optional) |
+
+### GearSet
+
+A set as defined.
+
+| Field | Type | |
+|---|---|---|
+| `id` | `string` |  |
+| `name` | `string` |  |
+| `pieces` | `integer[]` | The item types. |
+| `names` | `table<integer, string?>` | The panel's names of the pieces. |
+| `tiers` | `{count: integer, lines: string[], buff: string}[]` | In ascending order of `count`. |
+
+### GearSetWorn
+
+A set a hero wears pieces of.
+
+| Field | Type | |
+|---|---|---|
+| `set` | `GearSet` |  |
+| `count` | `integer` |  |
+| `pieces` | `integer[]` | The item types worn. |
+
+### GearSets
+
+Reached as `gear.sets`.
+
+Item sets.
+
+#### `gear.sets.define(def) -> GearSet`
+
+Defines (or redefines) a set. A piece belongs to one set: a later set that lists it takes it over. Also defines the Gear buffs of the tiers (`set_<id>_<count>`). Define sets every time the mod starts.
+
+- `def`: `GearSetDef`
+- returns `GearSet`
+
+#### `gear.sets.of(type) -> GearSet?`
+
+The set an item type belongs to, or nil.
+
+- `type`: `integer`
+- returns `GearSet?`
+
+#### `gear.sets.definitions() -> GearSet[]`
+
+The sets that are defined (by every mod), in the order they were defined.
+
+- returns `GearSet[]`
+
+#### `gear.sets.count(creature, set) -> integer, integer[]`
+
+How many pieces of a set a creature wears (as of now), and which (item types).
+
+- `creature`: `Creature`
+- `set`: `string|GearSet`
+- returns `count` `integer`
+- returns `pieces` `integer[]`
+
+#### `gear.sets.active(creature) -> GearSetWorn[]`
+
+The sets a hero wears at least one piece of, as of the last poll.
+
+- `creature`: `Creature`
+- returns `GearSetWorn[]`
+
+#### `gear.sets.refresh(creature)`
+
+Puts the bonuses of `creature` (or, without one, of the player's heroes and mercenaries) in line with what it wears now. Everything that changes worn items through the engine does this by itself; call it for a creature given gear with `creature:carry`, which raises no event.
+
+- `creature`: `Creature` (optional)
+
+#### `gear.sets.panel(on)`
+
+Turns the panel beside the item tooltip on or off (default on).
+
+- `on`: `boolean`
+
 ## Skill effects (gear.pfx)
 
 The game has no effect table a mod can add to. Every skill effect is an object type (0x300 to 0x49D) that the game's effect setup turns into one of about 180 particle system classes, each with its colours, textures and timings in its own code. Sacred Gear leaves those classes alone and gives a mod two things on top: a **variant**, which is an engine effect that looks and runs differently, and **rules** that pick a variant while an art or spell makes its effect.
@@ -2177,7 +2728,7 @@ A variant is a set of changes to an engine effect: other textures (names from th
 
 A rule says when: `fx` (an effect type or list; without it every effect), `ability` (the art or spell in flight, an alias too), and the cast level (`min_level`, `max_level`), then `use` a variant, or `select` a function that gets the context and returns one. A handler of `gear.on('pfx.select', function(ctx) ... end)` does the same in code. The context: `fx`, `creature` (the creature whose art or spell state machine makes the effect, nil for an effect the engine made on its own), `ability`, `level` (the cast level), `parent` (the variant of the effect that made this one).
 
-Limits: a variant is chosen when the effect's first frame runs, so a rule decides per effect. An effect made by a variant's effect takes the parent's variant. Effects the engine made on its own have no `creature`. The look is local: in a network game other players see the engine's own effect. The textures are the ones already in the game's texture list (`docs/GearPfx.md` has the names).
+Limits: a variant is chosen when the effect's first frame runs, so a rule decides per effect. An effect made by a variant's effect takes the parent's variant. Effects the engine made on its own have no `creature`. The look is local: in a network game other players see the engine's own effect. The textures are the ones already in the game's texture list (`docs/GearPfx.md` has the names). **Emitters** (`gear.pfx.emitter`) are effects of a mod's own design: a texture (one of the game's, or an image file of the mod: PNG, TGA, JPG or DDS), the size, count, life and motion of the particles, their colour and fading, an atlas of frames. An emitter is started where the mod says (`gear.pfx.emit` at a map position or on a creature) and is drawn by the game's own particle sprite drawing, so it looks the same on every renderer (Direct3D 9 and NVRHI). Limits: at most 300 particles at once per emitter; the particles fly free (no collision, no lighting, no shadows); the effect is local (peers see nothing). **Attached emitters** (`gear.pfx.attach`) follow a creature until detached: a glow around the hero's weapon hand, an aura while a set bonus holds. `gear.pfx.bind` keeps one on a creature while a condition holds (an item type worn, or your own test), event driven: it looks at a creature when the engine works its values out anew (items on and off, a loaded savegame, a level), so the aura comes back by itself after a load and goes with the item or the set bonus. In a network game the computer that simulates the creature decides and the others draw the emitter on their copy of it (packets, see `docs/GearPfx.md`). The emitter is a point at the creature's position, `height` above it (an aura around a hero). An effect on an item's own model is another call, `gear.pfx.item_effect`: it sits at a bone of the item's model and follows it.
 
 ### GearPfx
 
@@ -2223,6 +2774,7 @@ What `pfx.select` handlers and `select` functions are given.
 | `ability` | `integer` | The art or spell it has in flight. (optional) |
 | `level` | `integer` | The level the effect was cast at (the effect object's level word, or the creature's level of the ability for the first effects of a cast, which come before it is set); nil if unknown. (optional) |
 | `parent` | `integer` | The variant of the effect that made this one (it is taken when no rule picks another). (optional) |
+| `object` | `Creature` | The effect's own object (the handle every world object has): `position()` is where the effect is, e.g. a patch of ground fire. nil when the engine gave it no id. (optional) |
 
 #### `gear.pfx.define(def) -> integer`
 
@@ -2257,11 +2809,305 @@ Removes a rule.
 
 - `rule`: `table|integer`
 
-#### `gear.pfx.stats() -> {live: integer, applied: integer}`
+### GearPfxEmitterDef
+
+An emitter of a mod's own design (all numbers optional).
+
+| Field | Type | |
+|---|---|---|
+| `id` | `integer` | The mod's number for it (1 and up, whole; shares the numbers of variants only by convention: it is a separate table). |
+| `name` | `string` | Shown in lists. (optional) |
+| `texture` | `string` | A texture of the game's list (`PARTICLE_GLOW01.TGA`, `docs/GearPfxTypes.md`). (optional) |
+| `file` | `string` | Or a path inside the mod (PNG, TGA, JPG or DDS, up to 4096 pixels a side). (optional) |
+| `atlas` | `integer` | The texture holds atlas x atlas frames, row by row (1 to 8, default 1). (optional) |
+| `animate` | `boolean` | The frames follow the particle's life (default true; false: a random frame each). (optional) |
+| `additive` | `boolean` | Glow (adds light, default true) or ordinary alpha blending. (optional) |
+| `duration` | `number` | Seconds the emitter makes particles (0: only the burst). Default 1. (optional) |
+| `rate` | `number` | Particles a second (default 20). (optional) |
+| `burst` | `integer` | Particles made at once at the start. (optional) |
+| `life` | `number\|number[]` | Seconds a particle lives, or `{min, max}` (default 0.8 to 1.2). (optional) |
+| `size` | `number\|number[]` | Half the sprite's edge at birth in world units, or `{min, max}` (default 10). (optional) |
+| `size_end` | `number` | The size at death as a multiple of the start size (default 1). (optional) |
+| `speed` | `number\|number[]` | World units a second at birth, or `{min, max}` (default 20 to 40). (optional) |
+| `elevation` | `number` | Degrees above the ground the particles start (90 up, 0 outwards, default 90). (optional) |
+| `spread` | `number` | Degrees of random cone around that direction (180 or more: any direction, default 20). (optional) |
+| `gravity` | `number` | Downwards acceleration in world units a second squared (negative rises). (optional) |
+| `drag` | `number` | Fraction of the speed lost a second. (optional) |
+| `radius` | `number` | Particles start inside a circle of this radius on the ground. (optional) |
+| `height` | `number` | Particles start this much above the emitter. (optional) |
+| `color_start` | `integer` | 0xRRGGBB at birth (default white). (optional) |
+| `color_end` | `integer` | 0xRRGGBB at death. (optional) |
+| `alpha` | `number` | Highest opacity 0 to 1 (default 1). (optional) |
+| `fade_in` | `number` | Fraction of the life to reach it (default 0.1). (optional) |
+| `fade_out` | `number` | Fraction of the life it fades out in at the end (default 0.5). (optional) |
+| `rotation` | `number\|number[]` | Start angle in degrees, or `{min, max}`. (optional) |
+| `spin` | `number` | Degrees a second up to this, in a random direction. (optional) |
+| `max` | `integer` | Particles alive at once (1 to 300, default 150). (optional) |
+
+#### `gear.pfx.emitter(def) -> integer`
+
+Defines (or replaces) an emitter. Returns its id. Raises an error for a bad definition or an unreadable file.
+
+- `def`: `GearPfxEmitterDef`
+- returns `id` `integer`
+
+#### `gear.pfx.remove_emitter(id) -> boolean`
+
+Removes an emitter definition (emitters already running finish).
+
+- `id`: `integer`
+- returns `found` `boolean`
+
+#### `gear.pfx.emit(id, a, b, c) -> integer?, string?`
+
+Starts an emitter at a map position (`x`, `y`) or on a creature (its model's position). `opts`: `layer`, `height` (the emitter sits this far above the ground, default 0) and `scale` (multiplies sizes and speeds). Returns the effect object's id, or nil and a message.
+
+- `id`: `integer`
+- `a`: `number|Creature`
+- `b`: `number|{layer: integer?, height: number?, scale: number?}` (optional)
+- `c`: `{layer: integer?, height: number?, scale: number?}` (optional)
+- returns `object` `integer?`
+- returns `error` `string?`
+
+### GearPfxAttachOpts
+
+Options of `attach`.
+
+| Field | Type | |
+|---|---|---|
+| `key` | `string` | The attachment's name on the creature, 1 to 64 characters, `'mymod:aura'`. The same key again replaces it (nothing changes when the emitter, height and scale are the same). |
+| `height` | `number` | How far above the creature's position the emitter sits (default 0; a hero's weapon hand is about 40 to 60). (optional) |
+| `scale` | `number` | Multiplies the emitter's sizes and speeds (default 1). (optional) |
+
+#### `gear.pfx.attach(creature, emitter, opts) -> boolean?, string?`
+
+Starts an emitter that follows `creature` until `detach`, the creature's end or a savegame load (which ends every emitter). On every computer of a network game (a packet on the channel `gear.fx`: applied here, sent to the host, relayed; a player who joins later is sent what is attached). The emitter keeps making particles while the creature lives and stops while it is dead. Returns true, or nil and a message (no such creature or emitter).
+
+- `creature`: `Creature`
+- `emitter`: `integer` - A `gear.pfx.emitter` id.
+- `opts`: `GearPfxAttachOpts`
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
+#### `gear.pfx.detach(creature, key) -> boolean`
+
+Stops an attached emitter (its last particles fade out), on every computer. Returns whether there was one here.
+
+- `creature`: `Creature`
+- `key`: `string`
+- returns `found` `boolean`
+
+#### `gear.pfx.attached(creature) -> {key: string, emitter: integer, height: number, scale: number, creature: integer}[]`
+
+The attachments alive on a creature on this computer (those other computers made and sent too).
+
+- `creature`: `Creature`
+- returns `{key: string, emitter: integer, height: number, scale: number, creature: integer}[]`
+
+### GearPfxBind
+
+A bind: an emitter that stays on a creature while a condition holds.
+
+| Field | Type | |
+|---|---|---|
+| `id` | `string` | The bind's name in this mod (1 to 40 characters); its attachment's key is made from it and the mod's id. |
+| `emitter` | `integer` | A `gear.pfx.emitter` id. |
+| `height` | `number` | Above the creature's position (default 0). (optional) |
+| `scale` | `number` | Default 1. (optional) |
+| `item` | `integer\|integer[]` | An item type (or a list: any of them): the emitter is there while the creature wears one (the game's own types and `gear.inv.define_type` ones). (optional) |
+| `slot` | `integer` | With `item`: only while it is in this slot as `creature:equipment()` (heroes) or `creature:carried()` (others) report it; a monster's `carried()` slots are not the heroes' numbers (a weapon given to slot 12 shows as 13), so leave `slot` out for binds with `who = 'all'`. (optional) |
+| `when` | `fun(creature: Creature): boolean` | Instead of `item`: your own condition, looked at whenever the creature's values change. (optional) |
+| `who` | `'heroes'\|'all'` | `'heroes'` (default): the heroes this computer simulates, mercenaries included. `'all'`: any creature it simulates (a boss that carries a unique weapon). (optional) |
+
+#### `gear.pfx.bind(def) -> GearPfxBind`
+
+Binds an emitter to a condition (see the section's text). Replaces a bind with the same id. (A shipped library, `src/gear/lua/fxbind.lua`, run once per mod). Returns the definition.
+
+- `def`: `GearPfxBind`
+- returns `GearPfxBind`
+
+#### `gear.pfx.unbind(id) -> boolean`
+
+Removes a bind of this mod; its emitters are detached. Returns whether it was there.
+
+- `id`: `string`
+- returns `found` `boolean`
+
+#### `gear.pfx.refresh(creature)`
+
+Looks at one creature (or, without an argument, the player's heroes and mercenaries) again and brings the attachments in line with the binds: for a creature that was given gear with `creature:carry` (which raises no event). Everything else happens by itself.
+
+- `creature`: `Creature` (optional)
+
+### GearPfxItemEffect
+
+An effect on an item's own model.
+
+| Field | Type | |
+|---|---|---|
+| `id` | `string` | The effect's name in this mod (1 to 40 characters). |
+| `item` | `integer\|integer[]` | The item type, or a list of types, that carry it (the game's own and `gear.inv.define_type` ones). |
+| `emitter` | `integer` | A `gear.pfx.emitter` id. |
+| `bone` | `string` | The bone of the item's model the emitter sits at (default `'__Root'`, which every model has, the origin of the model: a weapon's grip). Models made with effects (the game's fire weapons) also have `'weapon_fx01'` to `'weapon_fx03'`, `'weapon_gl01'` and `'weapon_gm01'`. A bone the model does not have shows nothing (`item_effect_stats().no_bone` counts it). (optional) |
+| `offset` | `{x: number?, y: number?, z: number?}\|number[]` | Added to the bone's position in the frame of the weapon bone the item is held by, so it turns with the item through a swing. Which axis runs along the blade depends on the model (the dwarf warhammer: +z from the grip to the end of the head, about 46 units): put a coloured emitter on each axis to find it. (optional) |
+| `scale` | `number` | Multiplies the emitter's sizes and speeds (default 1). (optional) |
+
+#### `gear.pfx.item_effect(def) -> string`
+
+Puts an emitter on the model of every item of some types, like the game's own fire weapons: it sits at a bone of the item's model and moves with it, in the hand of a hero or monster, on the ground, in another player's hands. It exists only while the item is drawn, so there is nothing to keep, nothing in the savegame and no packets: every computer that has the mod draws it where it draws the item. Replaces an effect with the same id. Returns the effect's key.
+
+- `def`: `GearPfxItemEffect`
+- returns `key` `string`
+
+#### `gear.pfx.remove_item_effect(id) -> boolean`
+
+Removes an item effect of this mod. Returns whether it was there.
+
+- `id`: `string`
+- returns `found` `boolean`
+
+#### `gear.pfx.item_effect_stats() -> {draws: integer, placed: integer, created: integer, no_bone: integer}`
+
+For tests: how often items with an effect were drawn (`draws`), the emitter placed (`placed`), made (`created`) and how often the model lacked the bone (`no_bone`).
+
+- returns `{draws: integer, placed: integer, created: integer, no_bone: integer}`
+
+#### `gear.pfx.item_effect_debug(on)`
+
+Logs the next placements (item, bone, position) to the Gear log.
+
+- `on`: `boolean`
+
+#### `gear.pfx.stats() -> {live: integer, applied: integer, emitters: integer, emitters_started: integer}`
 
 For tests: how many particle systems carry a variant now and how often a variant was applied.
 
-- returns `{live: integer, applied: integer}`
+- returns `{live: integer, applied: integer, emitters: integer, emitters_started: integer}`
+
+## Ground zones and sentries (gear.zones)
+
+A **zone** is a circle on the ground that lasts a while and hurts the creatures standing in it (a burning patch, a poison pool). A **sentry** is a post, with a creature of the game as its body if the mod likes, that picks targets among the enemies in range (the nearest, the weakest or the strongest, one or several) and hits them every so often. Both are drawn with `gear.pfx` emitters: the zone or sentry only starts the emitters, so what it looks like is the mod's own design.
+
+**No timers, no polling.** The game runs every creature through its own update function; Gear's hook of it asks, while a zone or sentry exists, "is this creature in a zone, or a target in range of a sentry that is ready?" (one distance test each) and acts on the creature that is being updated anyway. A zone nobody stands in, and a sentry no enemy comes near, cost nothing: no update reaches them. A zone ends the first creature update after its time is up.
+
+**The damage** is taken through the game's own health and death: the creature's health goes down and, at 0, the creature goes into the game's own dying state (animation, blood, corpse), and the `damage` handlers of all mods see every hit first (`site` 1 for a zone, 2 for a sentry: boss modifiers apply, `taken`, `deflect`, `reflect`). The creature the zone or sentry kills gives its experience to the owner (the creature that made it, default the local hero) unless `experience = false`. There is no kill recorded (`kill` events) and no hit reaction.
+
+**Multiplayer:** every change is a packet (`zc`, `sc`, `zx`, `sx`, `h`, `fx` on the channel `gear.zones`): the local handler applies it, a client sends it to the host, the host applies it and relays it to everyone but the sender; handlers are the only code that makes a zone, takes health or starts an emitter (`docs/GearZones.md`). Limits: heroes and companions are not found by a zone (their update is another function; a sentry or a hit packet does hit them, and a zone never kills a hero); a sentry ends on the computer that found for it when its body dies, and by a packet on the others; at most 64 zones and 32 sentries at once; a zone and a sentry end with a savegame load. Test: `src/gear/examples/zonetest`.
+
+### GearZones
+
+Reached as `gear.zones`.
+
+### GearZoneAffects
+
+`'enemies'|'allies'|'all'`
+
+### GearZoneOpts
+
+A zone.
+
+| Field | Type | |
+|---|---|---|
+| `x` | `number` | Map position of the centre (or `at`). (optional) |
+| `y` | `number` |  (optional) |
+| `layer` | `integer` | Default 0. (optional) |
+| `at` | `Creature` | The centre is where this creature stands now. (optional) |
+| `owner` | `Creature` | Who made it: its enemies are the zone's enemies, it gets the experience. Default the local hero. (optional) |
+| `radius` | `number` | World units (a tile is about 54), 1 to 5000. Default 100. (optional) |
+| `duration` | `number` | Seconds; 0: until `cancel` or a savegame load. Default 5. (optional) |
+| `interval` | `number` | Seconds between two ticks on the same creature (the first tick is when it enters). Default 1. (optional) |
+| `damage` | `number\|number[]` | A number or `{min, max}` taken by one tick. Default 10. (optional) |
+| `affects` | `GearZoneAffects` | Default 'enemies'. Never the owner. (optional) |
+| `experience` | `boolean` | The owner gets the experience of what the zone kills (default true). (optional) |
+| `emitter` | `integer` | A `gear.pfx` emitter id started at the centre (again when it ran out before the zone did): make its `duration` the zone's. (optional) |
+| `emitter_scale` | `number` |  (optional) |
+| `emitter_height` | `number` |  (optional) |
+
+### GearSentryOpts
+
+A sentry.
+
+| Field | Type | |
+|---|---|---|
+| `x` | `number` | Map position of the post (or `at`, or `body`). (optional) |
+| `y` | `number` |  (optional) |
+| `layer` | `integer` |  (optional) |
+| `at` | `Creature` | The post is where this creature stands now. (optional) |
+| `body` | `Creature` | A creature that stands for the sentry: the post follows it and the sentry ends when it dies. (optional) |
+| `type` | `integer\|string` | Make a body of this object type at the post (the engine's own create, announced to the other players, then a packet that gives every computer's copy the owner's allegiance and level and the standing behavior `FLAGS.behavior.STANDS_800`). The body is returned as the second value. (optional) |
+| `owner` | `Creature` | Default the local hero. (optional) |
+| `range` | `number` | World units around the post in which it picks targets. Default 400. (optional) |
+| `duration` | `number` | Seconds; 0: until `cancel_sentry`, a savegame load, or its body dies. Default 0. (optional) |
+| `interval` | `number` | Seconds between two volleys. Default 1.5. (optional) |
+| `damage` | `number\|number[]` | Taken by each target of a volley. Default `{20, 30}`. (optional) |
+| `targets` | `integer` | Creatures one volley hits (1 to 8). Default 1. (optional) |
+| `pick` | `'nearest'\|'weakest'\|'strongest'` | Default 'nearest'. (optional) |
+| `affects` | `GearZoneAffects` | Default 'enemies'. (optional) |
+| `experience` | `boolean` |  (optional) |
+| `shot_emitter` | `integer` | A `gear.pfx` emitter started on each target (at its model). (optional) |
+| `muzzle_emitter` | `integer` | A `gear.pfx` emitter started at the post on each volley. (optional) |
+| `emitter_scale` | `number` |  (optional) |
+| `muzzle_height` | `number` | Default 40. (optional) |
+| `shot_height` | `number` | Default 30. (optional) |
+
+#### `gear.zones.create(opts) -> integer?, string?`
+
+Makes a zone. Returns its id, or nil and a message (a bad number, too many zones).
+
+- `opts`: `GearZoneOpts`
+- returns `id` `integer?`
+- returns `error` `string?`
+
+#### `gear.zones.cancel(id) -> boolean`
+
+Removes a zone.
+
+- `id`: `integer`
+- returns `found` `boolean`
+
+#### `gear.zones.list() -> table[]`
+
+The zones now: `{id, owner, x, y, layer, radius, remaining, ticks, kills, damage}` (`ticks` damage ticks dealt, `damage` the health taken).
+
+- returns `table[]`
+
+#### `gear.zones.stats() -> {updates: number, ticks: integer, kills: integer, volleys: integer, hits: integer}`
+
+For tests: `{updates, ticks, kills, volleys, hits}`: creature updates seen (`updates` is calls * 1000000 + updates that reached a creature), and what all zones and sentries did.
+
+- returns `{updates: number, ticks: integer, kills: integer, volleys: integer, hits: integer}`
+
+#### `gear.zones.emit(id, a, b, c) -> integer?, string?`
+
+Starts a `gear.pfx` emitter on every computer of the game (a packet, like all changes here): at a map position (`x`, `y`, `opts.layer`) or on a creature, as `gear.pfx.emit`. `opts`: `layer`, `height`, `scale`. In single player it is `gear.pfx.emit`.
+
+- `id`: `integer`
+- `a`: `number|Creature`
+- `b`: `number|{layer: integer?, height: number?, scale: number?}` (optional)
+- `c`: `{layer: integer?, height: number?, scale: number?}` (optional)
+- returns `object` `integer?`
+- returns `error` `string?`
+
+#### `gear.zones.sentry(opts) -> integer?, Creature|string?`
+
+Makes a sentry. Returns its id (and the body creature when `type` made one), or nil and a message.
+
+- `opts`: `GearSentryOpts`
+- returns `id` `integer?`
+- returns `body_or_error` `Creature|string?`
+
+#### `gear.zones.cancel_sentry(id) -> boolean`
+
+Removes a sentry (its body stays).
+
+- `id`: `integer`
+- returns `found` `boolean`
+
+#### `gear.zones.sentries() -> table[]`
+
+The sentries now: `{id, owner, body, x, y, range, remaining, volleys, hits, kills, damage}`.
+
+- returns `table[]`
 
 ## Classes (gear.classes)
 
@@ -2627,13 +3473,30 @@ Rolls done and queued by `simulate`.
 
 Reached as `gear.game`.
 
-Saving the game through the engine's own save request, the one the savegame window sends: the file is `Save\GAME<slot>.PAK` (slot 0 is the quicksave; the game lists the savegames sorted by file name). Single player only. A save is a request: the engine writes the file a moment later on its render thread, and the result comes as the events `game.saved` and `game.save_failed`. Saves nobody asked this API for (the quicksave key, the savegame window, the game's own Auto-Save) come as `game.saved_other`. Slots 1 to 99 show as `GAME01` to `GAME99`; a mod that saves on its own should keep to slots the player does not use (the game's savegame window picks the first free number for manual saves).
+Saving the game through the engine's own save request, the one the savegame window sends: the file is `Save\GAME<slot>.PAK` (slot 0 is the quicksave; the game lists the savegames sorted by file name). Single player; in a network game only `save` with `window = true` for the host and `load` from the create game screen (see `network_saves`). A save is a request: the engine writes the file a moment later on its render thread, and the result comes as the events `game.saved` and `game.save_failed`. Saves nobody asked this API for (the quicksave key, the savegame window, the game's own Auto-Save) come as `game.saved_other`. Slots 1 to 99 show as `GAME01` to `GAME99`; a mod that saves on its own should keep to slots the player does not use (the game's savegame window picks the first free number for manual saves).
 
 #### `gear.game.difficulty() -> integer?`
 
 The difficulty level of the running game: 0 (bronze) to 4 (niobium); nil if the game is not running.
 
 - returns `integer?`
+
+### GearMapMarker
+
+One service symbol of the world map (what the game draws on it for a trader).
+
+| Field | Type | |
+|---|---|---|
+| `x` | `integer` | Tile x (world units / `gear.world.TILE`). |
+| `y` | `integer` | Tile y. |
+| `kind` | `integer` | 0 merchant, 1 blacksmith, 2 combo master, 3 horse trader. |
+| `region` | `integer` | The region id the game files it under. |
+
+#### `gear.game.map_markers() -> GearMapMarker[]?`
+
+The service symbols of the world map, read from the game's `bin\merc.bin` (once, then kept). nil if the file is not there.
+
+- returns `GearMapMarker[]?`
 
 #### `gear.game.cursor_click(down) -> boolean`
 
@@ -2753,9 +3616,15 @@ The savegame's picture (128 x 96, what the game captured when it was saved) as a
 - `slot`: `integer`
 - returns `picture` `integer?`
 
+#### `gear.game.network_saves() -> boolean`
+
+true: this Sacred Gear saves and loads in network games the game's own way. `save` with `window = true` works for the host of a campaign (the game opens its savegame window only then), and `load` takes a network savegame while the load window of the create game screen is open. A Sacred Gear without this function refuses both.
+
+- returns `boolean`
+
 #### `gear.game.load(slot) -> boolean?, string?`
 
-Loads a savegame, as the savegame window's Load does: in a single player game or from the menus (the open savegame window closes). Refuses a savegame of another version or of a network game, and refuses in a network game and its menus.
+Loads a savegame, as the savegame window's Load does: in a single player game or from the menus (the open savegame window closes). Refuses a savegame of another version. A single player game takes no network savegame; a network game takes only a network savegame, and only while the load window of its create game screen is open (the game itself never loads one in the running game).
 
 - `slot`: `integer`
 - returns `ok` `boolean?`
@@ -2790,6 +3659,63 @@ Puts `text` (UTF-8, at most 1 MB) on the clipboard, replacing what was there.
 The text on the clipboard, nil when there is none (or it is not text).
 
 - returns `string?`
+
+## Script variables (gear.script)
+
+### GearScript
+
+Reached as `gear.script`.
+
+The variables of the game's own scripts (`SetVar`, `IncVar`, `IsVarEq` ... in the script sets), which quests and dialogs keep their state in: the same names the scripts use. Only variables the loaded scripts name exist; a mod cannot add new ones. Changing one is a state change: send it as a message through a channel (`gear.net`) and write it in the handler, so the host applies it. Writing works in single player only (in a network game the server's scripts own them). Names are matched in any case: the game's script compiler keeps them in lower case.
+
+#### `gear.script.vars(prefix) -> table<string, integer>?, string?`
+
+The script variables, by name, with their values; with `prefix`, only those whose name starts with it.
+
+- `prefix`: `string` (optional)
+- returns `vars` `table<string, integer>?`
+- returns `message` `string?` - Why not (`'not available in this build'` ...).
+
+#### `gear.script.var(name) -> integer?`
+
+One script variable's value; nil if there is no such variable.
+
+- `name`: `string`
+- returns `value` `integer?`
+
+#### `gear.script.set_var(name, value) -> boolean?, string?`
+
+Sets a script variable (single player). The scripts see the new value at once: the next condition (`IsVarEq` ...) that reads it, and texts that show it (`VAR(name)`).
+
+- `name`: `string` - Up to 31 characters.
+- `value`: `integer` - A 32-bit integer.
+- returns `ok` `boolean?`
+- returns `message` `string?` - `'no such variable'`, `'single player only'` ...
+
+#### `gear.script.call(name) -> boolean?, string?`
+
+Runs a function of the game's scripts (a `FunkCode` function by its name, such as a dialog's `Dialog:...` or a quest's `QIS_OnEnter<id>`) for the local hero, as the game's dialogs do (single player).
+
+- `name`: `string` - Up to 63 characters.
+- returns `result` `boolean?` - The function's result; nil if it could not run.
+- returns `message` `string?` - `'no such function'`, `'single player only'`, `'no hero'`, `'not available in this build'` ...
+
+#### `gear.script.quest_state(id) -> {set_up: boolean, started: boolean, bits: integer}?, string?`
+
+A quest's state: whether the start code set it up (`SetUpQuest`) and whether it has started; `bits` is the raw state.
+
+- `id`: `integer` - The quest id.
+- returns `state` `{set_up: boolean, started: boolean, bits: integer}?`
+- returns `message` `string?` - `'no such quest'` ...
+
+#### `gear.script.start_quest(id, force) -> boolean?, string?`
+
+Starts a quest for the local hero the way the script command `TriggerQuest(id)` does (single player): the quest's trigger function decides, then the quest starts (`QIS_OnEnter<id>` runs, the quest book shows it). With `force` the trigger is not asked. The quest must be set up (`SetUpQuest` in the start code) and not started yet. `"the quest's trigger condition is not met"` ...
+
+- `id`: `integer`
+- `force`: `boolean` (optional)
+- returns `ok` `boolean?`
+- returns `message` `string?` - `'the quest is not set up (SetUpQuest in the start code)'`, `'the quest has started already'`,
 
 ## Realms (gear.realm)
 
@@ -3636,6 +4562,46 @@ Whether the local hero's inventory may be changed now, and whether a network gam
 - returns `allowed` `boolean`
 - returns `network` `boolean`
 
+### GearItemTypeOpts
+
+The options of `define_type`.
+
+| Field | Type | |
+|---|---|---|
+| `size` | `integer[]` | The size in cells, `{width, height}` (1 to 8), written into the item record the type points to. Every type that shares that record changes too, so use it with a `look` type no other item uses (refused when the record is shared by more than one other type). (optional) |
+| `icon_scale` | `number` | With `size`: the scale the icon is drawn at in the item record (a game scroll uses 3.0 for 1 x 2 cells; a smaller number fits one cell). (optional) |
+| `look` | `integer` | Another item type whose look the new type takes (its model, inventory icon and size, price record): a potion that looks like a scroll is `define_type(id, potion_type, name, {look = scroll_type})`. What the item does stays the base's. (optional) |
+| `model` | `string` | A Granny file of the mod (`'models/blade.grn'`, inside the game's folder) the type is drawn with: in the world, the backpack and a hero's hand. It is placed like the type's own model (the look's, or the base's), and uses the textures its file names (or `set_type_texture`). Made for weapons, shields, armour pieces and potions; with no file there the type keeps its model. (optional) |
+| `values` | `string` | The value template every new item of the type starts with (loot, merchants, `gear.world.spawn`): the 130-byte value record of an item (`sWeaponInfo`, as in an export), raw or as 260 hex digits. Its first dword is set to the type. The type gets an item record of its own (a copy of its base's or its look's), so `size` then changes only this type. Items made before keep theirs. (optional) |
+
+#### `gear.inv.set_type_texture(type, spec) -> boolean?, string?`
+
+Draws the inventory icon of every item of an item type with other textures (a merchant's window, the backpack, the chest and the windows of mods that draw the item with `gear.ui.item_icon`): `spec` is an image id for the whole model, or `{all = id, parts = {[n] = id}}` for single meshes (in the order the game draws them, as `creature:set_texture`). An id is `gear.ui.texture_image(name)` (a texture of the game's Texture.pak) or the `picture` of a `gear.ui.texture.load(path)` handle (an image file of the mod: PNG, TGA, JPG or DDS, both sides a power of two; keep the handle). The texture replaces the mesh's own one, so it needs the same texture layout (a type made with `define_type{look = ...}` has the layout of its look's model). nil clears it. Needs SacredBild 0.5.0 (every renderer: Direct3D 9, NVRHI on Direct3D 12 or Vulkan); set it again each time the mod starts.
+
+- `type`: `integer`
+- `spec`: `integer|{all: integer?, parts: table<integer, integer>?}` (optional)
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
+#### `gear.inv.type_record(type) -> string?, string?`
+
+The raw item record (0x102 bytes, as hex) an item type points to: the icon's scale and angles, the size in cells (bytes 0x1C and 0x1D), what `look` and `size` of `define_type` work with. nil and a message if there is none.
+
+- `type`: `integer`
+- returns `hex` `string?`
+- returns `error` `string?`
+
+#### `gear.inv.define_type(type, base, name_text, opts) -> boolean?, string?`
+
+Defines an item type of Gear's own, `type` (6150 to 6199, free in the game's type table): a copy of the type record of `base` (any item type, e.g. a potion or a rune) with the name text `name_text` (`gear.text.key` / `gear.text.add`; 0 keeps the base's name). The item looks and works like the base item (a potion: its model and size; drinking it goes to the `item.use` event), and is a plain unknown item in a game without Sacred Gear. Define it every time the mod starts, before a savegame loads: a savegame keeps the id. Spawn it with `gear.world.spawn(type, x, y)`.
+
+- `type`: `integer`
+- `base`: `integer`
+- `name_text`: `integer` (optional) - Default 0.
+- `opts`: `GearItemTypeOpts` (optional)
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
 #### `gear.inv.size(item_id) -> integer?, integer?`
 
 The size of an item in cells, or nil.
@@ -3650,6 +4616,15 @@ Puts an upgrade item (a rune lying in the world, e.g. made with `create`, or in 
 
 - `item_id`: `integer`
 - `upgrade_id`: `integer`
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
+#### `gear.inv.replace_socketable(old_type, new_type) -> boolean?, string?`
+
+Besides runes and jewellery (by their category) the engine lets six item types into a socket by their number. Puts `new_type` where `old_type` stands in that list, for as long as the mod is on.
+
+- `old_type`: `integer` - A type in the list: 6112, 6113, 6075, 6076, 6089 or 5100 in the original game.
+- `new_type`: `integer`
 - returns `ok` `boolean?`
 - returns `error` `string?`
 
@@ -3786,9 +4761,412 @@ Hex text back to bytes, or nil if it is not hex.
 - `text`: `string`
 - returns `string?`
 
+## Shops (gear.shop)
+
+A merchant's wares live in the merchant window: three pages (its tabs, "Waffen", "Rüstungen", "Verschiedenes"), each a stock grid of its own, a container of `gear.inv` (numbers 20 to 22). The window shows the merchant it was opened for last. Opening another merchant empties the pages and stocks them anew; opening the same merchant again keeps the wares, and the game only swaps a few of them (often none) when it does. Nothing is rolled when you merely open the window again, and mods that follow the `shop.stock` event keep that: the event fires only after the game itself stocked a page, so what a mod adds then stays until the game resets that page. A mod that rolled its own chance on every opening would change the stock at will.
+
+`shop.stock` fires once per page, in the order of the containers, right after the game stocked or changed the page: `reason` is `'new'` (another merchant: the page was emptied and stocked anew), `'refresh'` (the window's refresh message did the same for the same merchant) or `'restock'` (the game swapped some wares of the same merchant: only when the page really changed). A handler adds wares with `gear.shop.add` (the game's own stocking code: room in the grid, the item, its random properties) and takes them out with `gear.shop.remove`. The added items are real items: the player buys and sells them like the game's own wares. Single player and network games alike (the shop is on this PC).
+
+### GearShopCategories
+
+The equipment categories of the item picker (`GearShopCategory.category`, `GearShopAddOpts.category`) by name.
+
+| Field | Type | |
+|---|---|---|
+| `WEAPON` | `integer` | 5 |
+| `CHEST_ARMOUR` | `integer` | 6 |
+| `RING` | `integer` | 8 |
+| `POTION` | `integer` | 9 (potions are not equipment: the picker has no equipment to give for it) |
+| `SHIELD` | `integer` | 13 |
+| `HELMET` | `integer` | 17 |
+| `BOOTS` | `integer` | 18 |
+| `BELT` | `integer` | 19 |
+| `AMULET` | `integer` | 20 |
+| `SHOULDERS` | `integer` | 21 |
+| `ARMS` | `integer` | 22 |
+| `LEGS` | `integer` | 23 |
+| `GLOVES` | `integer` | 24 |
+| `WINGS` | `integer` | 25 |
+| `HORSE` | `integer` | 29 |
+
+### GearShop
+
+Reached as `gear.shop`.
+
+Merchants' stock pages.
+
+| Field | Type | |
+|---|---|---|
+| `CATEGORY` | `GearShopCategories` | The category numbers by name, e.g. `gear.shop.CATEGORY.WEAPON`. |
+
+### GearShopPage
+
+One stock page of the merchant window.
+
+| Field | Type | |
+|---|---|---|
+| `container` | `integer` | The page's grid: its container number (`gear.inv.container`). |
+| `visible` | `boolean` | The page is showing. |
+| `categories` | `GearShopCategory[]` | What the game stocks the page with. |
+
+### GearShopCategory
+
+A kind of ware the game's stock generator draws for a page, with its weight.
+
+| Field | Type | |
+|---|---|---|
+| `category` | `integer` | The equipment category of the item picker: 5 weapon, 6 chest armour, 8 ring, 13 shield, 17 helmet, 18 boots, 19 belt, 20 amulet, 21 shoulders, 22 arms, 23 legs, 24 gloves, 25 wings, 29 horse equipment; 9 potions. |
+| `weight` | `integer` |  |
+
+### GearShopInfo
+
+What `gear.shop.info` returns.
+
+| Field | Type | |
+|---|---|---|
+| `open` | `boolean` | A page of the window is showing (the player is trading). |
+| `merchant` | `integer` | The merchant's object id. |
+| `hero_level` | `integer` | The local hero's level. |
+| `pages` | `GearShopPage[]` | The pages by container number. |
+
+### GearShopStock
+
+What the `shop.stock` event gets.
+
+| Field | Type | |
+|---|---|---|
+| `reason` | `'new'\|'refresh'\|'restock'` | Why the game stocked the page: another merchant (`'new'`), the window's refresh message (`'refresh'`), or a swap of some wares of the same merchant (`'restock'`, only when the page changed). |
+| `merchant` | `integer` | The merchant's object id. |
+| `container` | `integer` | The page that was stocked (its container number); the event fires once per page. |
+| `hero_level` | `integer` | The local hero's level. |
+
+### GearShopAddOpts
+
+Options of `gear.shop.add`.
+
+| Field | Type | |
+|---|---|---|
+| `container` | `integer` | The page (a `GearShopPage.container`, or the event's). Default: the first page that sells `category`, else the first page. (optional) |
+| `type` | `integer` | The item type to stock (an index into `gear.data.object_types`). (optional) |
+| `category` | `integer` | Without `type`: the equipment category the game's item picker draws the item from. (optional) |
+| `quality` | `integer` | The quality tier the item is made with, 0 (plain) to 14 (the rarest): 5 to 11 magic, 12 to 14 rare. Default 0. Also what the picker is given. (optional) |
+| `level` | `integer` | The item's level (default: the game's own, the hero's level with some spread). (optional) |
+| `hero_pref` | `integer` | Without `type`: the hero type the picker prefers (0 none). (optional) |
+
+#### `gear.shop.info() -> GearShopInfo?`
+
+The merchant window's pages, or nil before any merchant has been opened (nothing stocked yet).
+
+- returns `GearShopInfo?`
+
+#### `gear.shop.container(page) -> GearContainer?`
+
+A stock page's grid as an inventory container, to read the items with `container:items()` (the cells, sizes and `gear.world.item` fields).
+
+- `page`: `integer` - A `GearShopPage.container`.
+- returns `GearContainer?`
+
+#### `gear.shop.items(page) -> GearInvItem[]`
+
+The wares of one page, or of all pages: `gear.world.item` tables with `col`, `row`, `w`, `h` and `page` (the page's container number).
+
+- `page`: `integer` (optional) - A `GearShopPage.container`; nil for every page.
+- returns `GearInvItem[]`
+
+#### `gear.shop.pick(opts) -> integer?`
+
+The item type the game's own picker gives for an equipment category at a level and quality (what the shop's stock generator asks it), without stocking anything. nil if it has none.
+
+- `opts`: `{category: integer, level?: integer, quality?: integer, hero_pref?: integer}`
+- returns `type` `integer?`
+
+#### `gear.shop.add(opts) -> integer?, string?`
+
+Stocks one ware into a page through the game's own code: the item is made, gets its random properties for `level` and `quality`, and takes the first free place of the page's grid. Without `type` the picker chooses one of `category`.
+
+- `opts`: `GearShopAddOpts`
+- returns `item_id` `integer?`
+- returns `error` `string?` - E.g. when the page is full.
+
+#### `gear.shop.remove(item_id) -> boolean?, string?`
+
+Takes a ware out of its page and destroys it.
+
+- `item_id`: `integer`
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
+## Custom NPCs (gear.npc)
+
+An NPC kind names an object type of the game (its model and animations are used as they are), a name of its own, dialog pages, a daily routine and a look. `npc.spawn` makes a creature of a kind in the world. The creature carries the kind's name as its own name text (`gear.text.key`, a text id taken from the kind's id: the same in every session, saved with the savegame, which is also how a kind is recognised again after a load), so the game's overhead labels show it. The creatures a mod made are listed in the mod's per-savegame data (`npc.json`, `gear.store.game`). Single player. The library is shipped in the DLL (`src/gear/lua/npc.lua`) and runs once per mod, the first time the mod uses `gear.npc`.
+
+Clicking an NPC that has a dialog walks the hero up to it (`talk_range`) and opens the dialog window: a portrait, the page's text and a button for each option of the page. A mod reacts to a button with the option's `on`, the kind's `on_talk` or an `npc.on('button')` handler; the handler may open its own window (`e.close()` closes the dialog, `e.go(page)` shows another page).
+
+A routine puts the NPC at a point from a time of the game's clock on. When the time of the next point has come: if the hero is within `walk_radius` of the NPC or the point, the NPC walks there (the game's own move order); when it makes no way for three seconds (blocked) or needs more than two minutes, it is put there; if the hero is far away it is put there at once.
+
+### GearNpcOption
+
+One option (button) of a dialog page.
+
+| Field | Type | |
+|---|---|---|
+| `id` | `string` | What `e.option` holds for a handler (default: the option's number). (optional) |
+| `label` | `string\|fun(e: GearNpcEvent): string` | The button's text. |
+| `on` | `fun(e: GearNpcEvent)` | Called when it is pressed. (optional) |
+| `go` | `string` | The page to show afterwards. (optional) |
+| `close` | `boolean` | Close the dialog afterwards (when nothing else was chosen). (optional) |
+| `hostile` | `boolean\|GearNpcHostile` | The wrong answer: the dialog ends and the NPC turns hostile (`npc.hostile`) with these options (`true`: the defaults). (optional) |
+| `when` | `fun(e: GearNpcEvent): boolean` | Whether the option is shown (default: always). (optional) |
+| `enabled` | `fun(e: GearNpcEvent): boolean` | Whether it can be pressed (default: always). (optional) |
+
+### GearNpcPage
+
+A page of an NPC's dialog.
+
+| Field | Type | |
+|---|---|---|
+| `text` | `string\|fun(e: GearNpcEvent): string` | What the NPC says. |
+| `options` | `GearNpcOption[]` |  (optional) |
+
+### GearNpcDialog
+
+An NPC's dialog.
+
+| Field | Type | |
+|---|---|---|
+| `start` | `string` | The first page (default: any one). (optional) |
+| `pages` | `table<string, GearNpcPage>` |  |
+
+### GearNpcPoint
+
+A point of a routine.
+
+| Field | Type | |
+|---|---|---|
+| `time` | `integer\|string` | Minutes since midnight or `'HH:MM'`: from then on the NPC stands here. |
+| `x` | `number` |  |
+| `y` | `number` |  |
+| `layer` | `integer` |  (optional) |
+
+### GearNpcHostile
+
+How an NPC turns hostile (`gear.npc.hostile`, the `hostile` option of a dialog button): the boss.
+
+| Field | Type | |
+|---|---|---|
+| `level` | `integer` | The creature's level (`creature:set_level`): the game derives health, damage and attributes from the type and the level. (optional) |
+| `health` | `number` | Boss modifier: maximum health as a multiple of the creature's own (`creature:set_modifiers`). (optional) |
+| `damage` | `number` | Boss modifier: multiplier of the damage it deals. (optional) |
+| `taken` | `number` | Boss modifier: multiplier of the damage it takes. (optional) |
+| `deflect` | `number` | Boss modifier: chance 0 to 1 that a hit does no damage. (optional) |
+| `reflect` | `number` | Boss modifier: share of the damage it takes that the attacker takes back. (optional) |
+| `regen` | `number` | Boss modifier: health regained per second as a share of the maximum. (optional) |
+| `weapon` | `integer\|string\|{main: (integer\|string)?, off: (integer\|string)?}` | An item type (id or name) the NPC wields, or `{main = ..., off = ...}` (a shield or a second weapon). (optional) |
+| `tint` | `integer\|{all: integer?, parts: table<integer, integer>?}` | A colour for the model. (optional) |
+| `aggro` | `number` | How far from the hero it attacks (world units, default 1500). (optional) |
+
+### GearNpcDef
+
+What `gear.npc.define` takes.
+
+| Field | Type | |
+|---|---|---|
+| `type` | `integer\|string` | The object type (id or name) whose model the NPC uses. |
+| `name` | `string\|table<string, string>` | The name shown (a string or `{en = ..., de = ...}`); default: the type's name. (optional) |
+| `level` | `integer` | The creature's level (`creature:set_level`). (optional) |
+| `stance` | `'friendly'\|'neutral'\|'hostile'` | What the NPC is to the others: `'friendly'` (default) is on the hero's side, `'neutral'` an enemy of nobody (it stands among monsters and none fights it), `'hostile'` an enemy of the hero from the start. (optional) |
+| `like` | `Creature\|integer` | A creature whose faction, level and health the NPC takes (default: the hero's faction, so the NPC is friendly: its label is not red and a click does not attack it). (optional) |
+| `hostile` | `boolean` | The same as `stance = 'hostile'`. (optional) |
+| `dialog` | `GearNpcDialog` |  (optional) |
+| `routine` | `GearNpcPoint[]` |  (optional) |
+| `talk_range` | `number` | How close the hero must be to talk (world units, default 140). (optional) |
+| `walk_radius` | `number` | The hero is this close (to the NPC or its goal) for the NPC to walk to the next point (default 900); otherwise it is put there. (optional) |
+| `tint` | `integer\|{all: integer?, parts: table<integer, integer>?}` | The colour of the model (`creature:set_tint`: a colour for the whole model or per mesh, e.g. the cloth); set again after every savegame load. (optional) |
+| `texture` | `string\|{pak: string}\|{all: string\|{pak: string}?, parts: table<integer, string\|{pak: string}>?}` | Other textures for the model (`creature:set_texture`): a file of the mod (`'skin.png'`, PNG, TGA, JPG or DDS, both sides a power of two), `{pak = 'NAME.TGA'}` (a texture of the game's Texture.pak) or `{all = ..., parts = {[n] = ...}}` of those for single meshes. They replace the mesh's own textures, so they need the same texture layout; opaque images only. Set again after every savegame load. (optional) |
+| `on_talk` | `fun(e: GearNpcEvent)` | Called when the dialog is opened. (optional) |
+
+### GearNpcEvent
+
+What a dialog or routine handler gets.
+
+| Field | Type | |
+|---|---|---|
+| `npc` | `string` | The kind's id. |
+| `creature` | `Creature` | The NPC. |
+| `hero` | `Creature` |  (optional) |
+| `page` | `string` | The page shown. (optional) |
+| `option` | `string\|integer` | The option's `id` (or number); `button` events. (optional) |
+| `label` | `string` |  (optional) |
+| `point` | `GearNpcPoint` | The point reached; `arrived` events. (optional) |
+| `close` | `fun()` | Closes the dialog (after the handlers). |
+| `go` | `fun(page: string)` | Shows another page (after the handlers). |
+| `say` | `fun(text: string)` | Replaces the page's text until the page changes. |
+| `hostile` | `fun(opts: GearNpcHostile?)` | Ends the dialog and turns the NPC hostile (after the handlers). |
+
+### GearNpcInfo
+
+An NPC of the mod, as `list` gives it.
+
+| Field | Type | |
+|---|---|---|
+| `creature` | `Creature` |  |
+| `kind` | `string` |  |
+| `data` | `any` | What `spawn` was given as `opts.data`. |
+
+### GearNpcSpawnOpts
+
+What `spawn` takes.
+
+| Field | Type | |
+|---|---|---|
+| `layer` | `integer` | Default: the hero's. (optional) |
+| `like` | `Creature\|integer` |  (optional) |
+| `level` | `integer` |  (optional) |
+| `stance` | `'friendly'\|'neutral'\|'hostile'` |  (optional) |
+| `tint` | `integer\|{all: integer?, parts: table<integer, integer>?}` | This NPC's own tint (instead of the kind's). (optional) |
+| `texture` | `any` | This NPC's own texture (instead of the kind's), as `GearNpcDef.texture`. (optional) |
+| `routine` | `GearNpcPoint[]` | This NPC's own routine (instead of the kind's). (optional) |
+| `data` | `any` | Kept with the NPC in the savegame data (JSON values). (optional) |
+
+### GearNpc
+
+Reached as `gear.npc`.
+
+Custom NPCs.
+
+#### `gear.npc.define(id, def) -> GearNpcDef`
+
+Defines (or redefines) an NPC kind. `id` is a string that is yours alone (`'mymod.smith'`): the name text id comes from it and the savegame keeps that id, so keep it stable.
+
+- `id`: `string`
+- `def`: `GearNpcDef`
+- returns `def` `GearNpcDef`
+
+#### `gear.npc.kind(id) -> GearNpcDef?`
+
+The definition of a kind, nil if there is none.
+
+- `id`: `string`
+- returns `GearNpcDef?`
+
+#### `gear.npc.kinds() -> string[]`
+
+The ids of the kinds this mod defined, in order.
+
+- returns `string[]`
+
+#### `gear.npc.of(creature) -> string?, GearNpcDef?`
+
+Which kind of this mod a creature is (by its name text): the id and the definition.
+
+- `creature`: `Creature|integer`
+- returns `id` `string?`
+- returns `def` `GearNpcDef?`
+
+#### `gear.npc.spawn(kind, x, y, opts) -> Creature?, string?`
+
+Makes an NPC of a kind at (x, y).
+
+- `kind`: `string`
+- `x`: `number`
+- `y`: `number`
+- `opts`: `GearNpcSpawnOpts` (optional)
+- returns `creature` `Creature?`
+- returns `error` `string?`
+
+#### `gear.npc.list(kind) -> GearNpcInfo[]`
+
+The live NPCs of this mod (of one kind).
+
+- `kind`: `string` (optional)
+- returns `GearNpcInfo[]`
+
+#### `gear.npc.remove(creature) -> boolean?, string?`
+
+Removes an NPC from the world and from the mod's list.
+
+- `creature`: `Creature|integer`
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
+#### `gear.npc.on(name, fn) -> table`
+
+Handlers: `'talk'` (a dialog opened), `'button'` (an option pressed), `'close'` (the dialog ended), `'arrived'` (an NPC reached a routine point), `'hostile'` and `'calm'` (an NPC turned hostile, or calm again); the argument is a `GearNpcEvent`.
+
+- `name`: `'talk'|'button'|'close'|'arrived'|'hostile'|'calm'`
+- `fn`: `fun(e: GearNpcEvent)`
+- returns `handle` `table`
+
+#### `gear.npc.off(handle)`
+
+Removes a handler of `on`.
+
+- `handle`: `table`
+
+#### `gear.npc.hostile(creature, opts) -> boolean?, string?`
+
+Turns the NPC into an enemy of the hero: the faction its object type gave it (an enemy of the hero), aggressive. A created creature does not notice heroes on its own, so the library orders it to attack the hero whenever the hero is within `aggro`. The options make it a boss: a level (health, damage and attributes follow from the type and the level), boss modifiers, a weapon it wields and a tint. The state is kept with the savegame: the modifiers and the tint are set again after a load. The hero meeting it as a `stance = 'neutral'` NPC and picking the wrong dialog option is the intended use (`hostile` on the option).
+
+- `creature`: `Creature|integer`
+- `opts`: `GearNpcHostile` (optional)
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
+#### `gear.npc.calm(creature) -> boolean?, string?`
+
+Makes a hostile NPC what it was spawned as (its stance), takes the boss modifiers off and stops the fight.
+
+- `creature`: `Creature|integer`
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
+#### `gear.npc.is_hostile(creature) -> boolean`
+
+Whether the NPC was turned hostile (and not calmed since).
+
+- `creature`: `Creature|integer`
+- returns `boolean`
+
+#### `gear.npc.talk(creature, page) -> boolean?, string?`
+
+Opens an NPC's dialog (at `page`, default the start page).
+
+- `creature`: `Creature|integer`
+- `page`: `string` (optional)
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
+#### `gear.npc.close()`
+
+Closes the dialog that is open.
+
+#### `gear.npc.dialog_state() -> {npc: string, creature: Creature, page: string}?`
+
+The dialog that is open: the kind, the NPC and the page; nil if none.
+
+- returns `{npc: string, creature: Creature, page: string}?`
+
+#### `gear.npc.where(creature) -> number?, number?, integer?`
+
+The routine point an NPC should be at now (by the game's clock): x, y, layer.
+
+- `creature`: `Creature|integer`
+- returns `x` `number?`
+- returns `y` `number?`
+- returns `layer` `integer?`
+
+#### `gear.npc.routine(creature, points) -> boolean?, string?`
+
+Gives one NPC its own routine (nil: the kind's again).
+
+- `creature`: `Creature|integer`
+- `points`: `GearNpcPoint[]` (optional)
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
 ## Lookups (gear.lookup)
 
-A lookup finds one "thing" in a list of things of one kind: equipment items (named as the game's tooltip names them, in the player's language), creatures, abilities, or a kind a mod registers. The search is forgiving: several words in any order, no matter the case or the accents (`flugel` finds Flügel), one typo is forgiven (`scwert` finds Schwert), a word may be a beginning, and the best matches come first. `search` returns the things; `open` shows a small window where the player types and picks, and a callback gets the thing that was chosen and answers what the lookup returns (`pick` waits for that inside a task). The library is shipped in the DLL (`gear/lua/lookup.lua`) and runs once per mod.
+A lookup finds one "thing" in a list of things of one kind: equipment items (named as the game's tooltip names them, in the player's language), creatures, abilities, or a kind a mod registers. The search is forgiving: several words in any order, no matter the case or the accents (`flugel` finds Flügel), one typo is forgiven (`scwert` finds Schwert), a word may be a beginning, and the best matches come first. `search` returns the things; `open` shows a small window where the player types and picks, and a callback gets the thing that was chosen and answers what the lookup returns (`pick` waits for that inside a task). The library is shipped in the DLL (`src/gear/lua/lookup.lua`) and runs once per mod.
 
 ### GearLookupItem
 
@@ -3967,7 +5345,7 @@ Takes the focus away from the text field.
 
 ## Formatting (gear.fmt)
 
-Small helpers that many mods need for their panels: a number with thousands separators, seconds as a clock or in words, a text from outside cut to a length (by characters or by its width on screen), the game's colour and image markup taken out of a line. The library is shipped in the DLL (`gear/lua/fmt.lua`) and runs once per mod, the first time the mod uses `gear.fmt`.
+Small helpers that many mods need for their panels: a number with thousands separators, seconds as a clock or in words, a text from outside cut to a length (by characters or by its width on screen), the game's colour and image markup taken out of a line. The library is shipped in the DLL (`src/gear/lua/fmt.lua`) and runs once per mod, the first time the mod uses `gear.fmt`.
 
 ### GearFmt
 
@@ -4040,7 +5418,7 @@ A number and a noun: `(1, 'kill')` -> `'1 kill'`, `(3, 'kill')` -> `'3 kills'`.
 
 ## Toasts (gear.toast)
 
-A toast is a short message (a title and a few lines) that shows at the top of the screen, stacks under the ones before it and fades after a few seconds: an unlocked achievement, a finished bounty. The stack is a bare panel of the mod (`'toasts'`, layout key `<mod id>:toasts`): the layout editor moves it, and shows a sample while it is on; the mouse and the controller go on to the game. A toast's age counts in-game frames. The library is shipped in the DLL (`gear/lua/toast.lua`) and runs once per mod, the first time the mod uses `gear.toast`.
+A toast is a short message (a title and a few lines) that shows at the top of the screen, stacks under the ones before it and fades after a few seconds: an unlocked achievement, a finished bounty. The stack is a bare panel of the mod (`'toasts'`, layout key `<mod id>:toasts`): the layout editor moves it, and shows a sample while it is on; the mouse and the controller go on to the game. A toast's age counts in-game frames. The library is shipped in the DLL (`src/gear/lua/toast.lua`) and runs once per mod, the first time the mod uses `gear.toast`.
 
 ### GearToastSpec
 
@@ -4094,7 +5472,7 @@ How many of this mod's toasts are on the screen.
 
 ## Widgets for RmlUi screens (gear.kit)
 
-`gear.kit` builds the markup of the usual pieces of a screen (a window, tabs, buttons, check boxes, sliders, rows, bars, lists, a confirm dialog) from the class names that every look understands: the plain base style of Sacred Gear and the theme mods (**sacred-theme**) style the same classes. A screen made of the kit therefore runs and reads well with no theme, and looks like the game with one; every button, link and input is a stop for the controller. The functions return strings of RML to join and give to `gear.ui.rml.load_string` (see `page`); text arguments are escaped, `body` and `control` are markup. The library is shipped in the DLL (`gear/lua/kit.lua`) and runs once per mod, the first time the mod uses `gear.kit`.
+`gear.kit` builds the markup of the usual pieces of a screen (a window, tabs, buttons, check boxes, sliders, rows, bars, lists, a confirm dialog) from the class names that every look understands: the plain base style of Sacred Gear and the theme mods (**sacred-theme**) style the same classes. A screen made of the kit therefore runs and reads well with no theme, and looks like the game with one; every button, link and input is a stop for the controller. The functions return strings of RML to join and give to `gear.ui.rml.load_string` (see `page`); text arguments are escaped, `body` and `control` are markup. The library is shipped in the DLL (`src/gear/lua/kit.lua`) and runs once per mod, the first time the mod uses `gear.kit`.
 
 ### GearKitWindow
 
@@ -4108,7 +5486,7 @@ The options of `window`.
 | `y` | `number` |  (optional) |
 | `width` | `number` |  (optional) |
 | `height` | `number` |  (optional) |
-| `panel` | `string` | A window the layout editor can move (`data-panel`; the place is kept under `<mod id>:<panel>`). (optional) |
+| `panel` | `string\|false` | A window the player can move, by its title bar or in the layout editor (`data-panel`; the place is kept under `<mod id>:<panel>`). Default: the `id`, when there is a title and an id; `false`: fixed. (optional) |
 | `resizable` | `boolean` | The editor sizes it too (`data-resizable`). (optional) |
 | `close` | `string` | The id of a close button in the title bar. (optional) |
 | `class` | `string` | Extra classes. (optional) |
@@ -4176,6 +5554,87 @@ Answers no.
 
 Draws it (the game and the other overlays take no mouse and no pad meanwhile).
 
+### GearKitOskConfig
+
+The options of `osk`.
+
+| Field | Type | |
+|---|---|---|
+| `title` | `string` | The window's default title (default `Keyboard`). (optional) |
+| `layout` | `'qwerty'\|'qwertz'` | The letter rows (default `qwerty`; `qwertz` adds ß ü ö ä and swaps y / z). (optional) |
+| `x` | `number` | Where the window sits (layout units); default: centred at the bottom of the screen. (optional) |
+| `y` | `number` |  (optional) |
+| `width` | `number` |  (optional) |
+| `modal` | `boolean` | Default true: while it is open the game and every other overlay take no mouse and no pad, so the pad stays on its keys. (optional) |
+| `back` | `boolean` | Default true: the keyboard asks `ui.back_pressed()` and Escape itself. `false` for a mod that handles B itself: it calls `back()` first. (optional) |
+
+### GearKitOskOpen
+
+What `open` and `toggle` take.
+
+| Field | Type | |
+|---|---|---|
+| `text` | `string` | The text to start from. (optional) |
+| `digits` | `boolean` | A number pad: digits only (also from the clipboard). (optional) |
+| `max` | `integer` | The longest text in characters (default 64). (optional) |
+| `title` | `string` |  (optional) |
+| `get` | `fun(): string` | What the mod's own field holds now; when the player types there the keyboard follows. (optional) |
+| `on_change` | `fun(text: string)` | After every edit. (optional) |
+| `on_close` | `fun(text: string, how: 'done'\|'back'\|'close'\|'closed')` | Once, when it closes. (optional) |
+
+### GearKitOsk
+
+An on-screen keyboard: a small window of its own with the typed text, rows of bordered keys and Shift / Space / Backspace / Clear / Paste / Done (a number pad with `digits`). Every key is a stop for the controller (A types), the mouse works too. Paste takes the clipboard without line breaks, tabs and other control characters, digits only on a number pad, and as much as `max` allows.
+
+#### `GearKitOsk:open(o)`
+
+Opens it for a text (replaces an open one: its `on_close` runs with `'closed'`).
+
+- `o`: `GearKitOskOpen` (optional)
+
+#### `GearKitOsk:toggle(o)`
+
+Opens it, or closes it when it is open.
+
+- `o`: `GearKitOskOpen` (optional)
+
+#### `GearKitOsk:close()`
+
+Closes it.
+
+#### `GearKitOsk:is_open() -> boolean`
+
+- returns `boolean`
+
+#### `GearKitOsk:text() -> string?`
+
+The typed text (nil while closed).
+
+- returns `string?`
+
+#### `GearKitOsk:set_text(text)`
+
+Replaces the text from the mod's side.
+
+- `text`: `string`
+
+#### `GearKitOsk:back() -> boolean`
+
+Closes it when open and returns true: call it first in the mod's own handling of B or Escape, so that one press closes the keyboard only (with `back = false`).
+
+- returns `boolean`
+
+#### `GearKitOsk:attach(doc, o)`
+
+The keyboard of a text field, for the pad: `button` (an `ibtn kit-kbd`, shown by both looks only while the controller is the player's input) opens it, and so does a click (A) on `field` while that button is shown. With the mouse and keys the field is a plain field. `open` calls `toggle` for the field.
+
+- `doc`: `GearRmlDoc`
+- `o`: `{field: string, button: string, open: fun()}`
+
+#### `GearKitOsk:draw()`
+
+Draws it; call it every frame from the mod's draw handler (nothing happens while it is closed).
+
 ### GearKit
 
 Reached as `gear.kit`.
@@ -4223,7 +5682,7 @@ The button of a drop-down: the game's arrow caps (images 267 / 270, middle 281) 
 
 #### `gear.kit.icon(name, o) -> string`
 
-An icon of Gear's icon font (a subset of Material Symbols Sharp, 85 icons: `refresh`, `arrow-back`, `arrow-forward`, `chevron-left`, `delete`, `close`, `check`, `settings`, `search` ...; the list is in `gear/icons_css.inc`). In markup of your own: `<span class="icon icon-refresh"></span>`; it takes the text colour and sizes with the text (`font-size` on the span).
+An icon of Gear's icon font (a subset of Material Symbols Sharp, 85 icons: `refresh`, `arrow-back`, `arrow-forward`, `chevron-left`, `delete`, `close`, `check`, `settings`, `search` ...; the list is in `src/gear/ui/icons_css.inc`). In markup of your own: `<span class="icon icon-refresh"></span>`; it takes the text colour and sizes with the text (`font-size` on the span).
 
 - `name`: `string`
 - `o`: `{class?: string}` (optional)
@@ -4311,9 +5770,63 @@ A modal question in the middle of the screen.
 - `o`: `GearKitConfirm`
 - returns `GearKitDialog`
 
+#### `gear.kit.ibtn(id, icon, o) -> string`
+
+A frameless icon button with the controller prompt in front (`ibtn`): `kit.ibtn('kbd', 'keyboard', {tip = 'On-screen keyboard'})` is the button that opens a keyboard.
+
+- `id`: `string`
+- `icon`: `string` - The icon's name (see `icon`).
+- `o`: `{tip?: string, label?: string, class?: string, disabled?: boolean}` (optional)
+- returns `markup` `string`
+
+#### `gear.kit.osk(o) -> GearKitOsk`
+
+A new on-screen keyboard (one per mod is enough); see `GearKitOsk`.
+
+- `o`: `GearKitOskConfig` (optional)
+- returns `GearKitOsk`
+
+#### `gear.kit.osk_clean(text, digits) -> string`
+
+What the clipboard may put into a field: line breaks and tabs become one blank, other control characters go, the ends are trimmed; `digits` keeps digits only.
+
+- `text`: `string`
+- `digits`: `boolean` (optional)
+- returns `string`
+
+### GearKitField
+
+The options of `field`.
+
+| Field | Type | |
+|---|---|---|
+| `id` | `string` | The input's id; its keyboard button is `<id>-kbd`. |
+| `value` | `string` |  (optional) |
+| `max` | `integer` |  (optional) |
+| `digits` | `boolean` | A number pad instead of the letters. (optional) |
+| `placeholder` | `string` |  (optional) |
+| `tip` | `string` |  (optional) |
+| `class` | `string` |  (optional) |
+
+#### `gear.kit.field(o) -> string`
+
+A text field with its keyboard button (an icon next to it, shown only while the controller is in use). Join `field_attach` to it once the document is loaded.
+
+- `o`: `GearKitField`
+- returns `markup` `string`
+
+#### `gear.kit.field_attach(kb, doc, o) -> fun()`
+
+Wires a `field` to a keyboard: the button, and a click on the field while the button shows, open `kb` for the field's own text; every key writes it back and calls `on_change(text)`. Returns the function that opens it by hand.
+
+- `kb`: `GearKitOsk`
+- `doc`: `GearRmlDoc`
+- `o`: `{id: string, title?: string, max?: integer, digits?: boolean, on_change?: fun(text: string), on_close?: fun(text: string, how: string)}`
+- returns `open` `fun()`
+
 ## Stored data (gear.store)
 
-A mod keeps its own data (a log, totals, saved lists) in JSON files of its folder (`gear.read` / `gear.save`). `load` and `save` do the reading, decoding, encoding and writing with defaults and one log line per broken file; `file` loads a table once and saves it when it changed, every few seconds and when the mod unloads. The library is shipped in the DLL (`gear/lua/store.lua`) and runs once per mod, the first time the mod uses `gear.store`.
+A mod keeps its own data (a log, totals, saved lists) in JSON files of its folder (`gear.read` / `gear.save`). `load` and `save` do the reading, decoding, encoding and writing with defaults and one log line per broken file; `file` loads a table once and saves it when it changed, every few seconds and when the mod unloads. The library is shipped in the DLL (`src/gear/lua/store.lua`) and runs once per mod, the first time the mod uses `gear.store`.
 
 What belongs to one character or savegame (progress, lifetime totals, a log) goes in `gear.store.game` instead of `file`: it is kept per savegame (see `gear.savegame`), so it does not leak from one savegame or character into another. Settings, window places and what all games share stay in `file` / `load` / `save`.
 
@@ -4623,6 +6136,7 @@ Positions and sizes are the UI's 1024x768 layout, the space the game lays its wi
 | `COLORS` | `GearColors` | The widgets' colours. |
 | `native` | `GearUiNative` | Pieces of the game's own look built from its UI images (`gear.ui.native.frame`). |
 | `rml` | `GearUiRml` | HTML/CSS-style documents (RmlUi): `gear.ui.rml.load`. |
+| `texture` | `GearUiTexture` | Reference counted image files: `gear.ui.texture.load`. |
 
 ### GearColors
 
@@ -4694,6 +6208,112 @@ A UI image; `w`, `h` default to its own size. Images are filtered linearly.
 - `h`: `number` (optional)
 - `opts`: `GearImageOpts` (optional)
 - returns `drawn` `boolean`
+
+### GearCooldownOpts
+
+Includes everything of `GearDrawOpts`.
+
+| Field | Type | |
+|---|---|---|
+| `ends` | `number` | When it is over, in the seconds of `timer` (`gear.clock.real()` or `gear.clock.game()`). Gear then moves the shade and the number every frame by itself. (optional) |
+| `timer` | `'real'\|'game'` | Default `'real'`, which never stops; `'game'` stands still while the game does (pause, menu, loading). (optional) |
+| `left` | `number` | Instead of `ends`: the seconds left, standing still. (optional) |
+| `duration` | `number` | The whole time in seconds. |
+| `color` | `GearColor` | The shade; default 69 % black. (optional) |
+| `text` | `'below'\|'center'\|boolean` | Where the seconds left are written; default `'below'` the box, `false`: nowhere. (optional) |
+| `text_color` | `GearColor` | Default white. (optional) |
+| `size` | `number` | The number's size (default 13). (optional) |
+| `face` | `string` |  (optional) |
+| `bold` | `boolean` |  (optional) |
+| `shadow` | `boolean` |  (optional) |
+| `outline` | `boolean` |  (optional) |
+
+#### `gear.ui.cooldown(x, y, w, h, opts) -> boolean`
+
+A box shaded from the top as time passes, with the seconds left. Drawn every frame by Gear from `ends`, so a mod need not redraw it (see `group`).
+
+- `x`: `number`
+- `y`: `number`
+- `w`: `number`
+- `h`: `number`
+- `opts`: `GearCooldownOpts`
+- returns `drawn` `boolean`
+
+### GearIconSlotOpts
+
+Includes everything of `GearDrawOpts`.
+
+| Field | Type | |
+|---|---|---|
+| `image` | `integer` | An image id for `image`. (optional) |
+| `label` | `string` | Written in the middle when there is no `image`. (optional) |
+| `label_color` | `GearColor` |  (optional) |
+| `ends` | `number` | As in `cooldown`; neither `ends` nor `left`: no cooldown. (optional) |
+| `left` | `number` |  (optional) |
+| `duration` | `number` |  (optional) |
+| `timer` | `'real'\|'game'` | As in `cooldown`. (optional) |
+| `color` | `GearColor` | The cooldown's shade. (optional) |
+| `text` | `'below'\|'center'\|boolean` | As in `cooldown`. (optional) |
+| `size` | `number` | The label's and number's size (default 11). (optional) |
+| `background` | `GearColor` |  (optional) |
+| `tooltip` | `string\|fun():string` | Shown while the mouse rests on the slot; a function is called only then. (optional) |
+| `id` | `string` | Names the tooltip's region (default: from `x` and `y`). (optional) |
+
+#### `gear.ui.icon_slot(x, y, size, opts) -> boolean`
+
+A square icon with its cooldown and tooltip: a buff or a skill slot.
+
+- `x`: `number`
+- `y`: `number`
+- `size`: `number`
+- `opts`: `GearIconSlotOpts` (optional)
+- returns `drawn` `boolean`
+
+#### `gear.ui.group(key, version, fn) -> boolean`
+
+Draws what `fn` draws, and calls `fn` again only when `version` changes: until then Gear repeats the drawing itself. For things that change rarely; `cooldown` and icon slot tooltips keep working inside. Only drawing belongs in `fn` (no buttons or other widgets, no scroll area), and everything the drawing depends on belongs in `version`, the screen's size too if positions come from it.
+
+- `key`: `string|number` - Names the group within the mod.
+- `version`: `any` - Compared with `==`: a number or a string.
+- `fn`: `fun()`
+- returns `built` `boolean` - True when `fn` was called.
+
+### GearGridOpts
+
+| Field | Type | |
+|---|---|---|
+| `width` | `number` | A cell's width. |
+| `height` | `number` | Default: `width`. (optional) |
+| `columns` | `integer` | Cells per row; default: one row. (optional) |
+| `gap` | `number` |  (optional) |
+| `gap_x` | `number` |  (optional) |
+| `gap_y` | `number` |  (optional) |
+
+#### `gear.ui.grid(x, y, opts) -> fun(i: integer): number, number`
+
+Positions of cells laid out in rows.
+
+- `x`: `number`
+- `y`: `number`
+- `opts`: `GearGridOpts`
+- returns `cell` `fun(i: integer): number, number` - The top left of the i-th cell, from 1.
+
+#### `gear.ui.row(x, y, width, gap) -> fun(i: integer): number, number`
+
+One row of cells `width` wide.
+
+- `x`: `number`
+- `y`: `number`
+- `width`: `number`
+- `gap`: `number` (optional)
+- returns `cell` `fun(i: integer): number, number`
+
+#### `gear.ui.style(opts) -> GearTextOpts`
+
+Text options read once: pass the result to `text` in place of the options, many times.
+
+- `opts`: `GearTextOpts`
+- returns `style` `GearTextOpts`
 
 #### `gear.ui.item_icon(item, x, y, w, h, opts) -> boolean`
 
@@ -4988,7 +6608,7 @@ How far the border of a frame style reaches into its box (the text goes inside t
 
 Reached as `gear.ui.rml`.
 
-UI written as documents (RmlUi's HTML and CSS dialect: `.rml` and `.rcss` files with `div`, `button`, `input`, flexbox, `:hover` and animations) in the mod's own folder. A document is loaded once and drawn every frame from a `draw` handler with `doc:draw()`; its buttons, links and inputs take the mouse and the controller (every one is a pad stop), a focused text field takes the keyboard, and events (`click`, `change` ...) call Lua functions registered with `doc:on`. The default font is Segoe UI, as for `gear.ui` text; `rml.load_font` adds the mod's own. Images: a file of the mod's folder (PNG, TGA, JPG), or the game's own UI images as `gear:image/<id>` (`gear.ui.images`, or a picture id of Gear's own such as `gear.game.save_picture`'s: a savegame's thumbnail, drawn as it is, kept by the mod, not released with the document) `gear:texture/<NAME.TGA>` (Texture.pak) and an item's own model, as the game's inventory windows show it, as `gear:item/<item type id>` (a temporary item of that type, single player only) or `gear:item/id/<item object id>` (a live item; no tint or CSS transform, drawn as large as fits the box of the element, only while the whole box lies inside its clip, so a scrolled list hides the icons it cuts), with `?flip=h`, `?flip=v` or `?flip=hv` mirroring them, `?point` sampling them with the nearest texel instead of the bilinear filter (a picture scaled up stays crisp: `gear:image/54?point`): `<img src="gear:image/54">`, `decorator: image(gear:image/54)`. Button prompts of the controller (needs Sacred Bild; the glyphs of the pad in use) as `gear:pad/<button>` (`a b x y lb rb lt rt back start l3 r3 up down left right`, also `confirm` = a, `cancel` = b, `menu` = start): `<img src="gear:pad/a"/>` in front of the label, sized in `em` so it follows the text. `doc:draw` sets the classes `pad` (the controller was used last), `pad-ps` and `pad-switch` (the pad's style) on `<body>`, so a stylesheet shows the prompts only while they matter (the theme mod below ships that rule): `.padkey { display: none; } body.pad .padkey { display: inline-block; }`. The icon is chosen when the image loads, so it follows the pad's style from the next load on. Theme: a running mod whose `mod.lua` has `theme = 'file.rcss'` provides the shared stylesheet (classes for windows, buttons, fields, lists, bars, pad prompts); Gear puts it in front of every document's own styles, so documents only override; `{theme = false}` in the load options opts out. Data binding: load with `{model = {...}, calls = {...}}` and write `<body data-model="model">` with `{{ expression }}`, `data-value`, `data-if`, `data-for`, `data-class-x`, `data-attr-x` (the attribute's text: a false value is still the text "false", so the attribute is there), `data-attrif-x` (a flag attribute such as `checked` or `disabled`: set while the expression is true, removed while it is false) and `data-event-click="name(args)"`. Rings: `<gear-ring value="0.4" thickness="3" on="#e0c040" off="#40404080" start="0" dots="0" segments="96"/>` is an element that draws a ring (or, with `dots="n"`, a ring of n dots) in the size of its CSS box (`display: inline-block; width; height`), lit clockwise from the top (`start` degrees further round) for the fraction `value` (0 to 1) of its circle in the `on` colour, the rest in `off` (`#rgb`, `#rrggbb` or `#rrggbbaa`): `data-attr-value="time_left / total"` makes it follow the data model; change values with `doc.model.key = value` (nested writes work too) and the document refreshes only what depends on them.
+UI written as documents (RmlUi's HTML and CSS dialect: `.rml` and `.rcss` files with `div`, `button`, `input`, flexbox, `:hover` and animations) in the mod's own folder. A document is loaded once and drawn every frame from a `draw` handler with `doc:draw()` (a frame in which nothing changed it costs next to nothing: it is laid out, walked and drawn again only after an input, a change from Lua or while an animation runs, and a value, text, class or style set to what it already is counts as no change, see [RmlRetained.md](RmlRetained.md)); its buttons, links and inputs take the mouse and the controller (every one is a pad stop), a focused text field takes the keyboard, and events (`click`, `change` ...) call Lua functions registered with `doc:on`. The default font is Segoe UI, as for `gear.ui` text; `rml.load_font` adds the mod's own. Images: a file of the mod's folder (PNG, TGA, JPG, or DDS: BC1 to BC3 are uploaded as they are, BC4 to BC7 and uncompressed formats are decoded once; the top mip only), or the game's own UI images as `gear:image/<id>` (`gear.ui.images`, or a picture id of Gear's own such as `gear.game.save_picture`'s: a savegame's thumbnail, drawn as it is, kept by the mod, not released with the document) `gear:texture/<NAME.TGA>` (Texture.pak) and an item's own model, as the game's inventory windows show it, as `gear:item/<item type id>` (a temporary item of that type, single player only) or `gear:item/id/<item object id>` (a live item; no tint or CSS transform, drawn as large as fits the box of the element, only while the whole box lies inside its clip, so a scrolled list hides the icons it cuts), with `?flip=h`, `?flip=v` or `?flip=hv` mirroring them, `?point` sampling them with the nearest texel instead of the bilinear filter (a picture scaled up stays crisp: `gear:image/54?point`): `<img src="gear:image/54">`, `decorator: image(gear:image/54)`. Button prompts of the controller (needs Sacred Bild; the glyphs of the pad in use) as `gear:pad/<button>` (`a b x y lb rb lt rt back start l3 r3 up down left right`, also `confirm` = a, `cancel` = b, `menu` = start): `<img src="gear:pad/a"/>` in front of the label, sized in `em` so it follows the text. `doc:draw` sets the classes `pad` (the controller was used last), `pad-ps` and `pad-switch` (the pad's style) on `<body>`, so a stylesheet shows the prompts only while they matter (the theme mod below ships that rule): `.padkey { display: none; } body.pad .padkey { display: inline-block; }`. The icon is chosen when the image loads, so it follows the pad's style from the next load on. Theme: a running mod whose `mod.lua` has `theme = 'file.rcss'` provides the shared stylesheet (classes for windows, buttons, fields, lists, bars, pad prompts); Gear puts it in front of every document's own styles, so documents only override; `{theme = false}` in the load options opts out. Data binding: load with `{model = {...}, calls = {...}}` and write `<body data-model="model">` with `{{ expression }}`, `data-value`, `data-if`, `data-for`, `data-class-x`, `data-attr-x` (the attribute's text: a false value is still the text "false", so the attribute is there), `data-attrif-x` (a flag attribute such as `checked` or `disabled`: set while the expression is true, removed while it is false) and `data-event-click="name(args)"`. Rings: `<gear-ring value="0.4" thickness="3" on="#e0c040" off="#40404080" start="0" dots="0" segments="96"/>` is an element that draws a ring (or, with `dots="n"`, a ring of n dots) in the size of its CSS box (`display: inline-block; width; height`), lit clockwise from the top (`start` degrees further round) for the fraction `value` (0 to 1) of its circle in the `on` colour, the rest in `off` (`#rgb`, `#rrggbb` or `#rrggbbaa`): `data-attr-value="time_left / total"` makes it follow the data model; change values with `doc.model.key = value` (nested writes work too) and the document refreshes only what depends on them.
 
 Controller prompts: every `button` that has no `.padkey` child gets `<span class="padkey a">` (the confirm prompt, shown while the pad is on that button; the themes and the base style show it only then), and every RmlUi control is a stop that draws its own prompt: Sacred Bild draws none beside it. A `.padkey` of another button (`b`, `y`, `lb` ...) is the shortcut of the control and becomes the confirm prompt while the pad is on it; `data-no-padkey` on a button keeps it without one. Scroll bars of boxes that scroll take the mouse (knob drag, groove, arrows); stops are in stacking order (a `z-index` list over rows takes the pad and the mouse first). A prototype: no JavaScript (the logic is Lua), no filters, shaders, blur or drop shadows yet (CSS `transform` works: 2D rotate, scale, skew, translate and perspective, applied to the vertices; the mouse and the pad still hit the untransformed boxes), and a mesh counts as a draw command (at most 1500 per document and draw). The document's windows (its top-level elements) take the mouse where they are; the rest of the canvas stays the game's. Documents are laid out in the 1024x768 layout; `dp = true` lays them out in screen pixels instead (1dp is one layout unit), so text is crisp at any resolution (write sizes in `dp` then).
 
@@ -4999,6 +6619,7 @@ The options of `load` and `load_string`.
 | Field | Type | |
 |---|---|---|
 | `theme` | `boolean` | `false`: do not add the theme mod's stylesheet to this document. Default: added. (optional) |
+| `sprites` | `boolean` | The theme's sprite sheet (`theme_sprites` in its `mod.lua`, the `.sprite-N` classes of sacred-theme): `true` links it into this document, `false` never does; by default it is linked when the markup mentions `sprite-` (a class that Lua adds later needs `true`). (optional) |
 | `model` | `table` | Data binding: the values of the document's data model, named `model` (`<body data-model="model">`, then `{{ hp }}`, `data-value="name"`, `data-if="hp < 10"`, `data-for="item : items"`, `data-class-low="hp < 10"` ...). Top-level keys fix what can be bound; their values may be numbers, strings, booleans, lists and records (nested up to 8 deep). Change them through `doc.model`. (optional) |
 | `calls` | `table<string, fun(args: string[], doc: GearRmlDoc, event: GearRmlEvent)>` | Functions for `data-event-click="name(arg, ...)"` attributes; `args` are the call's arguments as text. (optional) |
 | `on_change` | `fun(doc: GearRmlDoc, model: table)` | Called after the document changed a value itself (an input with `data-value`); the table is up to date. (optional) |
@@ -5211,6 +6832,35 @@ Adds a font file of the mod (TTF or OTF) for `font-family` in the documents.
 - `path`: `string`
 - `fallback`: `boolean` (optional) - Use it for characters the other fonts lack.
 - returns `ok` `boolean`
+
+### GearUiTexture
+
+Reference counted textures: an image file of the mod (PNG, TGA, JPG or DDS) loaded once, shared by everything that asks for the same file.
+
+### GearTexture
+
+A loaded image file. Show it in a document with `<img data-attr-src="tex.src">` (or `decorator: image(...)` with the same source).
+
+| Field | Type | |
+|---|---|---|
+| `id` | `integer` |  |
+| `src` | `string` | The image source for RmlUi documents (`gear:tex/<id>`). |
+| `width` | `integer` | In pixels. |
+| `height` | `integer` |  |
+| `released` | `boolean` | True after `release`. |
+| `picture` | `integer` | The picture id of the image (for `gear.ui.image` and `creature:set_texture`). (optional) |
+
+#### `GearUiTexture.load(path) -> GearTexture?, string?`
+
+Loads an image file of the mod (a path in its folder, or `@mod-id/path` of a file another mod exports), or takes one more reference to it if it is loaded already (by this or another mod). The file is decoded now; the GPU texture is made when it is first drawn. BC1 to BC3 DDS files are uploaded as they are.
+
+- `path`: `string`
+- returns `texture` `GearTexture?`
+- returns `message` `string?`
+
+#### `GearTexture:release()`
+
+Lets go of this reference. The last one frees the texture: RmlUi's copy is purged and the GPU resource is destroyed once the frames that may still use it are done (no frame in flight draws a freed texture). A mod's textures are released when it stops.
 
 ### GearRmlFont
 
@@ -6398,6 +8048,24 @@ The raw bytes of an object as lower-case hex (for self tests and reverse enginee
 - returns `hex` `string?`
 - returns `error` `string?`
 
+#### `gear.auto.net_send(msg_type, hex) -> boolean?, string?`
+
+Net experiments: queues a message of the engine's own type (1 to 0x3FF) with a raw payload given as hex. False without a network game.
+
+- `msg_type`: `integer`
+- `hex`: `string`
+- returns `ok` `boolean?`
+- returns `error` `string?`
+
+#### `gear.auto.hurt(id, amount) -> {dealt: integer, health: integer, killed: boolean}?, string?`
+
+Net experiments: `World::hurt` (health taken, the engine's own death at 0) also in a network game. `{dealt, health, killed}`.
+
+- `id`: `integer`
+- `amount`: `integer`
+- returns `result` `{dealt: integer, health: integer, killed: boolean}?`
+- returns `error` `string?`
+
 #### `gear.auto.write(name, text) -> boolean?`
 
 Writes a file into `GearAutomation\<instance>`.
@@ -6434,6 +8102,12 @@ Sets the flags `gear.mp.mode()` reads (`'single'`, `'lan'`, `'open'`, `'closed'`
 
 - `mode`: `'single'|'lan'|'open'|'closed'|'internet'` - `'internet'`: the Internet menu was used and nothing is proven (reads as `'closed'`)
 - returns `ok` `boolean`
+
+#### `gear.auto.mp_roster() -> integer[][]`
+
+Debug: the first 16 bytes of the game's roster record of each slot 1 to 16 (which one the game marks as the host).
+
+- returns `integer[][]`
 
 #### `gear.auto.hero_from_server(on)`
 

@@ -1,11 +1,12 @@
-# Emits gear/game/gear_pfx.inc: for every effect type 0x300..0x49D, the size of the particle system object cObjectFX's setup
+# Emits gear/engine/gear_pfx.inc: for every effect type 0x300..0x49D, the size of the particle system object cObjectFX's setup
 # (ENG 0x5A0C50) allocates for it (0: the type makes no particle system), and the case (system class) number.
 # The setup indexes a byte table (0x5A3570) by type - 0x300 and jumps through a table (0x5A3294); a case's code pushes the object size and
 # calls operator new (0x849842). Gear scans a system object for texture handles only inside this size.
 # Usage: python tools/gen_pfx_table.py   (SACRED_ENG as for gen_sigs.py)
 import os, re, struct, sys
-sys.path.insert(0, os.path.dirname(__file__))
+sys.path[:0] = [os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), *p)) for p in [(), ('..',), ('..', 'sigs'), ('..', 'gearapi')]]  # tools/, tools/sigs, tools/gearapi
 import eng
+import paths
 
 BYTE_TABLE = 0x5A3570
 JUMP_TABLE = 0x5A3294
@@ -43,7 +44,7 @@ def write_doc(rows):
     out += ['', '## Textures', '',
             'The names `textures` of a variant can use (the game own list; the effect classes load them by these names).', '']
     out += ['- `' + n + '`' for n in names]
-    path = os.path.join(os.path.dirname(__file__), '..', 'docs', 'GearPfxTypes.md')
+    path = paths.GEAR_PFX_TYPES_MD
     with open(path, 'w', newline=chr(10)) as f:
         f.write(chr(10).join(out) + chr(10))
 
@@ -67,7 +68,7 @@ def main():
     for fx, case, size in rows:
         out.append(f'    {{{case}, {size}}}, // 0x{fx:X}')
     out.append('};')
-    path = os.path.join(os.path.dirname(__file__), '..', 'gear', 'game', 'gear_pfx.inc')
+    path = paths.GEAR_PFX
     with open(path, 'w', newline='\n') as f:
         f.write('\n'.join(out) + '\n')
     write_doc(rows)

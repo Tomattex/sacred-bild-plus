@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Builds the Sacred Gear MDK (mod development kit) from the sources in this repository.
 
-    python tools/gen_gear_mdk.py            regenerates gear/dist/mdk (committed; run after changing gear/meta, docs/Gear.md,
-                                            gear/mdk or the examples)
-    python tools/gen_gear_mdk.py --check    fail if gear/dist/mdk is not what the sources produce
-    python tools/gen_gear_mdk.py --zip      ... and write out/mdk/sacred-gear-mdk.zip from gear/dist/mdk
+    python tools/gen_gear_mdk.py            writes the kit to out/mdk/sacred-gear-mdk (not committed: CI builds and publishes it)
+    python tools/gen_gear_mdk.py --zip      ... and out/mdk/sacred-gear-mdk.zip
+    python tools/gen_gear_mdk.py --out DIR --check    fail if DIR is not what the sources produce
 
 Nothing in the kit is a hand-kept copy: meta/ is every gear/meta/*.lua (so new definition files are picked up),
 docs/GearApi.md is generated from them the same way gen_gear_api_docs.py does, the examples are copied from
@@ -17,13 +16,15 @@ import sys
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+sys.path[:0] = [os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), *p)) for p in [(), ('..',), ('..', 'sigs'), ('..', 'gearapi')]]  # tools/, tools/sigs, tools/gearapi
 import gear_meta  # noqa: E402
 import gen_gear_api_docs  # noqa: E402
 
-ROOT = os.path.dirname(HERE)
-META = os.path.join(ROOT, 'gear', 'meta')
-MDK_SRC = os.path.join(ROOT, 'gear', 'mdk')
+import paths  # noqa: E402
+
+ROOT = paths.ROOT
+META = paths.GEAR_META
+MDK_SRC = paths.GEAR_MDK_SRC
 EXAMPLES = ['hello', 'uidemo', 'saveinfo', 'hooks']
 NAME = 'sacred-gear-mdk'
 
@@ -58,12 +59,12 @@ def build(out_dir):
     shutil.copyfile(os.path.join(MDK_SRC, 'vscode', 'extensions.json'), os.path.join(out_dir, '.vscode', 'extensions.json'))
 
     write(os.path.join(out_dir, 'docs', 'GearApi.md'), gen_gear_api_docs.generate())
-    shutil.copyfile(os.path.join(ROOT, 'docs', 'Gear.md'), os.path.join(out_dir, 'docs', 'Gear.md'))
+    shutil.copyfile(paths.GEAR_MD, os.path.join(out_dir, 'docs', 'Gear.md'))
 
     copy_tree(os.path.join(MDK_SRC, 'example-mod'), os.path.join(out_dir, 'example-mod'))
     copy_tree(os.path.join(MDK_SRC, 'tools'), os.path.join(out_dir, 'tools'))
     for ex in EXAMPLES:
-        copy_tree(os.path.join(ROOT, 'gear', 'examples', ex), os.path.join(out_dir, 'examples', ex))
+        copy_tree(os.path.join(paths.GEAR_EXAMPLES, ex), os.path.join(out_dir, 'examples', ex))
     os.makedirs(os.path.join(out_dir, 'src'))
     write(os.path.join(out_dir, 'src', '.gitkeep'), '')
 
@@ -97,7 +98,7 @@ def snapshot(d):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--out', default=os.path.join(ROOT, 'gear', 'dist', 'mdk'))
+    ap.add_argument('--out', default=paths.GEAR_MDK_OUT)
     ap.add_argument('--check', action='store_true')
     ap.add_argument('--zip', action='store_true')
     ap.add_argument('--zip-path', default=os.path.join(ROOT, 'out', 'mdk', NAME + '.zip'))
@@ -108,9 +109,9 @@ def main():
         with tempfile.TemporaryDirectory() as tmp:
             fresh = build(os.path.join(tmp, 'mdk'))
             if not os.path.isdir(out) or snapshot(fresh) != snapshot(out):
-                print('gear/dist/mdk is out of date: run python tools/gen_gear_mdk.py')
+                print('%s is out of date: run python tools/gen_gear_mdk.py' % paths.rel(out))
                 return 1
-        print('gear/dist/mdk is up to date')
+        print('%s is up to date' % paths.rel(out))
         return 0
     build(out)
     print('wrote', out)
