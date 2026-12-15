@@ -28,13 +28,19 @@ namespace
     constexpr uint16_t kArt = 2, kSpell = 3, kCombo = 4;
     constexpr uint32_t kComboIds = 0x200;   // a combo's id: 0x200 + its combo slot
     constexpr uint16_t kPlayers = 32;
-    // The hero's stats (creature +0x3A8): the abilities it knows, a vector {begin, end} at +0x102 of 0x16-byte entries
-    // (the seconds left to regenerate at +0x12), and its combos at +0x10E, 0x26 bytes each (the regeneration time at
-    // +0x1A, how far it got at +0x22). A slot's art the taskbar first turns into the one of the hero's class (ENG
-    // 00552370, thiscall (creature, id, 0)), then finds its entry (00581D40, thiscall (stats, id) -> index, the count
-    // if none); 00580D90 and 00581A20 give the part of the icon drawn pale.
+    // The hero's stats (creature +0x3A8): the abilities it knows, a vector {begin, end} at +0x102 of 0x16-byte entries,
+    // and its combos at +0x10E, 0x26 bytes each. A slot's art the taskbar first turns into the one of the hero's class
+    // (ENG 00552370, thiscall (creature, id, 0)), then finds its entry (00581D40, thiscall (stats, id) -> index, the
+    // count if none); 00580D90 and 00581A20 give the part of the icon drawn pale.
+    // The regeneration tick (ENG 00562AD8) takes an ability's rest (+0x12, from its full time +0x0A) down by its speed
+    // (+0x0E) times the hero's regeneration factor times the frame's seconds: the factor at stats +0xEE for an entry
+    // whose first dword is 1 or for ability 0x3FB, else at +0xF2 (what items and the character's values make faster). A
+    // combo's charge (+0x22) goes up to its total (+0x1A) by its speed (+0x1E) times the seconds.
     constexpr uintptr_t kStats = 0x3A8, kAbilities = 0x102, kCombos = 0x10E;
-    constexpr uintptr_t kAbilitySize = 0x16, kAbilityLeft = 0x12, kComboSize = 0x26, kComboTotal = 0x1A, kComboCharge = 0x22;
+    constexpr uintptr_t kAbilitySize = 0x16, kAbilityId = 4, kAbilitySpeed = 0x0E, kAbilityLeft = 0x12;
+    constexpr uintptr_t kRegenFactor = 0xEE, kArtRegenFactor = 0xF2;
+    constexpr uint16_t kFactorRegenAbility = 0x3FB;
+    constexpr uintptr_t kComboSize = 0x26, kComboTotal = 0x1A, kComboSpeed = 0x1E, kComboCharge = 0x22;
 
     constexpr uint16_t kFont = 5;                   // the game's serif typeface, 25 high
     constexpr uint32_t kTextColor = 0xFFF0E6C8;
@@ -61,6 +67,12 @@ namespace
         return value;
     }
 
+    // The rest divided by how fast it goes, 0 if it doesn't.
+    float seconds(float rest, float speed)
+    {
+        return rest > 0.0f && speed > 0.0f ? rest / speed : 0.0f;
+    }
+
     // The seconds the slot's art, spell or combo still regenerates, 0 if it is ready or the slot empty.
     float secondsLeft(cCreature* hero, uintptr_t player, int slot)
     {
@@ -73,7 +85,9 @@ namespace
         {
             const uintptr_t begin = at<uintptr_t>(stats, kCombos), end = at<uintptr_t>(stats, kCombos + 4);
             const uintptr_t combo = begin + (id - kComboIds) * kComboSize;
-            return begin && combo + kComboSize <= end ? at<float>(combo, kComboTotal) - at<float>(combo, kComboCharge) : 0.0f;
+            return begin && combo + kComboSize <= end
+                       ? seconds(at<float>(combo, kComboTotal) - at<float>(combo, kComboCharge), at<float>(combo, kComboSpeed))
+                       : 0.0f;
         }
         if ((kind != kArt && kind != kSpell) || !id)
         {
@@ -85,7 +99,13 @@ namespace
         const uint32_t index = reinterpret_cast<IndexOf>(g_indexOf)(reinterpret_cast<void*>(stats), nullptr, own) & 0xFFFF;
         const uintptr_t begin = at<uintptr_t>(stats, kAbilities), end = at<uintptr_t>(stats, kAbilities + 4);
         const uintptr_t ability = begin + index * kAbilitySize;
-        return begin && ability + kAbilitySize <= end ? at<float>(ability, kAbilityLeft) : 0.0f;
+        if (!begin || ability + kAbilitySize > end)
+        {
+            return 0.0f;
+        }
+        const bool regenFactor = at<uint32_t>(ability, 0) == 1 || at<uint16_t>(ability, kAbilityId) == kFactorRegenAbility;
+        const float factor = at<float>(stats, regenFactor ? kRegenFactor : kArtRegenFactor);
+        return seconds(at<float>(ability, kAbilityLeft), at<float>(ability, kAbilitySpeed) * factor);
     }
 
     // "12", "1:05".
