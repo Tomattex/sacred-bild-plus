@@ -370,7 +370,8 @@ namespace
                 mainWindow = slot[i] == Addr::mainWindowCreateReturn;
             }
         }
-        if (mainWindow)
+        // At the native 1024x768 the window stays the game's; Focus takes it all the same (window messages).
+        if (mainWindow && Resolution::active())
         {
             g_framed = Config::display.mode == Config::Display::Mode::Windowed;
             if (g_framed)
@@ -384,8 +385,12 @@ namespace
         HWND window = g_origCreateWindowExA(exStyle, cls, name, style, x, y, w, h, parent, menu, inst, param);
         if (mainWindow && window)
         {
-            g_mainWindow = window;
             Focus::windowCreated(window);
+            if (!Resolution::active())
+            {
+                return window;
+            }
+            g_mainWindow = window;
             // The frame is stretched to a resized window or over the monitor: the cursor goes through the scale.
             if (g_framed ? Config::display.resizable : coversScreen() && Config::display.mode == Config::Display::Mode::Borderless)
             {
@@ -1048,6 +1053,8 @@ void Resolution::install()
     {
         setReBornDefaults();
     }
+    g_origCreateWindowExA = static_cast<CreateWindowExAFn>(
+        Patch::iat("USER32.dll", "CreateWindowExA", reinterpret_cast<void*>(&hookCreateWindowExA)));
     if (!active())
     {
         return;
@@ -1084,9 +1091,6 @@ void Resolution::install()
 
     g_origBitBlt = static_cast<BitBltFn>(Patch::iat("GDI32.dll", "BitBlt", reinterpret_cast<void*>(&hookBitBlt)));
     g_origDrawTextA = static_cast<DrawTextAFn>(Patch::iat("USER32.dll", "DrawTextA", reinterpret_cast<void*>(&hookDrawTextA)));
-    g_origCreateWindowExA = static_cast<CreateWindowExAFn>(
-        Patch::iat("USER32.dll", "CreateWindowExA", reinterpret_cast<void*>(&hookCreateWindowExA)));
-
     Patch::hook(g_origLoadingScreen, Addr::dxDriver7_drawLoadingScreen, &hookLoadingScreen, "dxDriver7::drawLoadingScreen");
     Patch::hook(g_origTextureInit, Addr::cTextureManager_init, &hookTextureInit, "cTextureManager::init");
     const bool rows = Sacred::Layout::worldRows();
