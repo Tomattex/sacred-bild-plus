@@ -116,6 +116,7 @@ set(DDRAW_SOURCES
   src/game/gpu_skin.cpp
   src/game/world_passes.cpp
   src/game/aim_assist.cpp
+  src/game/pets.cpp
   src/game/area_sectors.cpp
   src/game/auto_sort.cpp
   src/game/controller.cpp

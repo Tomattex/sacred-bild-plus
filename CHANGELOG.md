@@ -37,8 +37,9 @@
   (world objects and sectors, quests, scripts, `Creature.pak`, `Balance.bin`, add-on paks), creature effects, flags,
   gait and level, map markers, a game clock, an on-screen keyboard, DDS images, more of it in network games, and
   per-mod profiling (`SACREDGEAR_PROF`). The Mods screen types text settings with the on-screen keyboard.
-- Not yet with this fork's SacredBild: pets (`creature:set_pet`), model tints and textures (`set_tint`,
-  `set_texture`, `gear.inv.set_type_texture`); they report an error.
+- With SacredBild also pets (`creature:set_pet`: drawn larger, not targetable), model tints and textures
+  (`set_tint`, `set_texture`), item type textures for the inventory icon (`gear.inv.set_type_texture`), and mod UI
+  rectangles drawn in one call per batch.
 - The MDK is no longer kept in the repository: `python tools/gen_gear_mdk.py` writes it to `out/mdk`.
 - Sacred Gear runs in the game under any file name (a copy patched for large addresses, an HD launcher's copy such
   as pureHD's), not only `sacred.exe`; it refuses to load into third-party builds whose makers don't want it

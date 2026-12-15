@@ -31,6 +31,7 @@ EXPORTS
     SacredBild_UiSetCursorFilter
     SacredBild_UiGetWindowBounds
     SacredBild_UiPlacement
+    SacredBild_UiDrawQuads
     SacredBild_UiSetNavStops
     SacredBild_UiTakePad
     SacredBild_UiSetWheelHandler
@@ -45,3 +46,12 @@ EXPORTS
     SacredBild_PadInfo
     SacredBild_PadGlyph
     SacredBild_SubclassWindow
+    SacredBild_PetSet
+    SacredBild_PetClear
+    SacredBild_TintSet
+    SacredBild_TintClear
+    SacredBild_TextureSet
+    SacredBild_TextureResolver
+    SacredBild_TypeTextureSet
+    SacredBild_IconBegin
+    SacredBild_IconEnd

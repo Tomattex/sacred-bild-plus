@@ -28,6 +28,7 @@ public:
     // frames: viewport set to the frame's rect, draws outside 1024x768 culled or clipped. Unconfined (cursor,
     // popups): mapped only.
     void beginUi();
+    bool drawUiQuads(DWORD fvf, const void* strips, DWORD quads);     // SacredBild_UiDrawQuads
     void endUi();
     // The UI frame changed (UiCanvas::FrameScope) while in UI mode.
     void uiFrameChanged();
@@ -186,6 +187,8 @@ private:
     uint32_t m_foreignCalls = 0;
     DWORD m_foreignReportTick = 0;
     bool m_ui = false;
+    bool m_inTint = false;                  // drawing a tinted mesh (DrawIndexedPrimitiveStrided calls itself once)
+    std::vector<uint8_t> m_quadList;        // drawUiQuads
     D3DVIEWPORT7 m_savedViewport = {};      // physical viewport before entering UI mode
     D3DVIEWPORT7 m_uiViewport = {};         // viewport as the UI sees it (virtual 1024x768 space)
     DWORD m_filters[2][2] = {{1, 1}, {1, 1}};   // game's MAG/MIN filter for stages 0/1
