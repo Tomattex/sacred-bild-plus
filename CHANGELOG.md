@@ -20,6 +20,8 @@
   second one start. Its log is `SacredBild.2.log`.
 - New setting `[UI] ArtTimers` (on by default; settings window: Interface): the seconds a combat art, spell or combo
   on the taskbar still needs to regenerate, over its slot (the game only greys the icon).
+- The settings window comes to the front when it opens (it asked while still hidden, so it could open behind other
+  windows); if Windows refuses, its task bar button flashes.
 - New setting `[Game] CastKey` (none by default; settings window: Display, Game): a key or mouse button (a letter, a
   digit, F1..F12, Space, Tab, the middle or a side mouse button) that uses the selected combat art or spell where the
   cursor is, as the right mouse button does; held, it goes on. In game the key then does only this.
