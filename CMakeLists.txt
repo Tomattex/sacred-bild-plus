@@ -169,6 +169,7 @@ set(DDRAW_SOURCES
   src/net/net_trace.cpp
   src/net/lan_client.cpp
   src/net/object_refs.cpp
+  src/net/session_waits.cpp
   src/net/lan_protocol.cpp
   src/net/lan_server.cpp
   src/net/matchmaker.cpp

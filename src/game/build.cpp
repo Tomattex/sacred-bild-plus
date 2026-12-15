@@ -53,6 +53,7 @@
 #include "net/lan_client.h"
 #include "net/matchmaker.h"
 #include "net/object_refs.h"
+#include "net/session_waits.h"
 #include "net/lobby_cancel.h"
 #include "net/tincat_shim.h"
 #include "net/udp_transport.h"
@@ -204,6 +205,7 @@ void Sacred::installHooks()
     MappedFiles::install();     // after FileIoStats, which calls Windows directly: mapped handles never reach it
     Connection::install(false);
     ObjectRefs::install();
+    SessionWaits::install();
     UdpTransport::install(false);
     Matchmaker::install(false);
     TincatShim::install(false);
