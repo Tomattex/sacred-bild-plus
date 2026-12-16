@@ -331,6 +331,11 @@ Bild's own `Overlay::isOpen()` handling in `focus.cpp` is about the OS window fo
   vector for a visible `cUI_Tooltip` with an answer. That is correct but linear and class-name based; a hook on the
   setter (`0x6E6D20`) would give open/close for free.
 * Help screen: flag `0x200` + `showHelp(0x75B4F0)`; the screen id follows the windows (section 7).
+* Tooltips as the HUD shows them: the manager's `0x75B390` (a string) / `0x75B430` (a text id), thiscall `(x, y, text,
+  object, flags, show)`, put the reserved popup (index at `+0x54`) at x, y with that text. Flags 1: shown only in the
+  frame it was asked for (the popup hides once the frame counter `0xCD7A50` moved on), 2: x, y is its top left, 8: kept
+  on the screen. The taskbar's slots call it from their render with 0xB; SacredBild's effects bar before the
+  manager's render.
 
 ## 10. Menus
 

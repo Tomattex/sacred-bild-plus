@@ -406,6 +406,7 @@ namespace
         }
         {
             UiCanvas::Scope ui;
+            EffectsBar::requestTooltip(self);
             g_origUiRender(self, edx, device);
             VersionLabel::draw(self, device);
             TextEdit::drawOverlay(device);
