@@ -1,6 +1,7 @@
 #include "game/focus.h"
 #include "bild_gear.h"
 #include "game/cast_key.h"
+#include "game/chat_history.h"
 #include "game/controller.h"
 #include "game/gear_nav.h"
 #include "game/lobby_select.h"
@@ -191,6 +192,10 @@ namespace
         }
         noteInput(message, wParam);
         NetTrace::message(message, wParam, lParam);
+        if (ChatHistory::message(message, wParam))
+        {
+            return 0;   // the wheel and Page Up / Page Down scroll the message lines while the chat line is open
+        }
         // Over a mod's widget the wheel scrolls it (Sacred Gear), not the game.
         if (message == WM_MOUSEWHEEL && GearNav::wheel(GET_WHEEL_DELTA_WPARAM(wParam)))
         {

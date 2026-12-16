@@ -12,6 +12,9 @@
   only in Settings.cfg): the potion buttons over the taskbar, weapon and combat art slots together, item names in the
   color of their kind, heroes' names without Alt, the low life warning's level, screen shake, the message lines over
   the world (how many, how long, half transparent) and new heroes' default skills.
+- While a network game's chat line (or the console) is open, the message lines over the world show the latest
+  messages again, also the ones that had faded, and the mouse wheel and Page Up / Page Down go back through the last
+  200, drawn as the game draws its lines.
 
 ## 0.5.0
 
