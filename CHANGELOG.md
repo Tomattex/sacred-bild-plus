@@ -15,11 +15,11 @@
 - While a network game's chat line (or the console) is open, the message lines over the world show the latest
   messages again, also the ones that had faded, and the mouse wheel and Page Up / Page Down go back through the last
   200, drawn as the game draws its lines.
-- Sets of pedestal heroes: the character screen of LAN and Open Internet games has "< Hero set N >" under its
-  title, which switches between nine sets of the eight pedestals. Set 1 is the game's own Save\HeroNN.pax; set N is
-  Save\Sets\N, where every hero file the game reads or writes (new heroes, exports, leaving a LAN game) goes while
-  it is chosen, so set 1 stays as it was, also for the game without SacredBild. The character export in game shows
-  the set.
+- Sets of pedestal heroes: the character screens of LAN and Open Internet games and of a new campaign (its class
+  choice and Import) have "< Hero set N >" at the top, which switches between nine sets of the eight pedestals.
+  Set 1 is the game's own Save\HeroNN.pax; set N is Save\Sets\N, where every hero file the game reads or writes
+  (new heroes, imports, exports, leaving a LAN game) goes while it is chosen, so set 1 stays as it was, also for the
+  game without SacredBild. The character export in game shows the set.
 - No more freezes of about a quarter second in network games every thousand or so objects made (loot, monsters,
   also in the original game): the game asked the server for more object ids when fewer than 500 were left, and its
   frame waited for the reply while fewer than 500 were left, so every request stopped the game for a round trip to

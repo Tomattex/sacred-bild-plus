@@ -23,8 +23,9 @@ namespace
     constexpr int kSets = 9;
     constexpr uint16_t kFont = 1;                   // the menu entries' typeface, smaller (as the lobby selector's)
     constexpr int kRow = 24, kArrow = 22;
-    constexpr int kTop = 128;                       // under the screen's title
+    constexpr int kTop = 128;                       // under the network screen's title (the campaign's has none)
     constexpr uint32_t kGold = 0xFFE6C45A, kGoldLit = 0xFFFFEAA8, kDim = 0xFFB8B0A0;
+    constexpr uint32_t kShadow = 0xC0000000;        // under it: the waterfall behind is bright
     constexpr uint16_t kLoadLocal = 5;              // refresh: empty the slots, load the heroes saved on this PC
 
     // cUI_Character (ENG 0070C6A0, thiscall (what)): lays the slots out again.
@@ -125,6 +126,21 @@ namespace
         return "Save\\Sets\\" + std::to_string(set);
     }
 
+    // A hero file of the chosen set is there (the game's loader reads SAVE\HERO00.PAX .. HERO07.PAX).
+    bool anyHero()
+    {
+        for (int i = 0; i < cUI_Character::slotCount; ++i)
+        {
+            char name[MAX_PATH], buffer[MAX_PATH];
+            std::snprintf(name, sizeof(name), "Save\\Hero%02d.pax", i);
+            if (GetFileAttributesA(in(name, buffer)) != INVALID_FILE_ATTRIBUTES)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     void choose(int set)
     {
         if (set > 1)
@@ -137,8 +153,9 @@ namespace
         LOG("Hero sets: set {} ({})", set, set > 1 ? folder(set) : std::string("Save"));
     }
 
-    // The character screen showing the heroes saved on this PC: the network menu's (switchable) or the character
-    // export in game (not); nullptr while neither shows or a message box is up.
+    // The character screen showing the heroes saved on this PC: the campaign's or the network menu's (switchable),
+    // or the character export in game (not); nullptr while none shows or a message box is up. The campaign's shows
+    // them on Import, and its class choice shows the set too: Import is enabled only while the set has heroes.
     cUI_Character* screen(cUI_Manager* manager, bool& switchable)
     {
         if (!manager)
@@ -152,17 +169,30 @@ namespace
         }
         if ((manager->flags & cUI_Manager::inMenus) && (manager->flags & cUI_Manager::menusCreated))
         {
-            constexpr int kNetwork = 4;
+            constexpr int kCampaign = 1, kNetwork = 4;
+            switchable = true;
+            auto* campaign = static_cast<cUI_Character*>(manager->menus[kCampaign]);
+            if (campaign && campaign->visible())
+            {
+                const auto mode = campaign->mode;
+                return mode == cUI_Character::creation || mode == cUI_Character::classPicked ||
+                    mode == cUI_Character::localChoice ? campaign : nullptr;
+            }
             const auto* network = static_cast<const cUI_Network*>(manager->menus[kNetwork]);
             cUI_Character* character = network && network->visible() && network->screen == cUI_Network::character
                 ? network->characterScreen : nullptr;
-            switchable = true;
             return character && character->mode == cUI_Character::networkPicked &&
                 (character->localHeroes[0] || character->localHeroes[1]) ? character : nullptr;
         }
         switchable = false;
         return UiState::exclusive() == UiState::Window::character
             ? static_cast<cUI_Character*>(UiState::exclusiveWindow()) : nullptr;
+    }
+
+    void drawText(cFont* font, IDirect3DDevice7* device, int x, int y, int16_t width, const wchar_t* text, uint32_t color)
+    {
+        font->draw(device, UiRect{x + 1, y + 1, width, kRow}, text, kShadow, 0);
+        font->draw(device, UiRect{x, y, width, kRow}, text, color, 0);
     }
 
     void setHits(const Hit* hits, int count)
@@ -222,16 +252,35 @@ void HeroSets::draw(cUI_Manager* manager, IDirect3DDevice7* device)
     if (const int to = g_switchTo.exchange(0); to && switchable)
     {
         choose(to);
-        // The pedestals of the new set; the pick of the old one goes, as when its hero is deleted.
-        character->selectedSlot = -1;
-        for (cUI_Control2* button : {character->next, character->erase})
+        if (character->mode == cUI_Character::creation || character->mode == cUI_Character::classPicked)
         {
-            if (button)
+            // Import, as the class choice sets it (setMode ENG 0070CD50: enabled while the set has a hero). Not
+            // with the game's loader: it empties the slots of the missing heroes, which hold the classes here.
+            if (character->newCharacter)
             {
-                button->clearFlags(cUI_Control2::enabledFlag);
+                if (anyHero())
+                {
+                    character->newCharacter->setFlags(cUI_Control2::enabledFlag);
+                }
+                else
+                {
+                    character->newCharacter->clearFlags(cUI_Control2::enabledFlag);
+                }
             }
         }
-        g_refresh(character, kLoadLocal);
+        else
+        {
+            // The pedestals of the new set; the pick of the old one goes, as when its hero is deleted.
+            character->selectedSlot = -1;
+            for (cUI_Control2* button : {character->next, character->erase})
+            {
+                if (button)
+                {
+                    button->clearFlags(cUI_Control2::enabledFlag);
+                }
+            }
+            g_refresh(character, kLoadLocal);
+        }
     }
 
     // < Hero set N >, centered under the title.
@@ -241,7 +290,7 @@ void HeroSets::draw(cUI_Manager* manager, IDirect3DDevice7* device)
     const std::wstring label = L"Hero set " + std::to_wstring(g_set.load());
     const int width = font->textWidth(label.c_str());
     const int left = 512 - width / 2, top = kTop;
-    font->draw(device, UiRect{left, top, 200, kRow}, label.c_str(), switchable ? kGold : kDim, 0);
+    drawText(font, device, left, top, 200, label.c_str(), switchable ? kGold : kDim);
     if (!switchable)
     {
         setHits(nullptr, 0);
@@ -254,7 +303,7 @@ void HeroSets::draw(cUI_Manager* manager, IDirect3DDevice7* device)
         hits[i] = {i ? 1 : -1, static_cast<float>(x[i]) + frame.x, static_cast<float>(top) + frame.y,
             static_cast<float>(x[i] + kArrow) + frame.x, static_cast<float>(top + kRow) + frame.y};
         const bool over = mx >= x[i] && mx < x[i] + kArrow && my >= top && my < top + kRow;
-        font->draw(device, UiRect{x[i] + 6, top, kArrow, kRow}, i ? L">" : L"<", over ? kGoldLit : kGold, 0);
+        drawText(font, device, x[i] + 6, top, kArrow, i ? L">" : L"<", over ? kGoldLit : kGold);
     }
     setHits(hits, 2);
 }
