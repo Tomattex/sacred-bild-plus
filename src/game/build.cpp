@@ -32,6 +32,7 @@
 #include "game/multi_instance.h"
 #include "game/art_timers.h"
 #include "game/cast_key.h"
+#include "game/effects_bar.h"
 #include "game/resolution.h"
 #include "game/screenshot.h"
 #include "game/skin_check.h"
@@ -171,6 +172,7 @@ void Sacred::installHooks()
     Screenshot::install();
     TextEdit::install();
     ArtTimers::install();
+    EffectsBar::install();
     CastKey::install();
     InventoryCells::install();
     VersionLabel::install();

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### SacredBild
+
+- The effects bar looks like the game's HUD: its icons are round as the taskbar's, without the square behind them
+  (the poison sign on a dark ball in a ring, as the potion buttons frame their bottles), the times are outlined as
+  the art timers', and the name under the cursor is the game's own tooltip. It moves left of the level-up button
+  (shown while points are unspent) instead of covering it.
+
 ## 0.5.0
 
 ### SacredBild
