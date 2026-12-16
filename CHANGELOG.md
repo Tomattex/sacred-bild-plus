@@ -20,6 +20,10 @@
   Save\Sets\N, where every hero file the game reads or writes (new heroes, exports, leaving a LAN game) goes while
   it is chosen, so set 1 stays as it was, also for the game without SacredBild. The character export in game shows
   the set.
+- No more freezes of about a quarter second in network games every thousand or so objects made (loot, monsters,
+  also in the original game): the game asked the server for more object ids when fewer than 500 were left, and its
+  frame waited for the reply while fewer than 500 were left, so every request stopped the game for a round trip to
+  the server. They are asked for at 2000 now, and the reply comes while 1500 are left.
 
 ## 0.5.0
 
