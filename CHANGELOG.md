@@ -25,6 +25,10 @@
   frame waited for the reply while fewer than 500 were left, so every request stopped the game for a round trip to
   the server. They are asked for at 2000 now, and the reply comes while 1500 are left.
 
+### Sacred Gear
+
+- A companion Seraphim's energy bolts start at the companion, not at the hero you play (upstream a7073e3).
+
 ## 0.5.0
 
 ### SacredBild
