@@ -77,6 +77,7 @@ set(DDRAW_SOURCES
   src/config.cpp
   src/crash_dump.cpp
   src/profiler.cpp
+  src/settings_cfg.cpp
   src/settings_window.cpp
   src/system_ddraw.cpp
   src/game/build.cpp

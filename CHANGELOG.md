@@ -8,6 +8,10 @@
   (the poison sign on a dark ball in a ring, as the potion buttons frame their bottles), the times are outlined as
   the art timers', and the name under the cursor is the game's own tooltip. It moves left of the level-up button
   (shown while points are unspent) instead of covering it.
+- The settings window has a Game page with the game's own settings that its Options window leaves out (they were
+  only in Settings.cfg): the potion buttons over the taskbar, weapon and combat art slots together, item names in the
+  color of their kind, heroes' names without Alt, the low life warning's level, screen shake, the message lines over
+  the world (how many, how long, half transparent) and new heroes' default skills.
 
 ## 0.5.0
 

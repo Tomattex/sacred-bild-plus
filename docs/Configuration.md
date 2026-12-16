@@ -1,11 +1,16 @@
 # Configuration (`SacredBild.ini`)
 
-Before the game starts, a settings window offers the settings below with tooltips, on five pages: Display
+Before the game starts, a settings window offers the settings below with tooltips, on six pages: Display
 (resolution, display mode, frame rate, camera, screenshots), Graphics (renderer, antialiasing, texture filtering, GPU
-work, the DirectDraw files), Interface (UI size, mouse and controller, HUD layout `[UI.Layout]`), Network and Advanced
-(tuning and diagnostics; the controller's buttons are set in game). It is drawn like the game's menus, with the game's
+work, the DirectDraw files), Interface (UI size, mouse and controller, HUD layout `[UI.Layout]`), Game, Network and
+Advanced (tuning and diagnostics; the controller's buttons are set in game). Game has the game's own settings that its
+Options window leaves out, which live in its `Settings.cfg`: the potion buttons (`SHOWPOTIONS`), weapon and combat art
+slots together (`COMBINE_SLOTS`), item names in their kind's color (`UNIQUE_COLOR`), heroes' names without Alt
+(`SHOW_HEROINFO`), the low life warning (`WARNING_LEVEL`), screen shake (`SCREEN_QUAKE`), the message lines over the
+world (`CHAT_LINES`, `CHAT_DELAY`, `CHAT_ALPHA`) and new heroes' default skills (`DEFAULT_SKILLS`). It is drawn like the game's menus, with the game's
 own logo (`readme\Gold.jpg`) and typefaces (`font\CAROLING.TTF`, `font\ANTQS__.TTF`, used for the window only;
-the title in type and Palatino Linotype where they are missing). Play saves the changed ones to `SacredBild.ini`;
+the title in type and Palatino Linotype where they are missing). Play saves the changed ones to `SacredBild.ini`
+(the Game page's to `Settings.cfg`);
 Exit quits. "Don't show this window again" sets `[Launcher] HideSettingsWindow=1`; holding Shift as the game starts
 shows it anyway.
 
