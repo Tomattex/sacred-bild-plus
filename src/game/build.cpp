@@ -29,6 +29,7 @@
 #include "game/lobby_select.h"
 #include "game/map_cache.h"
 #include "game/portal_sound.h"
+#include "game/quest_items.h"
 #include "game/multi_instance.h"
 #include "game/art_timers.h"
 #include "game/cast_key.h"
@@ -202,6 +203,7 @@ void Sacred::installHooks()
     FloatingTexts::install();
     ClassicUi::install();
     PortalSound::install();
+    QuestItems::install();
     if (Config::debug.d3dStats)
     {
         WorldPasses::install();

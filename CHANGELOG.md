@@ -24,6 +24,10 @@
   also in the original game): the game asked the server for more object ids when fewer than 500 were left, and its
   frame waited for the reply while fewer than 500 were left, so every request stopped the game for a round trip to
   the server. They are asked for at 2000 now, and the reply comes while 1500 are left.
+- Quest items go into the log book again after "The Riddle in the Desert" (also in the original game): its vase is
+  kept without a key, and from then on the game's check for an item answered yes for any item, so the later ones
+  were never added and their quests could not be finished (Whispers in the Wind, The Painting, Where is the
+  Blacksmith?, Jacquaire's Revenge, The Book of Wisdom). An item a save already missed doesn't come back by itself.
 
 ### Sacred Gear
 

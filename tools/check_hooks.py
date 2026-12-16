@@ -123,6 +123,8 @@ HOOKS = {
     # object_refs.cpp: the call-site redirect target (the replacement takes no stack arguments) and the request
     0x007E4390: ('cNetPlayers::pump', 0),
     0x00600E20: ('cObjectManager::requestRefs (called)', 1),
+    # quest_items.cpp
+    0x005D8490: ('cInventoryEntry::hasMainQuestItem', 2),
 }
 
 # The typed functions in src/game/sacred_addr.h (Thiscall<R(Self, Args...)> / Cdecl<R(Args...)>, with "ENG address"
