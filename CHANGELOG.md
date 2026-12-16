@@ -15,6 +15,11 @@
 - While a network game's chat line (or the console) is open, the message lines over the world show the latest
   messages again, also the ones that had faded, and the mouse wheel and Page Up / Page Down go back through the last
   200, drawn as the game draws its lines.
+- Sets of pedestal heroes: the character screen of LAN and Open Internet games has "< Hero set N >" under its
+  title, which switches between nine sets of the eight pedestals. Set 1 is the game's own Save\HeroNN.pax; set N is
+  Save\Sets\N, where every hero file the game reads or writes (new heroes, exports, leaving a LAN game) goes while
+  it is chosen, so set 1 stays as it was, also for the game without SacredBild. The character export in game shows
+  the set.
 
 ## 0.5.0
 
