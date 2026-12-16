@@ -40,6 +40,7 @@ And as expected, this is obviously AI assisted.
 - The arrow keys no longer move the camera while typing in the chat.
 - At 1024x768 the controller, text box editing, the mouse wheel zoom and the lobby switcher work.
 - Quest items go into the log book again after "The Riddle in the Desert", so the quests after it can be finished.
+- Saving no longer crashes late in long games.
 
 ## Credits
 Big thanks to [kirides](https://github.com/kirides) for the original repo, otherwise this wouldn't have been possible.

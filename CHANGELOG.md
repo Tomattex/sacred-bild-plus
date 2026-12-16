@@ -28,6 +28,11 @@
   kept without a key, and from then on the game's check for an item answered yes for any item, so the later ones
   were never added and their quests could not be finished (Whispers in the Wind, The Painting, Where is the
   Blacksmith?, Jacquaire's Revenge, The Book of Wisdom). An item a save already missed doesn't come back by itself.
+- Saving no longer crashes late in a long game (also in the original game): the game puts a savegame together in
+  memory, in a block of 8 MB that it swaps for a larger one, copying the save over, each time the save outgrows it
+  (a usual save does twice), and it never checked that it got the block: with the game's 2 GB of addresses used up
+  or in pieces, it wrote to nowhere. The savegame's addresses are set aside when the game starts now, and it grows
+  there in place.
 
 ### Sacred Gear
 

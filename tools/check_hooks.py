@@ -125,6 +125,9 @@ HOOKS = {
     0x00600E20: ('cObjectManager::requestRefs (called)', 1),
     # quest_items.cpp
     0x005D8490: ('cInventoryEntry::hasMainQuestItem', 2),
+    # save_buffer.cpp: the hook, and the call-site redirect target (the replacement takes size and flags)
+    0x0065B1F0: ('cFile_ram::reserve', 2),
+    0x0065AFF0: ('cFile_ram::create (called)', 2),
 }
 
 # The typed functions in src/game/sacred_addr.h (Thiscall<R(Self, Args...)> / Cdecl<R(Args...)>, with "ENG address"
