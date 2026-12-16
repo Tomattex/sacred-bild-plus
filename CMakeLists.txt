@@ -98,6 +98,7 @@ set(DDRAW_SOURCES
   src/game/art_timers.cpp
   src/game/cast_key.cpp
   src/game/chat_history.cpp
+  src/game/hero_sets.cpp
   src/game/static_placeholders.cpp
   src/game/sound_lock.cpp
   src/game/sound_voices.cpp

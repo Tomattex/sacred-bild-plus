@@ -4,6 +4,7 @@
 #include "game/chat_history.h"
 #include "game/controller.h"
 #include "game/gear_nav.h"
+#include "game/hero_sets.h"
 #include "game/lobby_select.h"
 #include "game/window_fit.h"
 #include "game/zoom.h"
@@ -227,7 +228,8 @@ namespace
         {
             return 0;   // SacredBild's own screen has the keyboard and mouse
         }
-        if (LobbySelect::message(message, wParam) || CastKey::message(message, wParam) || TextEdit::message(message, wParam))
+        if (LobbySelect::message(message, wParam) || HeroSets::message(message, wParam) || CastKey::message(message, wParam) ||
+            TextEdit::message(message, wParam))
         {
             return 0;
         }

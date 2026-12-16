@@ -532,7 +532,11 @@ namespace Sacred
         cUI_Control2* name;         // edit controls
         cUI_Control2* name2;
         cUI_Control2* lock;         // check box (networkPicked)
-        uint8_t _3c4[0x460 - 0x3C4];
+        uint8_t _3c4[0x3CC - 0x3C4];
+        // In networkPicked the slots show the heroes saved on this PC (Save\HeroNN.pax: LAN, Open Internet) when
+        // either is set, else the server's (setMode ENG 0070CD50).
+        uint8_t localHeroes[2];
+        uint8_t _3ce[0x460 - 0x3CE];
 
         // The slot can't be chosen (the game ignores clicks on it).
         static bool slotLocked(int slot) { return Addr::g_characterSlotLocked.get()[slot] != 0; }
@@ -541,6 +545,7 @@ namespace Sacred
     static_assert(offsetof(cUI_Character, choiceControl) == 0x300 && offsetof(cUI_Character, mode) == 0x390);
     static_assert(offsetof(cUI_Character, next) == 0x398 && offsetof(cUI_Character, newCharacter) == 0x3A0);
     static_assert(offsetof(cUI_Character, networkControl) == 0x3B0 && offsetof(cUI_Character, lock) == 0x3C0);
+    static_assert(offsetof(cUI_Character, localHeroes) == 0x3CC);
     static_assert(sizeof(cUI_NetLogin) == 0x384C && sizeof(cUI_NetAccount) == 0x40B4);
     static_assert(sizeof(cUI_NetLobby) == 0x88A4 && sizeof(cUI_NetPassword) == 0x168C);
     static_assert(sizeof(cUI_NetLan) == 0x51B8 && sizeof(cUI_NetTest) == 0xCF8 && sizeof(cUI_Character) == 0x460);

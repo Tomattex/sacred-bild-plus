@@ -33,6 +33,7 @@
 #include "game/art_timers.h"
 #include "game/cast_key.h"
 #include "game/chat_history.h"
+#include "game/hero_sets.h"
 #include "game/effects_bar.h"
 #include "game/resolution.h"
 #include "game/screenshot.h"
@@ -207,6 +208,7 @@ void Sacred::installHooks()
         FileIoStats::install();
     }
     MappedFiles::install();     // after FileIoStats, which calls Windows directly: mapped handles never reach it
+    HeroSets::install();        // after MappedFiles: a set's file names go to it too
     Connection::install(false);
     ObjectRefs::install();
     SessionWaits::install();
