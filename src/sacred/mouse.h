@@ -9,12 +9,12 @@ namespace Sacred
 {
     struct cMouse
     {
-        // setPosition (ENG 006554E0, called on WM_MOUSEMOVE) copies x/y to the drawn position first, then sets them;
+        // setPosition (ENG 006554E0, called on WM_MOUSEMOVE) copies x/y to the previous point first, then sets them;
         // with bit 0 of the flags it clamps them to `clamp` instead when the previous position was outside it.
         uint16_t flags;
         uint8_t _02[2];
         int32_t x, y;
-        int32_t drawnX, drawnY;
+        int32_t prevX, prevY;       // the point before the last move
         int32_t clamp[4];           // left, top, right, bottom
         uint8_t _24[0x64 - 0x24];
         void* cursorImage;          // getCursorPos writes its outputs only while this is set
@@ -27,10 +27,20 @@ namespace Sacred
         // Made on first use.
         static cMouse* instance() { return Addr::cMouse_instance(); }
 
-        // The drawn cursor's top-left corner (drawn position minus the cursor's hot spot); writes nothing while no
-        // cursor image is set.
-        void cursorPos(int& left, int& top) { Addr::cMouse_getCursorPos(this, &left, &top); }
+        // The cursor's top-left corner where it is drawn (renderCursor draws the image at x/y): x/y less the image's
+        // hot spot (words +2 and +4); x/y without an image. The game's getCursorPos (ENG 00655810) answers the
+        // previous point instead, a move behind the drawn cursor.
+        void cursorPos(int& left, int& top) const
+        {
+            left = x;
+            top = y;
+            if (const auto* image = static_cast<const int16_t*>(cursorImage))
+            {
+                left -= image[1];
+                top -= image[2];
+            }
+        }
     };
-    static_assert(offsetof(cMouse, x) == 0x04 && offsetof(cMouse, drawnX) == 0x0C && offsetof(cMouse, clamp) == 0x14);
+    static_assert(offsetof(cMouse, x) == 0x04 && offsetof(cMouse, prevX) == 0x0C && offsetof(cMouse, clamp) == 0x14);
     static_assert(offsetof(cMouse, cursorImage) == 0x64 && offsetof(cMouse, heldItem) == 0x68);
 }

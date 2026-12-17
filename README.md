@@ -43,6 +43,7 @@ And as expected, this is obviously AI assisted.
 - Saving no longer crashes late in long games.
 - Companions' click lines in every language, and the battle cries that never played.
 - Above 60 fps monsters no longer wake from farther away, the survival bonus no longer runs slow and floating texts no longer fade early.
+- A click in the backpack lands where the cursor is drawn, not where it was a move before.
 
 ## Credits
 Big thanks to [kirides](https://github.com/kirides) for the original repo, otherwise this wouldn't have been possible.

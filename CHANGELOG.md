@@ -44,6 +44,9 @@
   ~6000 to 8400 at 230 to 320 fps), and the texts floating over the world went in 1.3 to 2.5 s instead of 4.25 s.
   The survival counter (the survival bonus, the drop bonus of a kill) no longer drops each frame's fraction of a
   millisecond: it ran 4 % short at 60 fps (also in the original game) and 12 % at 230.
+- A click in the backpack right after a quick move takes the item under the cursor (also in the original game): the
+  backpack took a click where the cursor had been before its last move, so one quick move and a click picked from
+  the cell the cursor had left; the item carried on the cursor and the cells it lights trailed the cursor by a move.
 
 ### Sacred Gear
 
