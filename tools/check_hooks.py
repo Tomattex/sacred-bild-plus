@@ -130,6 +130,9 @@ HOOKS = {
     0x0065AFF0: ('cFile_ram::create (called)', 2),
     # voice_lines.cpp
     0x00691460: ('std::string::compare', 3),
+    # frame_time.cpp
+    0x00424A60: ('statistics frame', 2),
+    0x0041E520: ('cFloatingText::update', 1),
 }
 
 # The typed functions in src/game/sacred_addr.h (Thiscall<R(Self, Args...)> / Cdecl<R(Args...)>, with "ENG address"

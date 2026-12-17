@@ -39,6 +39,11 @@
   the language played.
 - The hero's battle cries play from all the places that send them (also in the original game): two of the three named
   no creature, and the sound system looked for a voice on nothing.
+- Above 60 frames a second (`[Display] FpsLimit`) the game plays as at 60, where the original stopped: the hero's
+  look for the creatures around it, which wakes them, reached farther the faster the frames came (2625 units at 60,
+  ~6000 to 8400 at 230 to 320 fps), and the texts floating over the world went in 1.3 to 2.5 s instead of 4.25 s.
+  The survival counter (the survival bonus, the drop bonus of a kill) no longer drops each frame's fraction of a
+  millisecond: it ran 4 % short at 60 fps (also in the original game) and 12 % at 230.
 
 ### Sacred Gear
 
