@@ -33,6 +33,12 @@
   (a usual save does twice), and it never checked that it got the block: with the game's 2 GB of addresses used up
   or in pieces, it wrote to nowhere. The savegame's addresses are set aside when the game starts now, and it grows
   there in place.
+- Companions say their lines again when clicked in every language (also in the original game): the game told them
+  apart by comparing their names with the German ones, so outside German some were always silent (Prince Valor and the
+  novices in English; in Spanish also Shafeera and Baroness Vilya). A German name now also matches the same name in
+  the language played.
+- The hero's battle cries play from all the places that send them (also in the original game): two of the three named
+  no creature, and the sound system looked for a voice on nothing.
 
 ### Sacred Gear
 

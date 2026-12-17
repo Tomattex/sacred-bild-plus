@@ -12,4 +12,6 @@ namespace Language
     // The game's text for a key ("UI_CFG_AUTOSAVE"), as the game looks it up (0x672740): the id is a hash of the key
     // in upper case. Empty before the text is loaded or for an unknown key.
     std::wstring text(const char* key);
+    // The text of an id of global.res.
+    std::wstring text(uint32_t id);
 }

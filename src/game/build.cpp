@@ -31,6 +31,7 @@
 #include "game/portal_sound.h"
 #include "game/quest_items.h"
 #include "game/save_buffer.h"
+#include "game/voice_lines.h"
 #include "game/multi_instance.h"
 #include "game/art_timers.h"
 #include "game/cast_key.h"
@@ -206,6 +207,7 @@ void Sacred::installHooks()
     PortalSound::install();
     QuestItems::install();
     SaveBuffer::install();
+    VoiceLines::install();
     if (Config::debug.d3dStats)
     {
         WorldPasses::install();

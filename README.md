@@ -41,6 +41,7 @@ And as expected, this is obviously AI assisted.
 - At 1024x768 the controller, text box editing, the mouse wheel zoom and the lobby switcher work.
 - Quest items go into the log book again after "The Riddle in the Desert", so the quests after it can be finished.
 - Saving no longer crashes late in long games.
+- Companions' click lines in every language, and the battle cries that never played.
 
 ## Credits
 Big thanks to [kirides](https://github.com/kirides) for the original repo, otherwise this wouldn't have been possible.
