@@ -398,9 +398,12 @@ namespace
         return shadow;
     }
 
+    // The game's getCursorPos answered the point before the last move, a move behind the drawn cursor: the items page
+    // took a click there (one quick move and a press picked the cell the cursor had left) and the held item and the
+    // grid's highlight trailed the cursor. The point where the cursor is drawn instead.
     void __fastcall frameCursorPos(cMouse* mouse, void* /*edx*/, int* x, int* y)
     {
-        Addr::cMouse_getCursorPos(mouse, x, y);
+        mouse->cursorPos(*x, *y);
         if (mouse->cursorImage && cursorHidden())
         {
             *x = *y = kHiddenCursor;

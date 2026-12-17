@@ -131,8 +131,8 @@ namespace Sacred::Addr
     inline uintptr_t uiGetXCalls[6]{};                  // ENG 005DC46B 006B6819 006B6FC7 006DADF5 006DBF81 006DD9E3
     inline uintptr_t uiGetYCalls[6]{};                  // ENG 005DC47B 006B6828 006B6FD6 006DAE04 006DBF90 006DD9F2
     inline uintptr_t uiCursorPosCalls[5]{};             // ENG 005DC495 006AD204 006C01A2 006EA500 006EA589
-    // thiscall (int* x, int* y): the drawn cursor's top-left corner (+0xC/+0x10 minus the cursor's hot spot); writes
-    // nothing while no cursor image is set (+0x64).
+    // thiscall (int* x, int* y): the cursor's top-left corner at the point before the last move (+0xC/+0x10 minus the
+    // cursor image's hot spot; the point itself without an image, +0x64), where the cursor is drawn at +4/+8.
     inline Thiscall<void(cMouse* self, int* x, int* y)> cMouse_getCursorPos{}; // ENG 00655810
 
     // The texture manager (sacred/render.h).

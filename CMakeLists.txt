@@ -98,6 +98,7 @@ set(DDRAW_SOURCES
   src/game/save_buffer.cpp
   src/game/voice_lines.cpp
   src/game/frame_time.cpp
+  src/game/combat_master.cpp
   src/game/multi_instance.cpp
   src/game/art_timers.cpp
   src/game/cast_key.cpp
