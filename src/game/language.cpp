@@ -289,14 +289,7 @@ void Language::install()
 
 std::wstring Language::text(const char* key)
 {
-    const cTextTable* table = g_textTable.load();
-    if (!table || !key)
-    {
-        return {};
-    }
-    const uint8_t* data = table->data;
-    const uint32_t size = table->size;
-    if (!data || size < 4)
+    if (!key)
     {
         return {};
     }
@@ -311,7 +304,22 @@ std::wstring Language::text(const char* key)
         }
         id = static_cast<uint32_t>(static_cast<int32_t>(ch + id * 0x71u) % 0x3B9AC9F7);
     }
-    id &= 0x7FFFFFFF;
+    return text(id & 0x7FFFFFFF);
+}
+
+std::wstring Language::text(uint32_t id)
+{
+    const cTextTable* table = g_textTable.load();
+    if (!table)
+    {
+        return {};
+    }
+    const uint8_t* data = table->data;
+    const uint32_t size = table->size;
+    if (!data || size < 4)
+    {
+        return {};
+    }
     uint32_t count;
     std::memcpy(&count, data, 4);
     count = std::min(count, (size - 4) / 16);

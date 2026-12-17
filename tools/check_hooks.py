@@ -123,6 +123,16 @@ HOOKS = {
     # object_refs.cpp: the call-site redirect target (the replacement takes no stack arguments) and the request
     0x007E4390: ('cNetPlayers::pump', 0),
     0x00600E20: ('cObjectManager::requestRefs (called)', 1),
+    # quest_items.cpp
+    0x005D8490: ('cInventoryEntry::hasMainQuestItem', 2),
+    # save_buffer.cpp: the hook, and the call-site redirect target (the replacement takes size and flags)
+    0x0065B1F0: ('cFile_ram::reserve', 2),
+    0x0065AFF0: ('cFile_ram::create (called)', 2),
+    # voice_lines.cpp
+    0x00691460: ('std::string::compare', 3),
+    # frame_time.cpp
+    0x00424A60: ('statistics frame', 2),
+    0x0041E520: ('cFloatingText::update', 1),
 }
 
 # The typed functions in src/game/sacred_addr.h (Thiscall<R(Self, Args...)> / Cdecl<R(Args...)>, with "ENG address"

@@ -24,6 +24,26 @@
   also in the original game): the game asked the server for more object ids when fewer than 500 were left, and its
   frame waited for the reply while fewer than 500 were left, so every request stopped the game for a round trip to
   the server. They are asked for at 2000 now, and the reply comes while 1500 are left.
+- Quest items go into the log book again after "The Riddle in the Desert" (also in the original game): its vase is
+  kept without a key, and from then on the game's check for an item answered yes for any item, so the later ones
+  were never added and their quests could not be finished (Whispers in the Wind, The Painting, Where is the
+  Blacksmith?, Jacquaire's Revenge, The Book of Wisdom). An item a save already missed doesn't come back by itself.
+- Saving no longer crashes late in a long game (also in the original game): the game puts a savegame together in
+  memory, in a block of 8 MB that it swaps for a larger one, copying the save over, each time the save outgrows it
+  (a usual save does twice), and it never checked that it got the block: with the game's 2 GB of addresses used up
+  or in pieces, it wrote to nowhere. The savegame's addresses are set aside when the game starts now, and it grows
+  there in place.
+- Companions say their lines again when clicked in every language (also in the original game): the game told them
+  apart by comparing their names with the German ones, so outside German some were always silent (Prince Valor and the
+  novices in English; in Spanish also Shafeera and Baroness Vilya). A German name now also matches the same name in
+  the language played.
+- The hero's battle cries play from all the places that send them (also in the original game): two of the three named
+  no creature, and the sound system looked for a voice on nothing.
+- Above 60 frames a second (`[Display] FpsLimit`) the game plays as at 60, where the original stopped: the hero's
+  look for the creatures around it, which wakes them, reached farther the faster the frames came (2625 units at 60,
+  ~6000 to 8400 at 230 to 320 fps), and the texts floating over the world went in 1.3 to 2.5 s instead of 4.25 s.
+  The survival counter (the survival bonus, the drop bonus of a kill) no longer drops each frame's fraction of a
+  millisecond: it ran 4 % short at 60 fps (also in the original game) and 12 % at 230.
 
 ### Sacred Gear
 
