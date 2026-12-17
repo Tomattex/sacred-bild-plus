@@ -47,6 +47,9 @@
 - A click in the backpack right after a quick move takes the item under the cursor (also in the original game): the
   backpack took a click where the cursor had been before its last move, so one quick move and a click picked from
   the cell the cursor had left; the item carried on the cursor and the cells it lights trailed the cursor by a move.
+- The combat master no longer swallows the item on the cursor (also in the original game): a click on a rune slot of
+  the rune exchange with an item that is no rune on the cursor put the slot's rune on the cursor and the item was
+  gone, and so did a click on the combo page's symbol holding a combo. Such a click now does nothing.
 
 ### Sacred Gear
 
