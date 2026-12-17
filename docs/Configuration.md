@@ -1,11 +1,16 @@
 # Configuration (`SacredBild.ini`)
 
-Before the game starts, a settings window offers the settings below with tooltips, on five pages: Display
+Before the game starts, a settings window offers the settings below with tooltips, on six pages: Display
 (resolution, display mode, frame rate, camera, screenshots), Graphics (renderer, antialiasing, texture filtering, GPU
-work, the DirectDraw files), Interface (UI size, mouse and controller, HUD layout `[UI.Layout]`), Network and Advanced
-(tuning and diagnostics; the controller's buttons are set in game). It is drawn like the game's menus, with the game's
+work, the DirectDraw files), Interface (UI size, mouse and controller, HUD layout `[UI.Layout]`), Game, Network and
+Advanced (tuning and diagnostics; the controller's buttons are set in game). Game has the game's own settings that its
+Options window leaves out, which live in its `Settings.cfg`: the potion buttons (`SHOWPOTIONS`), weapon and combat art
+slots together (`COMBINE_SLOTS`), item names in their kind's color (`UNIQUE_COLOR`), heroes' names without Alt
+(`SHOW_HEROINFO`), the low life warning (`WARNING_LEVEL`), screen shake (`SCREEN_QUAKE`), the message lines over the
+world (`CHAT_LINES`, `CHAT_DELAY`, `CHAT_ALPHA`) and new heroes' default skills (`DEFAULT_SKILLS`). It is drawn like the game's menus, with the game's
 own logo (`readme\Gold.jpg`) and typefaces (`font\CAROLING.TTF`, `font\ANTQS__.TTF`, used for the window only;
-the title in type and Palatino Linotype where they are missing). Play saves the changed ones to `SacredBild.ini`;
+the title in type and Palatino Linotype where they are missing). Play saves the changed ones to `SacredBild.ini`
+(the Game page's to `Settings.cfg`);
 Exit quits. "Don't show this window again" sets `[Launcher] HideSettingsWindow=1`; holding Shift as the game starts
 shows it anyway.
 
@@ -71,6 +76,7 @@ Start is Play. Text fields need the keyboard.
 | Render | AtlasMaxTextureSize | 512 | Larger textures are used directly. |
 | Screenshot | Format | png | Print Screen and Ctrl+B save `Capture\shotNNNN.png`; `jpg` = JPEG (quality 95) instead. |
 | Game | CastKey | | A key or mouse button that uses the selected combat art or spell at the cursor, as the right mouse button does (held, it goes on): a letter, a digit, `F1`..`F12`, `Space`, `Tab`, `MouseMiddle`, `Mouse4` or `Mouse5`. In game, while nobody types and no menu is open, the key does only this; elsewhere it is an ordinary key. Empty = none. |
+| Game | HeroSet | 1 | The set of pedestal heroes (`Save\HeroNN.pax`, the heroes of LAN and Open Internet games, of a new campaign's Import and of the character export), chosen with the arrows on the character screens of those games and of a new campaign (where Import is enabled while the set has a hero). 1 = the game's own files; 2..9 = `Save\Sets\N`, where every hero file the game reads or writes goes instead while that set is chosen, so set 1 stays as it was. The character export in game shows the set but can't switch it (leaving a LAN game exports the hero again, into the set chosen then). Written by the game, not the settings window. |
 | Game | AreaSectors | 1 | The game's area collector (Multi-Hit, area attacks) always searches the eight neighbour sectors; the game only does when the spot is within 80 units of them, so areas next to a sector border missed creatures next door. |
 | Net | Relay | 1 | Hosted games: the gameserver announces on every adapter and answers `Hosts` subscriptions. |
 | Net | Port | 2105 | Host side: UDP port of the relay, the UDP game connection and the matchmaker. |

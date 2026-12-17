@@ -13,6 +13,7 @@
 #include "config/screenshot.h"
 #include "config/ui.h"
 #include "log.h"
+#include "settings_cfg.h"
 #include "ui/banner.h"
 #include "ui/form.h"
 #include "version_info.h"
@@ -145,6 +146,17 @@ namespace
         {L"Shops", L"Shops and chests", &Config::Ui::shops, L"Blacksmith, merchant, combat art master, chest, cube and trade windows."},
     };
 
+    // The game's own settings that its Options window leaves out live in its Settings.cfg: the controls for them
+    // name this section, and save() writes them there.
+    constexpr const wchar_t* kGameCfg = L"Settings.cfg";
+
+    // A Settings.cfg number, the game's default when the file has none.
+    int gameValue(const SettingsCfg::Values& game, const wchar_t* key, int fallback)
+    {
+        const auto found = game.find(key);
+        return found != game.end() && !found->second.empty() ? _wtoi(found->second.c_str()) : fallback;
+    }
+
     bool d3d9(const Form& f)
     {
         return f.value(L"DDraw", L"Backend") == L"d3d9";
@@ -156,8 +168,8 @@ namespace
     }
 
     // The window, page by page: what players change first on the first pages, the tuning and diagnostics last. Each
-    // control names the ini key it edits and its current value.
-    void declare(Form& ui, const std::wstring& ini)
+    // control names the ini key (or Settings.cfg key) it edits and its current value.
+    void declare(Form& ui, const std::wstring& ini, const SettingsCfg::Values& game)
     {
         ui.page(L"Display");
         ui.group(L"Screen");
@@ -377,6 +389,44 @@ namespace
           })
             .tip(L"Back to SacredBild's default positions.");
         ui.endEnabledIf();
+
+        // The defaults are the game's, which it writes into Settings.cfg for a key it misses.
+        ui.page(L"Game");
+        ui.group(L"Interface");
+        ui.check(L"Show the potion buttons over the taskbar", {kGameCfg, L"SHOWPOTIONS"}, gameValue(game, L"SHOWPOTIONS", 1) != 0)
+            .tip(L"The potion buttons (Space, Q, W, E, R) in an arc over the taskbar's center, greyed out for potions the "
+                 L"hero has none of. Off: nothing shows when the potions run out.");
+        ui.check(L"Weapon and combat art slots go together", {kGameCfg, L"COMBINE_SLOTS"}, gameValue(game, L"COMBINE_SLOTS", 0) != 0)
+            .tip(L"One key selects the weapon slot and the combat art slot of the same number. Off: each is selected on "
+                 L"its own.");
+        ui.check(L"Item names in the color of their kind", {kGameCfg, L"UNIQUE_COLOR"}, gameValue(game, L"UNIQUE_COLOR", 1) != 0)
+            .tip(L"The names of the items on the ground in the color of their kind (unique, set, ...). Off: all white, "
+                 L"except items for the hero's class, in its color.");
+        ui.check(L"Heroes' names without Alt", {kGameCfg, L"SHOW_HEROINFO"}, gameValue(game, L"SHOW_HEROINFO", 0) != 0)
+            .tip(L"In network games, the other heroes' names over them all the time, not only while Alt is held.");
+        ui.combo(L"Low life warning at:", {kGameCfg, L"WARNING_LEVEL"}, {10, 15, 20, 25, 30, 40, 50},
+              gameValue(game, L"WARNING_LEVEL", 25), [](int n) { return Fmt::format(L"{} %{}", n, n == 25 ? L" (original)" : L""); })
+            .tip(L"The screen flashes red while the hero's life is below this share of its maximum.");
+        ui.group(L"World");
+        ui.check(L"Shake the screen", {kGameCfg, L"SCREEN_QUAKE"}, gameValue(game, L"SCREEN_QUAKE", 1) != 0)
+            .tip(L"Let the game shake the screen where it does. Off: it never shakes.");
+        ui.column();
+        ui.group(L"Message lines over the world");
+        ui.combo(L"Lines at once:", {kGameCfg, L"CHAT_LINES"}, {4, 6, 8, 12, 16, 20}, gameValue(game, L"CHAT_LINES", 8),
+              [](int n) { return Fmt::format(L"{}{}", n, n == 8 ? L" (original)" : L""); })
+            .tip(L"How many chat and game message lines show over the world at once.");
+        ui.combo(L"Each line for:", {kGameCfg, L"CHAT_DELAY"}, {4, 8, 15, 30, 60}, gameValue(game, L"CHAT_DELAY", 8),
+              [](int n) { return Fmt::format(L"{} s{}", n, n == 8 ? L" (original)" : L""); })
+            .tip(L"How long a message line stays before it fades out.");
+        ui.check(L"Half transparent", {kGameCfg, L"CHAT_ALPHA"}, gameValue(game, L"CHAT_ALPHA", 0) != 0)
+            .values(L"127", L"0")
+            .tip(L"Draw the message lines half transparent.");
+        ui.group(L"New heroes");
+        ui.check(L"Start with the class's two skills", {kGameCfg, L"DEFAULT_SKILLS"}, gameValue(game, L"DEFAULT_SKILLS", 1) != 0)
+            .tip(L"A new hero starts with the two skills of its class chosen. Off: it starts with none, and you pick its "
+                 L"first ones yourself.");
+        ui.text(L"These are the game's own settings, which its Options window doesn't show. They are kept in its "
+                L"Settings.cfg.");
 
         ui.page(L"Network");
         ui.group(L"LAN games");
@@ -646,12 +696,18 @@ namespace
         std::vector<std::wstring> m_added;
     };
 
-    // Writes the changed settings to the ini; true if any were written.
-    bool save(const std::vector<Ui::Change>& changes, const std::wstring& ini)
+    // Writes the changed settings to the ini and to Settings.cfg; true if any were written to the ini.
+    bool save(const std::vector<Ui::Change>& changes, const std::wstring& ini, const std::wstring& cfg)
     {
+        std::vector<std::pair<std::wstring, std::wstring>> game;
         std::wstring written;
         for (const Ui::Change& change : changes)
         {
+            if (change.section == kGameCfg)
+            {
+                game.emplace_back(change.name, change.value);
+                continue;
+            }
             if (!WritePrivateProfileStringW(change.section.c_str(), change.name.c_str(), change.value.c_str(), ini.c_str()))
             {
                 const DWORD error = GetLastError();
@@ -664,7 +720,20 @@ namespace
             }
             written += Fmt::format(L" [{}] {}={}", change.section, change.name, change.value);
         }
-        LOG("Settings window: Play;{}", written.empty() ? " nothing changed" : ascii(written));
+        std::wstring gameWritten;
+        for (const auto& [name, value] : game)
+        {
+            gameWritten += Fmt::format(L" {}={}", name, value);
+        }
+        if (!game.empty() && !SettingsCfg::write(cfg, game))
+        {
+            LOG("Settings window: writing{} to Settings.cfg failed", ascii(gameWritten));
+            MessageBoxW(nullptr, Fmt::format(L"SacredBild couldn't save the game's settings to {}.", cfg).c_str(),
+                L"SacredBild", MB_OK | MB_ICONWARNING);
+            gameWritten.clear();
+        }
+        LOG("Settings window: Play;{}{}", written.empty() && gameWritten.empty() ? " nothing changed" : ascii(written),
+            gameWritten.empty() ? "" : " Settings.cfg:" + ascii(gameWritten));
         return !written.empty();
     }
 }
@@ -682,10 +751,11 @@ bool SettingsWindow::wanted()
 bool SettingsWindow::show(HMODULE module, const std::wstring& gameDir)
 {
     const std::wstring ini = gameDir + L"\\SacredBild.ini";
+    const std::wstring cfg = gameDir + L"\\Settings.cfg";
     const GameFonts fonts(gameDir);
     Form form;
     form.typefaces(fonts.display, fonts.body);
-    declare(form, ini);
+    declare(form, ini, SettingsCfg::read(cfg));
     const ExeIcons icons;
     form.icons(icons.big, icons.small);
     Ui::Banner banner(gameDir, L"SacredBild+ " SB_VER_STR, fonts.display);
@@ -700,7 +770,7 @@ bool SettingsWindow::show(HMODULE module, const std::wstring& gameDir)
     case Form::Result::Ok:
         break;
     }
-    if (save(form.changes(), ini))
+    if (save(form.changes(), ini, cfg))
     {
         ConfigFile::load(gameDir);
     }

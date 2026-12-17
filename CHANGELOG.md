@@ -8,6 +8,22 @@
   (the poison sign on a dark ball in a ring, as the potion buttons frame their bottles), the times are outlined as
   the art timers', and the name under the cursor is the game's own tooltip. It moves left of the level-up button
   (shown while points are unspent) instead of covering it.
+- The settings window has a Game page with the game's own settings that its Options window leaves out (they were
+  only in Settings.cfg): the potion buttons over the taskbar, weapon and combat art slots together, item names in the
+  color of their kind, heroes' names without Alt, the low life warning's level, screen shake, the message lines over
+  the world (how many, how long, half transparent) and new heroes' default skills.
+- While a network game's chat line (or the console) is open, the message lines over the world show the latest
+  messages again, also the ones that had faded, and the mouse wheel and Page Up / Page Down go back through the last
+  200, drawn as the game draws its lines.
+- Sets of pedestal heroes: the character screens of LAN and Open Internet games and of a new campaign (its class
+  choice and Import) have "< Hero set N >" at the top, which switches between nine sets of the eight pedestals.
+  Set 1 is the game's own Save\HeroNN.pax; set N is Save\Sets\N, where every hero file the game reads or writes
+  (new heroes, imports, exports, leaving a LAN game) goes while it is chosen, so set 1 stays as it was, also for the
+  game without SacredBild. The character export in game shows the set.
+- No more freezes of about a quarter second in network games every thousand or so objects made (loot, monsters,
+  also in the original game): the game asked the server for more object ids when fewer than 500 were left, and its
+  frame waited for the reply while fewer than 500 were left, so every request stopped the game for a round trip to
+  the server. They are asked for at 2000 now, and the reply comes while 1500 are left.
 
 ## 0.5.0
 
