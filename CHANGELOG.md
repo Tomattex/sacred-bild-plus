@@ -50,6 +50,9 @@
 - The combat master no longer swallows the item on the cursor (also in the original game): a click on a rune slot of
   the rune exchange with an item that is no rune on the cursor put the slot's rune on the cursor and the item was
   gone, and so did a click on the combo page's symbol holding a combo. Such a click now does nothing.
+- The demon's vision in "Whispers in the Wind" shows every time (also in the original game): the effect lived only
+  where leftover memory said so, which on newer Windows is mostly not, so picking up the goldberries often showed
+  nothing (in tests 4 times of 6; now 4 of 4).
 
 ### Sacred Gear
 

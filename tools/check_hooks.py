@@ -133,6 +133,8 @@ HOOKS = {
     # frame_time.cpp
     0x00424A60: ('statistics frame', 2),
     0x0041E520: ('cFloatingText::update', 1),
+    # demon_illusion.cpp
+    0x007A8A40: ('cParticleSystem_big_demon_illusion::start', 1),
 }
 
 # The typed functions in src/game/sacred_addr.h (Thiscall<R(Self, Args...)> / Cdecl<R(Args...)>, with "ENG address"

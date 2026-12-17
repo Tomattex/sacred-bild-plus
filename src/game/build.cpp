@@ -34,6 +34,7 @@
 #include "game/voice_lines.h"
 #include "game/frame_time.h"
 #include "game/combat_master.h"
+#include "game/demon_illusion.h"
 #include "game/multi_instance.h"
 #include "game/art_timers.h"
 #include "game/cast_key.h"
@@ -212,6 +213,7 @@ void Sacred::installHooks()
     VoiceLines::install();
     FrameTime::install();
     CombatMaster::install();
+    DemonIllusion::install();
     if (Config::debug.d3dStats)
     {
         WorldPasses::install();
