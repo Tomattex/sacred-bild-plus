@@ -191,6 +191,7 @@ namespace
     using SetCursorFilterFn = int(__cdecl*)(CursorFilterFn filter);
     using PlacementFn = int(__cdecl*)(float* out);
     PlacementFn g_placement = nullptr;
+    PlacementFn g_placementXY = nullptr;        // SacredBild_UiPlacementXY: both scales (an older ddraw.dll: none)
     using WheelFn = int(__cdecl*)(int delta);
     using SetWheelFn = void(__cdecl*)(WheelFn fn);
     using TakeScrollFn = int(__cdecl*)();
@@ -245,6 +246,7 @@ namespace
             g_windowBounds = reinterpret_cast<decltype(&SacredBild_UiGetWindowBounds)>(GetProcAddress(bild, "SacredBild_UiGetWindowBounds"));
             g_setCursorFilter = reinterpret_cast<decltype(&SacredBild_UiSetCursorFilter)>(GetProcAddress(bild, "SacredBild_UiSetCursorFilter"));
             g_placement = reinterpret_cast<decltype(&SacredBild_UiPlacement)>(GetProcAddress(bild, "SacredBild_UiPlacement"));
+            g_placementXY = reinterpret_cast<decltype(&SacredBild_UiPlacementXY)>(GetProcAddress(bild, "SacredBild_UiPlacementXY"));
             g_setWheel = reinterpret_cast<decltype(&SacredBild_UiSetWheelHandler)>(GetProcAddress(bild, "SacredBild_UiSetWheelHandler"));
             g_takeScroll = reinterpret_cast<decltype(&SacredBild_UiTakeScroll)>(GetProcAddress(bild, "SacredBild_UiTakeScroll"));
         });
@@ -260,6 +262,14 @@ namespace
             return {p[0], p[1], p[2]};
         }
         return {};
+    }
+
+    // Screen pixels per layout unit across, as SacredBild maps x: more than `p.scale` in the stretched menus (the menus
+    // and the windows the game draws alone fill a wide screen, the layout's height its height).
+    float placementScaleX(const Text::Placement& p)
+    {
+        float xy[4];
+        return g_placementXY && g_placementXY(xy) && xy[0] > 0.0f ? xy[0] : p.scale;
     }
 
     // ---- Fonts (cFontManager, ENG 00CDCA70: a vector of cFont* by id) ----
@@ -1814,6 +1824,7 @@ namespace
     {
         IDirect3DDevice7* device = nullptr;
         Text::Placement place;
+        float scaleX = 0.0f;                        // place's screen pixels per layout unit across
         std::vector<RetainedRun> runs;
         IDirect3DVertexBuffer7* buffer = nullptr;   // all runs' vertices mapped to the screen (vertex buffer draws are not mapped), null: none
     };
@@ -1825,7 +1836,7 @@ namespace
     }();
 
     // The finished vertices in screen pixels in a vertex buffer of the device's own Direct3D (through SacredBild a Direct3D 9 one); null if none can be made.
-    IDirect3DVertexBuffer7* makeBuffer(IDirect3DDevice7* device, const std::vector<TLVertex>& v, const Text::Placement& p)
+    IDirect3DVertexBuffer7* makeBuffer(IDirect3DDevice7* device, const std::vector<TLVertex>& v, const Text::Placement& p, float scaleX)
     {
         if (g_buffersFailed || g_noBuffers || v.empty() || v.size() > 0xFFFF)     // (Direct3D 7's limit of vertices per buffer)
         {
@@ -1863,7 +1874,7 @@ namespace
         for (size_t i = 0; i < v.size(); ++i)
         {
             out[i] = v[i];
-            out[i].x = v[i].x * p.scale + p.originX;      // what SacredBild's proxy does to the vertices of a DrawPrimitive
+            out[i].x = v[i].x * scaleX + p.originX;       // what SacredBild's proxy does to the vertices of a DrawPrimitive
             out[i].y = v[i].y * p.scale + p.originY;
         }
         vb->Unlock();
@@ -1900,12 +1911,13 @@ namespace
 {
     bool drawGuarded(IDirect3DDevice7* device, StateGuard& state, const Command& c);
 
-    void buildRetained(IDirect3DDevice7* device, const Ui::RetainedList& list, RetainedBuild& b, const Text::Placement& place)
+    void buildRetained(IDirect3DDevice7* device, const Ui::RetainedList& list, RetainedBuild& b, const Text::Placement& place, float scaleX)
     {
         dropBuffers(b);
         b.runs.clear();
         b.device = device;
         b.place = place;
+        b.scaleX = scaleX;
         for (size_t i = 0; i < list.commands.size(); ++i)
         {
             const Command& c = list.commands[i];
@@ -1941,7 +1953,7 @@ namespace
             r.first = static_cast<DWORD>(all.size());
             all.insert(all.end(), r.vertices.begin(), r.vertices.end());
         }
-        b.buffer = makeBuffer(device, all, place);
+        b.buffer = makeBuffer(device, all, place, scaleX);
     }
 
     // Whether the textures of the runs are still the ones the vertices were made for (a picture's texture is made again after a device
@@ -1983,10 +1995,11 @@ namespace
         }
         RetainedBuild& b = *list.build;
         const Text::Placement place = placement();
-        if (b.device != device || b.place.scale != place.scale || b.place.originX != place.originX || b.place.originY != place.originY ||
-            !texturesCurrent(device, list, b))
+        const float scaleX = placementScaleX(place);
+        if (b.device != device || b.place.scale != place.scale || b.scaleX != scaleX || b.place.originX != place.originX ||
+            b.place.originY != place.originY || !texturesCurrent(device, list, b))
         {
-            buildRetained(device, list, b, place);
+            buildRetained(device, list, b, place, scaleX);
         }
         for (const RetainedRun& r : b.runs)
         {
@@ -3346,6 +3359,7 @@ void Ui::setHost(const Host* host)
     g_host = host;
     g_screenBounds = host ? host->screenBounds : nullptr;
     g_placement = host ? host->placement : nullptr;
+    g_placementXY = nullptr;
 }
 
 bool Ui::hostMouse(bool down, int button, int x, int y)

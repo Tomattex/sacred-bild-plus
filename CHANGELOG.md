@@ -57,6 +57,10 @@
 ### Sacred Gear
 
 - A companion Seraphim's energy bolts start at the companion, not at the hero you play (upstream a7073e3).
+- Mod screens (the Mods screen, F11) fit their frames in the main menu and over the options and the other screens
+  the game stretches over a wide screen: their contents were drawn narrower and to the left, and jumped between that
+  and the right size while the mouse moved over them, so clicks could land beside what was shown. Needs the
+  SacredBild of the same release.
 
 ## 0.5.0
 

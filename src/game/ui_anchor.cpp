@@ -560,6 +560,23 @@ extern "C" int __cdecl SacredBild_UiPlacement(float* out)
     return 1;
 }
 
+// As SacredBild_UiPlacement with both scales: out[0] screen pixels per layout unit across, out[1] down (they differ in
+// the stretched menus), out[2], out[3] the screen position of the frame's layout (0, 0). Sacred Gear maps the vertex
+// buffers it draws with it: the device proxy maps only the vertices handed to DrawPrimitive.
+extern "C" int __cdecl SacredBild_UiPlacementXY(float* out)
+{
+    if (!UiCanvas::enabled() || !out)
+    {
+        return 0;
+    }
+    const UiCanvas::Placement p = UiCanvas::placement();
+    out[0] = p.scaleX;
+    out[1] = p.scaleY;
+    out[2] = p.originX;
+    out[3] = p.originY;
+    return 1;
+}
+
 extern "C" int __cdecl SacredBild_UiScreenBounds(float* bounds)
 {
     if (!UiCanvas::enabled() || !bounds)
