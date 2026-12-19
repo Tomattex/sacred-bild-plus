@@ -50,10 +50,26 @@
 - The combat master no longer swallows the item on the cursor (also in the original game): a click on a rune slot of
   the rune exchange with an item that is no rune on the cursor put the slot's rune on the cursor and the item was
   gone, and so did a click on the combo page's symbol holding a combo. Such a click now does nothing.
+- The demon's vision in "Whispers in the Wind" shows every time (also in the original game): the effect lived only
+  where leftover memory said so, which on newer Windows is mostly not, so picking up the goldberries often showed
+  nothing (in tests 4 times of 6; now 4 of 4).
+- The taskbar's potion buttons show how many potions of their kind the backpack holds, at the button's bottom right
+  (the game only greyed a button whose kind was gone). New setting `[UI] PotionCounts` (on; settings window:
+  Interface); the buttons themselves are the game's option.
+- Effects that follow a creature or a thing go on after loading a savegame (also in the original game): the
+  savegame keeps which creature an effect belongs to but not the mark that tells it is still the same one, so the
+  load ended such effects at once, a lit torch's flame among them (the torch stayed unlit), and arts' glows and hits
+  on the hero. In tests 5 of a save's 92 effects went out at the load; now none.
 
 ### Sacred Gear
 
 - A companion Seraphim's energy bolts start at the companion, not at the hero you play (upstream a7073e3).
+- Mod screens (the Mods screen, F11) fit their frames in the main menu and over the options and the other screens
+  the game stretches over a wide screen: their contents were drawn narrower and to the left, and jumped between that
+  and the right size while the mouse moved over them, so clicks could land beside what was shown. Needs the
+  SacredBild of the same release.
+- Mod screens cover SacredBild's own additions to the game's screens (the lobby choice in the network menu, the hero
+  sets, the effects bar, the version label), which were drawn over them. Needs the SacredBild of the same release.
 
 ## 0.5.0
 

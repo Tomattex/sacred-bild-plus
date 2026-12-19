@@ -343,6 +343,9 @@ namespace
         ui.check(L"Show the regeneration time over the combat art slots", {L"UI", L"ArtTimers"}, Config::ui.artTimers)
             .tip(L"In game, the seconds a combat art, spell or combo on the taskbar still needs to regenerate, over its "
                  L"slot.");
+        ui.check(L"Show how many potions are left over the potion buttons", {L"UI", L"PotionCounts"}, Config::ui.potionCounts)
+            .tip(L"In game, the number of potions of each kind in the backpack, over the taskbar's potion buttons "
+                 L"(shown with the game's option for them).");
         ui.check(L"Show the effects on the hero beside the portrait", {L"UI", L"EffectsBar"}, Config::ui.effectsBar)
             .tip(L"In game, a row of the game's icons left of the hero's portrait: the combat arts and spells working on "
                  L"the hero (its own, the party's, monsters' curses) and poison, each with the time it has left. The "

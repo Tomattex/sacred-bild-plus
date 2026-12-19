@@ -34,8 +34,11 @@
 #include "game/voice_lines.h"
 #include "game/frame_time.h"
 #include "game/combat_master.h"
+#include "game/demon_illusion.h"
+#include "game/loaded_effects.h"
 #include "game/multi_instance.h"
 #include "game/art_timers.h"
+#include "game/potion_counts.h"
 #include "game/cast_key.h"
 #include "game/chat_history.h"
 #include "game/hero_sets.h"
@@ -180,6 +183,7 @@ void Sacred::installHooks()
     TextEdit::install();
     ChatHistory::install();
     ArtTimers::install();
+    PotionCounts::install();
     EffectsBar::install();
     CastKey::install();
     InventoryCells::install();
@@ -212,6 +216,8 @@ void Sacred::installHooks()
     VoiceLines::install();
     FrameTime::install();
     CombatMaster::install();
+    DemonIllusion::install();
+    LoadedEffects::install();
     if (Config::debug.d3dStats)
     {
         WorldPasses::install();

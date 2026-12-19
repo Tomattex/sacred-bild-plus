@@ -45,6 +45,7 @@ And as expected, this is obviously AI assisted.
 - Above 60 fps monsters no longer wake from farther away, the survival bonus no longer runs slow and floating texts no longer fade early.
 - A click in the backpack lands where the cursor is drawn, not where it was a move before.
 - The combat master no longer swallows an item held on the cursor.
+- The demon's vision in "Whispers in the Wind" always shows.
 
 ## Credits
 Big thanks to [kirides](https://github.com/kirides) for the original repo, otherwise this wouldn't have been possible.
