@@ -32,6 +32,7 @@ EXPORTS
     SacredBild_UiGetWindowBounds
     SacredBild_UiPlacement
     SacredBild_UiPlacementXY
+    SacredBild_UiDrawOverlays
     SacredBild_UiDrawQuads
     SacredBild_UiSetNavStops
     SacredBild_UiTakePad

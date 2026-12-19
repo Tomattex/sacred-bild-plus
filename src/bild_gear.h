@@ -37,6 +37,7 @@ extern "C"
     int __cdecl SacredBild_UiGetPopupFrame(const void* popup, float* x, float* y);
     int __cdecl SacredBild_UiPlacement(float* out);
     int __cdecl SacredBild_UiPlacementXY(float* out);
+    void __cdecl SacredBild_UiDrawOverlays();
     int __cdecl SacredBild_UiSetCursorFilter(int(__cdecl* filter)(int x, int y));
     void __cdecl SacredBild_UiSetWheelHandler(int(__cdecl* fn)(int delta));
     int __cdecl SacredBild_UiTakeScroll();

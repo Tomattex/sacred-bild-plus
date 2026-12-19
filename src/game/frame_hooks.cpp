@@ -38,6 +38,7 @@
 #include <cmath>
 #include <cstdint>
 #include <string>
+#include <utility>
 
 namespace
 {
@@ -367,6 +368,27 @@ namespace
         D3DStats::mark(D3DStats::TGameAfterWorld);
     }
 
+    // SacredBild's own drawing over the game's UI. Sacred Gear's top layer (the mod screens) goes over it: Gear draws
+    // that layer near the end of the UI's render and asks for these right before it (SacredBild_UiDrawOverlays);
+    // without Gear they are drawn after the UI.
+    thread_local cUI_Manager* t_overlaysPending = nullptr;     // the UI frame's manager while they are not drawn yet
+    thread_local IDirect3DDevice7* t_overlaysDevice = nullptr;
+
+    void drawOverlays()
+    {
+        cUI_Manager* self = std::exchange(t_overlaysPending, nullptr);
+        if (!self)
+        {
+            return;
+        }
+        IDirect3DDevice7* device = t_overlaysDevice;
+        VersionLabel::draw(self, device);
+        TextEdit::drawOverlay(device);
+        LobbySelect::draw(self, device);
+        HeroSets::draw(self, device);
+        EffectsBar::draw(self, device);
+    }
+
     void __fastcall hookUiRender(cUI_Manager* self, void* edx, IDirect3DDevice7* device)
     {
         D3DStats::mark(D3DStats::TimerCount);
@@ -408,12 +430,10 @@ namespace
         {
             UiCanvas::Scope ui;
             EffectsBar::requestTooltip(self);
+            t_overlaysPending = self;
+            t_overlaysDevice = device;
             g_origUiRender(self, edx, device);
-            VersionLabel::draw(self, device);
-            TextEdit::drawOverlay(device);
-            LobbySelect::draw(self, device);
-            HeroSets::draw(self, device);
-            EffectsBar::draw(self, device);
+            drawOverlays();     // Sacred Gear did not ask for them
         }
         UiWindows::publishDrawn();
         D3DStats::mark(D3DStats::TGameAfterUi);
@@ -463,4 +483,12 @@ void FrameHooks::install()
     LOG("Frame limit: {}, in the background: {}",
         Config::display.fpsLimit > 0 ? std::to_string(Config::display.fpsLimit) : std::string("off"),
         Config::display.fpsLimitInactive > 0 ? std::to_string(Config::display.fpsLimitInactive) : std::string("off"));
+}
+
+// For Sacred Gear (gear/ui/ui.cpp), right before it draws its top layer inside the UI's render: SacredBild's own
+// drawing over the game's UI (version label, lobby and hero set choices, effects bar) goes there, under the mod
+// screens. Nothing outside the UI's render or once they are drawn.
+extern "C" void __cdecl SacredBild_UiDrawOverlays()
+{
+    drawOverlays();
 }

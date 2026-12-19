@@ -61,6 +61,8 @@
   the game stretches over a wide screen: their contents were drawn narrower and to the left, and jumped between that
   and the right size while the mouse moved over them, so clicks could land beside what was shown. Needs the
   SacredBild of the same release.
+- Mod screens cover SacredBild's own additions to the game's screens (the lobby choice in the network menu, the hero
+  sets, the effects bar, the version label), which were drawn over them. Needs the SacredBild of the same release.
 
 ## 0.5.0
 

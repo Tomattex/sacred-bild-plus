@@ -192,6 +192,7 @@ namespace
     using PlacementFn = int(__cdecl*)(float* out);
     PlacementFn g_placement = nullptr;
     PlacementFn g_placementXY = nullptr;        // SacredBild_UiPlacementXY: both scales (an older ddraw.dll: none)
+    decltype(&SacredBild_UiDrawOverlays) g_drawOverlays = nullptr;     // SacredBild's own drawing over the UI
     using WheelFn = int(__cdecl*)(int delta);
     using SetWheelFn = void(__cdecl*)(WheelFn fn);
     using TakeScrollFn = int(__cdecl*)();
@@ -247,6 +248,7 @@ namespace
             g_setCursorFilter = reinterpret_cast<decltype(&SacredBild_UiSetCursorFilter)>(GetProcAddress(bild, "SacredBild_UiSetCursorFilter"));
             g_placement = reinterpret_cast<decltype(&SacredBild_UiPlacement)>(GetProcAddress(bild, "SacredBild_UiPlacement"));
             g_placementXY = reinterpret_cast<decltype(&SacredBild_UiPlacementXY)>(GetProcAddress(bild, "SacredBild_UiPlacementXY"));
+            g_drawOverlays = reinterpret_cast<decltype(&SacredBild_UiDrawOverlays)>(GetProcAddress(bild, "SacredBild_UiDrawOverlays"));
             g_setWheel = reinterpret_cast<decltype(&SacredBild_UiSetWheelHandler)>(GetProcAddress(bild, "SacredBild_UiSetWheelHandler"));
             g_takeScroll = reinterpret_cast<decltype(&SacredBild_UiTakeScroll)>(GetProcAddress(bild, "SacredBild_UiTakeScroll"));
         });
@@ -2347,6 +2349,12 @@ namespace
 
     void __cdecl drawTop(void* device)
     {
+        // SacredBild's own drawing over the game's UI (its lobby and hero set choices, ...) goes under the mod screens.
+        findBild();
+        if (g_drawOverlays)
+        {
+            g_drawOverlays();
+        }
         drawLayer(Layer::Top, static_cast<IDirect3DDevice7*>(device));
     }
 

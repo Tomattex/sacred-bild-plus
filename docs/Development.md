@@ -199,6 +199,8 @@ from the `sacred_core` library. Building: part of the normal build (`out/build/m
 and the frame's screen origin: vector text is rasterized for it, rectangles and images snap to its pixels),
 `SacredBild_UiPlacementXY(float[4])` (the same with the horizontal scale too, which is larger in the stretched menus:
 Gear maps its vertex buffers with it, since the proxy maps only DrawPrimitive's vertices),
+`SacredBild_UiDrawOverlays()` (Gear calls it right before its top layer, so SacredBild's own drawing over the game's
+UI, such as the lobby and hero set choices, lies under the mod screens; without Gear it is drawn after the UI),
 `SacredBild_UiGetWindowBounds(slot, float[4])` (where a window drew in the last frame) and
 `SacredBild_UiSetCursorFilter(fn(x, y))` (Gear tells where mod UI lies; SacredBild hides the cursor from the game's UI
 reads there and blocks the world pick). Gear draws a command with `window` in that window's UI frame and the others in
