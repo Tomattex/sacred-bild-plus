@@ -53,6 +53,9 @@
 - The demon's vision in "Whispers in the Wind" shows every time (also in the original game): the effect lived only
   where leftover memory said so, which on newer Windows is mostly not, so picking up the goldberries often showed
   nothing (in tests 4 times of 6; now 4 of 4).
+- The taskbar's potion buttons show how many potions of their kind the backpack holds, at the button's bottom right
+  (the game only greyed a button whose kind was gone). New setting `[UI] PotionCounts` (on; settings window:
+  Interface); the buttons themselves are the game's option.
 
 ### Sacred Gear
 

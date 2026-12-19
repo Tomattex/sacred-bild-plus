@@ -34,6 +34,8 @@ namespace Config
         bool effectsBar = true;
         // In game, the seconds a combat art, spell or combo still regenerates over its taskbar slot.
         bool artTimers = true;
+        // In game, how many potions of each kind the hero carries, over the taskbar's potion buttons.
+        bool potionCounts = true;
         // Sacred's own interface from before Underworld (gold and green HUD, the old menu backgrounds), which Sacred
         // Gold still contains.
         bool classic = false;

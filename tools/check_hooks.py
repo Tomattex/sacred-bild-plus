@@ -135,6 +135,10 @@ HOOKS = {
     0x0041E520: ('cFloatingText::update', 1),
     # demon_illusion.cpp
     0x007A8A40: ('cParticleSystem_big_demon_illusion::start', 1),
+    # potion_counts.cpp: the call-site redirect target and what the counts call
+    0x006E3C30: ('cUI_Taskbar2 potions render', 1),
+    0x0043F760: ('cItems potion kind (called)', 1),
+    0x0081B280: ('options showPotions (called)', 0),
 }
 
 # The typed functions in src/game/sacred_addr.h (Thiscall<R(Self, Args...)> / Cdecl<R(Args...)>, with "ENG address"

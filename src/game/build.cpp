@@ -37,6 +37,7 @@
 #include "game/demon_illusion.h"
 #include "game/multi_instance.h"
 #include "game/art_timers.h"
+#include "game/potion_counts.h"
 #include "game/cast_key.h"
 #include "game/chat_history.h"
 #include "game/hero_sets.h"
@@ -181,6 +182,7 @@ void Sacred::installHooks()
     TextEdit::install();
     ChatHistory::install();
     ArtTimers::install();
+    PotionCounts::install();
     EffectsBar::install();
     CastKey::install();
     InventoryCells::install();
