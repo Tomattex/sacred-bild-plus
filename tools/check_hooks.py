@@ -139,6 +139,9 @@ HOOKS = {
     0x006E3C30: ('cUI_Taskbar2 potions render', 1),
     0x0043F760: ('cItems potion kind (called)', 1),
     0x0081B280: ('options showPotions (called)', 0),
+    # loaded_effects.cpp
+    0x005A61A0: ('cObjectFX event', 2),
+    0x005FE8D0: ('cObjectManager stamp of (called)', 1),
 }
 
 # The typed functions in src/game/sacred_addr.h (Thiscall<R(Self, Args...)> / Cdecl<R(Args...)>, with "ENG address"

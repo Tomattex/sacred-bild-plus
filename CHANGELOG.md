@@ -56,6 +56,10 @@
 - The taskbar's potion buttons show how many potions of their kind the backpack holds, at the button's bottom right
   (the game only greyed a button whose kind was gone). New setting `[UI] PotionCounts` (on; settings window:
   Interface); the buttons themselves are the game's option.
+- Effects that follow a creature or a thing go on after loading a savegame (also in the original game): the
+  savegame keeps which creature an effect belongs to but not the mark that tells it is still the same one, so the
+  load ended such effects at once, a lit torch's flame among them (the torch stayed unlit), and arts' glows and hits
+  on the hero. In tests 5 of a save's 92 effects went out at the load; now none.
 
 ### Sacred Gear
 
