@@ -430,6 +430,11 @@ namespace
                  L"first ones yourself.");
         ui.text(L"These are the game's own settings, which its Options window doesn't show. They are kept in its "
                 L"Settings.cfg.");
+        ui.group(L"Fights (SacredBild)");
+        ui.check(L"Items' chance of open wounds wounds the foe", {L"Game", L"OpenWounds"}, Config::game.openWounds)
+            .tip(L"An item's \"Chance of open wounds\" wounds the foe its wearer strikes. The game counted the struck "
+                 L"creature's own items instead (a monster wears none), so the hero's items never wounded anything; "
+                 L"the sets' chance always worked. Changes the balance. Off: as the game does.");
 
         ui.page(L"Network");
         ui.group(L"LAN games");

@@ -36,6 +36,7 @@
 #include "game/mounted_teleport.h"
 #include "game/region_kills.h"
 #include "game/save_buffer.h"
+#include "game/save_compression.h"
 #include "game/voice_lines.h"
 #include "game/sound_names.h"
 #include "game/collect_button.h"
@@ -57,8 +58,10 @@
 #include "game/spell_zones.h"
 #include "game/loaded_loops.h"
 #include "game/multi_instance.h"
+#include "game/open_wounds.h"
 #include "game/art_timers.h"
 #include "game/potion_counts.h"
+#include "game/render_waits.h"
 #include "game/cast_key.h"
 #include "game/chat_history.h"
 #include "game/hero_sets.h"
@@ -238,6 +241,7 @@ void Sacred::installHooks()
     MountedTeleport::install();
     RegionKills::install();
     SaveBuffer::install();
+    SaveCompression::install();
     VoiceLines::install();
     SoundNames::install();
     CollectButton::install();
@@ -258,6 +262,7 @@ void Sacred::installHooks()
     LoadedClips::install();
     SpellZones::install();
     LoadedLoops::install();
+    OpenWounds::install();
     if (Config::debug.d3dStats)
     {
         WorldPasses::install();
@@ -268,6 +273,7 @@ void Sacred::installHooks()
     Connection::install(false);
     ObjectRefs::install();
     SessionWaits::install();
+    RenderWaits::install();
     UdpTransport::install(false);
     Matchmaker::install(false);
     TincatShim::install(false);

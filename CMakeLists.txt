@@ -121,7 +121,10 @@ set(DDRAW_SOURCES
   src/game/loaded_clips.cpp
   src/game/spell_zones.cpp
   src/game/loaded_loops.cpp
+  src/game/open_wounds.cpp
+  src/game/save_compression.cpp
   src/game/potion_counts.cpp
+  src/game/render_waits.cpp
   src/game/multi_instance.cpp
   src/game/art_timers.cpp
   src/game/cast_key.cpp

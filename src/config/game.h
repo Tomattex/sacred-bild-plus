@@ -14,6 +14,9 @@ namespace Config
         // A key or mouse button that uses the selected combat art or spell as the right mouse button does, at the
         // cursor (game/cast_key.cpp has the names); empty: none.
         std::wstring castKey;
+        // An item's "Chance of open wounds" (effect 857) only ever counted the struck creature's own items, so it never
+        // wounded the foe its wearer strikes (a monster wears none). On: the striker's items count (game/open_wounds.h).
+        bool openWounds = false;
     };
     inline Game game;
 }

@@ -20,4 +20,7 @@ namespace FrameHooks
 
     // The cEngine running the in-game render loop; nullptr before the first game started.
     Sacred::cEngine* engine();
+
+    // The id of the thread in the engine's render loop (cEngine::renderThreadRun); 0 while none runs.
+    unsigned long engineThread();
 }

@@ -199,6 +199,8 @@ HOOKS = {
     0x0067A7A0: ('sound manager event (called)', 10),
     0x006934E0: ('sound manager looped play (called)', 7),
     0x006770E0: ('sound manager instance (cdecl, called)', 0),
+    # render_waits.cpp
+    0x00757060: ('cUI_Manager::runThread (fastcall)', 0),
 }
 
 # The typed functions in src/game/sacred_addr.h (Thiscall<R(Self, Args...)> / Cdecl<R(Args...)>, with "ENG address"
