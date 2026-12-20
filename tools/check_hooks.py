@@ -157,6 +157,9 @@ HOOKS = {
     0x00677A60: ('cMSS::setSfxVolume (called)', 1),
     0x00677FB0: ('cMSS::setVoiceVolume (called)', 1),
     0x00677750: ('cMSS::setMusicVolume (called)', 1),
+    # hero_remarks.cpp: the call-site redirect target (the replacement takes the index) and what it calls
+    0x0061DB10: ('cAreas::isPacified (called)', 1),
+    0x00602250: ('regionOfArea (called, cdecl)', 0),
 }
 
 # The typed functions in src/game/sacred_addr.h (Thiscall<R(Self, Args...)> / Cdecl<R(Args...)>, with "ENG address"

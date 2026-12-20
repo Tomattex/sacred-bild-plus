@@ -36,6 +36,7 @@
 #include "game/collect_button.h"
 #include "game/shown_damage.h"
 #include "game/volume_sliders.h"
+#include "game/hero_remarks.h"
 #include "game/frame_time.h"
 #include "game/combat_master.h"
 #include "game/demon_illusion.h"
@@ -222,6 +223,7 @@ void Sacred::installHooks()
     CollectButton::install();
     ShownDamage::install();
     VolumeSliders::install();
+    HeroRemarks::install();
     FrameTime::install();
     CombatMaster::install();
     DemonIllusion::install();

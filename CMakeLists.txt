@@ -101,6 +101,7 @@ set(DDRAW_SOURCES
   src/game/collect_button.cpp
   src/game/shown_damage.cpp
   src/game/volume_sliders.cpp
+  src/game/hero_remarks.cpp
   src/game/frame_time.cpp
   src/game/combat_master.cpp
   src/game/demon_illusion.cpp

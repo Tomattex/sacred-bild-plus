@@ -77,6 +77,11 @@
   Home / End moved a slider and what OK saves, but the volume changed only while the left button was held on a slider,
   or at the next start. Cancel and Esc put back the volumes the window opened with (they kept a volume dragged there),
   and a held "-" or "+" moves at the pace of 60 frames a second (one step a frame before: 750 a second at 750 fps).
+- The hero's remarks name the right thing (also in the original game): "my armour" / "my weapon" remarks about magic
+  or poison went by the share of fire damage, so they came where fire had hurt and never where magic or poison came
+  alone; the Gladiator, entering a land too weak for him, said one time in six that it was too strong (his first "too
+  weak" line was never heard); and "this land is at peace" looked up the area, not its region, so it spoke of another
+  land's peace or kept silent entering a pacified one.
 
 ### Sacred Gear
 
