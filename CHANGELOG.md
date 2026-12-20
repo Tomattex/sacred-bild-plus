@@ -100,6 +100,30 @@
   alone; the Gladiator, entering a land too weak for him, said one time in six that it was too strong (his first "too
   weak" line was never heard); and "this land is at peace" looked up the area, not its region, so it spoke of another
   land's peace or kept silent entering a pacified one.
+- Two open quests whose items drop from the same kind of monster can both be finished (also in the original game):
+  the game kept one quest drop per kind of monster, so the quest taken later took the drop over, and once its items
+  were collected its end took the drop away: the earlier quest's item never dropped again (Stolen Iron Bars and
+  Collect Orc Rings, Ornate Staff of Rituals and Books of Faith, Antidote and Special Flavor, A Brother in Need and
+  New Potions, The Epidemic and Salvation of the Doomed). Each quest's drop is rolled on its own now. In tests with
+  both orc quests open, 21 orcs dropped 13 rings and no iron bars; now 24 dropped 13 rings and 9 bars, and once the
+  rings were collected the bars kept dropping (10 of 19 orcs).
+- A script's change to a named object that the game has dropped meanwhile (a quest door's unlock) now waits for the
+  object to be made again, as it does for one not made yet (also in the original game, the change went to the old
+  object's id and was lost). OpenSacred gives this as why the catacomb gate of The Scroll of Mhic'Dar-Mon and the
+  dungeon door of The Spider Monster of Moorbrook stay locked when the place was visited before the quest; the tests
+  did not bring such a lock about.
+- Whisky Supplier can be finished after Pure Water (also in the original game): once a whisky barrel of Pure Water was
+  picked up, the scripts counted a whisky barrel lying anywhere as the hero's, so the barman bought one at every talk
+  (1000 gold each time) and the quest never came to its end. An item counts now only where the hero holds it.
+- Scripts that take the hero somewhere take a hero on horseback too (also in the original game): they moved the horse,
+  which carries its rider, and where the horse can't go, into a cave or a dungeon, nothing moved while the script went
+  on as if it had: riding onto H'Runga'zz's altar used the ritual up without taking the hero to the god. The hero gets
+  off now and goes alone; the horse waits where it stood and stays the hero's.
+- The regions' kill counts (the Tab map's "(7500/7500)" after a region's name) are kept with the savegame (also in
+  the original game they started over at every start of the game, so a region's boss needed some 6500 kills in one
+  sitting): saving writes them to Save\GAMEnn.kills beside the savegame and loading puts them back, with whether the
+  boss was announced, so its quest never comes twice. A savegame without that file, or written over by the game
+  without SacredBild, loads as before. Single player.
 
 ### Sacred Gear
 

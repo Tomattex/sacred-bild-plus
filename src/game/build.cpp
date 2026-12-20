@@ -30,6 +30,11 @@
 #include "game/map_cache.h"
 #include "game/portal_sound.h"
 #include "game/quest_items.h"
+#include "game/quest_drops.h"
+#include "game/script_names.h"
+#include "game/held_items.h"
+#include "game/mounted_teleport.h"
+#include "game/region_kills.h"
 #include "game/save_buffer.h"
 #include "game/voice_lines.h"
 #include "game/sound_names.h"
@@ -223,6 +228,11 @@ void Sacred::installHooks()
     ClassicUi::install();
     PortalSound::install();
     QuestItems::install();
+    QuestDrops::install();
+    ScriptNames::install();
+    HeldItems::install();
+    MountedTeleport::install();
+    RegionKills::install();
     SaveBuffer::install();
     VoiceLines::install();
     SoundNames::install();

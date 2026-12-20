@@ -125,6 +125,23 @@ HOOKS = {
     0x00600E20: ('cObjectManager::requestRefs (called)', 1),
     # quest_items.cpp
     0x005D8490: ('cInventoryEntry::hasMainQuestItem', 2),
+    # quest_drops.cpp: the hook and what it calls
+    0x004B06D0: ('script drop roll', 1),
+    0x00427920: ('cTypes::carriable (called)', 1),
+    # script_names.cpp: the hook and what it calls
+    0x00464BD0: ('script name lookup', 2),
+    0x0044A1C0: ('sdk_REFKEY (called)', 0),
+    # mounted_teleport.cpp: the hook and what it calls
+    0x0054D9D0: ('sdk_ENGINE_TP', 4),
+    0x00556F50: ('cCreature::slotObject (called)', 1),
+    0x004266F0: ('cTypes::isHorse (called)', 1),
+    0x00551E40: ('cCreature::throwOffRider (called)', 0),
+    0x0055C640: ('cCreature::linkHorse (called)', 2),
+    0x005796A0: ('cStats::remake (called)', 2),
+    # region_kills.cpp: the hooks and what they call
+    0x00619BF0: ('cEngine::writeSavegame', 1),
+    0x0061B6F0: ('cEngine::loadSavegame', 2),
+    0x00425290: ('cStatsManager::instance (cdecl, called)', 0),
     # save_buffer.cpp: the hook, and the call-site redirect target (the replacement takes size and flags)
     0x0065B1F0: ('cFile_ram::reserve', 2),
     0x0065AFF0: ('cFile_ram::create (called)', 2),
