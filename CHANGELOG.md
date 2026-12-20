@@ -60,6 +60,9 @@
   savegame keeps which creature an effect belongs to but not the mark that tells it is still the same one, so the
   load ended such effects at once, a lit torch's flame among them (the torch stayed unlit), and arts' glows and hits
   on the hero. In tests 5 of a save's 92 effects went out at the load; now none.
+- An F-key pressed again over its art on the inventory's combat arts page takes the key off for good (also in the
+  original game): the label went but the hero kept the binding, so the key did nothing until the page was shown again
+  and put the label back.
 
 ### Sacred Gear
 
