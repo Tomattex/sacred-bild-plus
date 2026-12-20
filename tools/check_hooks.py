@@ -145,6 +145,9 @@ HOOKS = {
     # loaded_corpses.cpp
     0x0054B3D0: ('cCreature record', 3),
     0x0053ECA0: ('cCreature dying action', 0),
+    # loaded_clips.cpp: what the replay calls through the model's virtual play
+    0x005930B0: ('cCreature::play (called)', 3),
+    0x0044A6C0: ('cModel::play (called)', 3),
 }
 
 # The typed functions in src/game/sacred_addr.h (Thiscall<R(Self, Args...)> / Cdecl<R(Args...)>, with "ENG address"

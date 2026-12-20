@@ -66,6 +66,9 @@
   the computer) made every body vanish at once. Savegames keep how long each body has lain now, and it lies the rest
   of its time (in tests wolves saved 6 s after their deaths vanished 14 s after a load half an hour later). Such a
   savegame loaded without SacredBild has its bodies vanish at once, as before.
+- After loading a savegame, the moves under way when it was saved (a strike, a cast, a creature's fall) play at
+  their own speed again (also in the original game): the load played each again too fast, 1.25 times for most, the
+  game's speed and the move's own factor counted twice.
 
 ### Sacred Gear
 
