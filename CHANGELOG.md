@@ -10,6 +10,9 @@
   game): before each movie, the logos at the start too when they are left out, the game paused drawing and waited a
   fixed 500 ms for a frame in progress to end. It waits until the drawing threads have stopped now, a few ms when
   one runs.
+- New option `[Game] OpenWounds` (off; settings window: Game): an item's "Chance of open wounds" wounds the foe its
+  wearer strikes. The game counted the struck creature's own items instead, and a monster wears none, so the hero's
+  items never wounded anything (also in the original game); the sets' chance of open wounds always worked.
 - The effects bar looks like the game's HUD: its icons are round as the taskbar's, without the square behind them
   (the poison sign on a dark ball in a ring, as the potion buttons frame their bottles), the times are outlined as
   the art timers', and the name under the cursor is the game's own tooltip. It moves left of the level-up button
