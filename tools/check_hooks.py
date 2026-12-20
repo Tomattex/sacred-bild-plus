@@ -201,6 +201,8 @@ HOOKS = {
     0x006770E0: ('sound manager instance (cdecl, called)', 0),
     # render_waits.cpp
     0x00757060: ('cUI_Manager::runThread (fastcall)', 0),
+    # sprite_frames.cpp: the call-site redirect target (the replacement takes the same two 64-bit numbers)
+    0x0084A220: ('__alldiv (called)', 4),
 }
 
 # The typed functions in src/game/sacred_addr.h (Thiscall<R(Self, Args...)> / Cdecl<R(Args...)>, with "ENG address"
