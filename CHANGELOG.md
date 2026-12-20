@@ -124,6 +124,27 @@
   sitting): saving writes them to Save\GAMEnn.kills beside the savegame and loading puts them back, with whether the
   boss was announced, so its quest never comes twice. A savegame without that file, or written over by the game
   without SacredBild, loads as before. Single player.
+- Corpses lie on after loading a savegame as they lay before (also in the original game): the load played every
+  corpse's dying clip again, so it stood up and fell once more, and a body vanishes 20 s after its death by the
+  computer's clock, which the savegame didn't keep, so a load more than 20 s after the deaths (or after restarting
+  the computer) made every body vanish at once. Savegames keep how long each body has lain now, and it lies the rest
+  of its time (in tests wolves saved 6 s after their deaths vanished 14 s after a load half an hour later). Such a
+  savegame loaded without SacredBild has its bodies vanish at once, as before.
+- After loading a savegame, the moves under way when it was saved (a strike, a cast, a creature's fall) play at
+  their own speed again (also in the original game): the load played each again too fast, 1.25 times for most, the
+  game's speed and the move's own factor counted twice.
+- The spells' zones on the ground last through a savegame (also in the original game): the Battle Mage's banishing
+  circle, the ring of frost and the Dark Elf's fog trap act on the creatures stepping in through a list of zones that
+  savegames didn't keep, so after a load their runes, icebergs or fog stood over a ground that did nothing. The
+  zones and their seconds left go into a small file next to the savegame (Save\GAMEnn.PAK.zones) and come back with
+  it.
+- A spell's zone on the ground no longer loses 0.3 s each time a zone cast after it ends first (also in the original
+  game: the countdown started over after removing a zone and took its step again off the zones it had already
+  counted).
+- Effects with a sound of their own sound again after loading a savegame (also in the original game): the load gave
+  back a lit torch's flame, the holy light, a twister and the like, but only an effect's start plays its looping
+  sound, which a load doesn't run, so they went on in silence. 23 kinds of effects play their loop once the load
+  lets the sounds go again (the fire circle and one other kind can't tell whether they had one and stay silent).
 
 ### Sacred Gear
 

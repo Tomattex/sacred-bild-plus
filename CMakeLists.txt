@@ -117,6 +117,10 @@ set(DDRAW_SOURCES
   src/game/weather_times.cpp
   src/game/rain_sound.cpp
   src/game/quest_lines.cpp
+  src/game/loaded_corpses.cpp
+  src/game/loaded_clips.cpp
+  src/game/spell_zones.cpp
+  src/game/loaded_loops.cpp
   src/game/potion_counts.cpp
   src/game/multi_instance.cpp
   src/game/art_timers.cpp

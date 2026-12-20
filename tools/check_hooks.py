@@ -183,6 +183,22 @@ HOOKS = {
     # hero_remarks.cpp: the call-site redirect target (the replacement takes the index) and what it calls
     0x0061DB10: ('cAreas::isPacified (called)', 1),
     0x00602250: ('regionOfArea (called, cdecl)', 0),
+    # loaded_corpses.cpp
+    0x0054B3D0: ('cCreature record', 3),
+    0x0053ECA0: ('cCreature dying action', 0),
+    # loaded_clips.cpp: what the replay calls through the model's virtual play
+    0x005930B0: ('cCreature::play (called)', 3),
+    0x0044A6C0: ('cModel::play (called)', 3),
+    # spell_zones.cpp
+    0x00619BF0: ('cEngine::save', 1),
+    0x0061B6F0: ('cEngine::load', 2),
+    0x00529780: ('spell zones grow (called)', 5),
+    # loaded_loops.cpp: the hook, the call-site redirect target (the replacement takes the event's 10 arguments) and
+    # what the replacement calls
+    0x007CC3B0: ('cParticleSystemManager record', 2),
+    0x0067A7A0: ('sound manager event (called)', 10),
+    0x006934E0: ('sound manager looped play (called)', 7),
+    0x006770E0: ('sound manager instance (cdecl, called)', 0),
 }
 
 # The typed functions in src/game/sacred_addr.h (Thiscall<R(Self, Args...)> / Cdecl<R(Args...)>, with "ENG address"
