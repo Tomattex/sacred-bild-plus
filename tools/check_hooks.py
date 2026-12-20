@@ -128,9 +128,6 @@ HOOKS = {
     # quest_drops.cpp: the hook and what it calls
     0x004B06D0: ('script drop roll', 1),
     0x00427920: ('cTypes::carriable (called)', 1),
-    # script_names.cpp: the hook and what it calls
-    0x00464BD0: ('script name lookup', 2),
-    0x0044A1C0: ('sdk_REFKEY (called)', 0),
     # mounted_teleport.cpp: the hook and what it calls
     0x0054D9D0: ('sdk_ENGINE_TP', 4),
     0x00556F50: ('cCreature::slotObject (called)', 1),

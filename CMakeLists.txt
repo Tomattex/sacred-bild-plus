@@ -96,7 +96,6 @@ set(DDRAW_SOURCES
   src/game/portal_sound.cpp
   src/game/quest_items.cpp
   src/game/quest_drops.cpp
-  src/game/script_names.cpp
   src/game/held_items.cpp
   src/game/mounted_teleport.cpp
   src/game/region_kills.cpp

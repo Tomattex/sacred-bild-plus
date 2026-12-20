@@ -31,7 +31,6 @@
 #include "game/portal_sound.h"
 #include "game/quest_items.h"
 #include "game/quest_drops.h"
-#include "game/script_names.h"
 #include "game/held_items.h"
 #include "game/mounted_teleport.h"
 #include "game/region_kills.h"
@@ -237,7 +236,6 @@ void Sacred::installHooks()
     PortalSound::install();
     QuestItems::install();
     QuestDrops::install();
-    ScriptNames::install();
     HeldItems::install();
     MountedTeleport::install();
     RegionKills::install();

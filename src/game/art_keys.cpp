@@ -19,12 +19,9 @@ namespace
 {
     using namespace Sacred;
 
-    // With the input flag off: `cmp di, 112h; ja` (ENG 006C23F7); with it on the test is 114h (006C2195).
-    uintptr_t g_hiddenLast = 0;
     // The shown page's `mov dword ptr [edi+0Ch], 0` (ENG 006C2352, 7 bytes), edi the slot whose key was pressed.
     uintptr_t g_slotCleared = 0;
 
-    constexpr uint16_t kLastKey = 0x114;            // F6
     constexpr uintptr_t kSlotArt = 8, kSlotKey = 0xC;
     // The hero's stats (creature +0x3A8): the abilities it knows, a vector {begin, end} at +0x102 of 0x16-byte entries,
     // the ability's id at +4 (u16) and at +8 a u16 whose high byte is its key, 1 to 6 for F1 to F6. Binding a key to
@@ -33,8 +30,6 @@ namespace
     constexpr uint16_t kKeyCleared = 0x0F;
 
     const Sig::Entry kSigs[] = {
-        {"spellPageHiddenKeys", "66 8B 78 06 66 81 FF 0E 01 89 7C 24 18 0F 86 ?? ?? ?? ?? 66 81 FF 12 01 0F 87", 19,
-            Sig::Take::Match, &g_hiddenLast},
         {"spellPageSlotKeyCleared", "39 47 0C 75 1A C7 47 0C 00 00 00 00 5F C6 44 24 0F 01", 5, Sig::Take::Match,
             &g_slotCleared},
     };
@@ -91,11 +86,6 @@ void ArtKeys::install()
         LOG("Art keys: the spells page's input is not there, a key taken off an art stays bound");
         return;
     }
-    bool hidden = false;
-    if (Patch::verify(g_hiddenLast, {0x66, 0x81, 0xFF, 0x12, 0x01}))
-    {
-        hidden = Patch::value<uint16_t>(g_hiddenLast + 3, kLastKey);
-    }
     bool cleared = false;
     if (Patch::verify(g_slotCleared, {0xC7, 0x47, 0x0C, 0x00, 0x00, 0x00, 0x00}))
     {
@@ -105,6 +95,5 @@ void ArtKeys::install()
         std::memcpy(code + 1, &rel, sizeof(rel));
         cleared = Patch::write(g_slotCleared, code, sizeof(code));
     }
-    LOG("Art keys: a key taken off an art unbinds it {}, F5 and F6 with the page's input flag off {}",
-        cleared ? "on" : "off", hidden ? "on" : "off");
+    LOG("Art keys: a key taken off an art unbinds it {}", cleared ? "on" : "off");
 }
