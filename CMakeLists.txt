@@ -102,6 +102,7 @@ set(DDRAW_SOURCES
   src/game/demon_illusion.cpp
   src/game/loaded_effects.cpp
   src/game/art_keys.cpp
+  src/game/critical_flash.cpp
   src/game/potion_counts.cpp
   src/game/multi_instance.cpp
   src/game/art_timers.cpp

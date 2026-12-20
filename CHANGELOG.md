@@ -63,6 +63,10 @@
 - An F-key pressed again over its art on the inventory's combat arts page takes the key off for good (also in the
   original game): the label went but the hero kept the binding, so the key did nothing until the page was shown again
   and put the label back.
+- A critical hit flashes its target red every time (also in the original game): a creature flashed at its first one
+  alone, for the rest of its life, because the end of a flash took the creature's mark off under the wrong effect
+  type. One flash still shows at a time; in a test where every hit was critical, 7 of 15 hits on the hero in 90 s
+  flashed, where 1 of 24 did.
 
 ### Sacred Gear
 
