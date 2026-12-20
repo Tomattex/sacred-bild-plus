@@ -10,6 +10,9 @@
   game): before each movie, the logos at the start too when they are left out, the game paused drawing and waited a
   fixed 500 ms for a frame in progress to end. It waits until the drawing threads have stopped now, a few ms when
   one runs.
+- Saving holds the game still for about a second less (also in the original game): the savegame's parts and hero
+  files were compressed at zlib's slowest level; zlib's default level takes a fifth of the time, for files about 1 %
+  larger, which every version of the game reads.
 - New option `[Game] OpenWounds` (off; settings window: Game): an item's "Chance of open wounds" wounds the foe its
   wearer strikes. The game counted the struck creature's own items instead, and a monster wears none, so the hero's
   items never wounded anything (also in the original game); the sets' chance of open wounds always worked.

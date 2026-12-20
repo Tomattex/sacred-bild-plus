@@ -102,6 +102,7 @@ set(DDRAW_SOURCES
   src/game/demon_illusion.cpp
   src/game/loaded_effects.cpp
   src/game/open_wounds.cpp
+  src/game/save_compression.cpp
   src/game/potion_counts.cpp
   src/game/render_waits.cpp
   src/game/multi_instance.cpp

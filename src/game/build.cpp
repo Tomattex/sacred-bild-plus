@@ -31,6 +31,7 @@
 #include "game/portal_sound.h"
 #include "game/quest_items.h"
 #include "game/save_buffer.h"
+#include "game/save_compression.h"
 #include "game/voice_lines.h"
 #include "game/frame_time.h"
 #include "game/combat_master.h"
@@ -215,6 +216,7 @@ void Sacred::installHooks()
     PortalSound::install();
     QuestItems::install();
     SaveBuffer::install();
+    SaveCompression::install();
     VoiceLines::install();
     FrameTime::install();
     CombatMaster::install();
