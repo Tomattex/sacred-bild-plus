@@ -144,6 +144,10 @@ HOOKS = {
     0x005FE8D0: ('cObjectManager stamp of (called)', 1),
     # exit_granny.cpp: the call-site redirect target (the replacement takes no stack arguments)
     0x004016D0: ('Granny teardown (cdecl)', 0),
+    # rain_sound.cpp: the hook, the call-site redirect target and what the hook calls (the drawing is weatherRender)
+    0x0041A4F0: ('weather update', 1),
+    0x006934E0: ('cMSS loop start', 7),
+    0x006770E0: ('cMSS instance (called, cdecl)', 0),
 }
 
 # The typed functions in src/game/sacred_addr.h (Thiscall<R(Self, Args...)> / Cdecl<R(Args...)>, with "ENG address"

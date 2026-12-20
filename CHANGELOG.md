@@ -74,6 +74,8 @@
 - Snow stops again (also in the original game): the game asked the rain's flag whether it snowed, so snow started
   anew at the end of each pause and never stopped. Rain, fog and snow last anywhere from their region's shortest to its
   longest time: the game's formula nearly always gave the shortest and now and then made a weather last for good.
+- The rain is no longer heard in dungeons and at the lowest detail level, where none falls (also in the original
+  game); a rain that is heard stops on entering a dungeon or turning the detail down.
 
 ### Sacred Gear
 
