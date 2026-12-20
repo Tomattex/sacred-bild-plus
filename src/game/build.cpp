@@ -39,6 +39,7 @@
 #include "game/multi_instance.h"
 #include "game/art_timers.h"
 #include "game/potion_counts.h"
+#include "game/render_waits.h"
 #include "game/cast_key.h"
 #include "game/chat_history.h"
 #include "game/hero_sets.h"
@@ -228,6 +229,7 @@ void Sacred::installHooks()
     Connection::install(false);
     ObjectRefs::install();
     SessionWaits::install();
+    RenderWaits::install();
     UdpTransport::install(false);
     Matchmaker::install(false);
     TincatShim::install(false);
