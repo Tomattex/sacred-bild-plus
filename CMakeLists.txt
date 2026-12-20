@@ -95,6 +95,7 @@ set(DDRAW_SOURCES
   src/game/map_cache.cpp
   src/game/portal_sound.cpp
   src/game/quest_items.cpp
+  src/game/quest_drops.cpp
   src/game/save_buffer.cpp
   src/game/voice_lines.cpp
   src/game/frame_time.cpp

@@ -60,6 +60,13 @@
   savegame keeps which creature an effect belongs to but not the mark that tells it is still the same one, so the
   load ended such effects at once, a lit torch's flame among them (the torch stayed unlit), and arts' glows and hits
   on the hero. In tests 5 of a save's 92 effects went out at the load; now none.
+- Two open quests whose items drop from the same kind of monster can both be finished (also in the original game):
+  the game kept one quest drop per kind of monster, so the quest taken later took the drop over, and once its items
+  were collected its end took the drop away: the earlier quest's item never dropped again (Stolen Iron Bars and
+  Collect Orc Rings, Ornate Staff of Rituals and Books of Faith, Antidote and Special Flavor, A Brother in Need and
+  New Potions, The Epidemic and Salvation of the Doomed). Each quest's drop is rolled on its own now. In tests with
+  both orc quests open, 21 orcs dropped 13 rings and no iron bars; now 24 dropped 13 rings and 9 bars, and once the
+  rings were collected the bars kept dropping (10 of 19 orcs).
 
 ### Sacred Gear
 

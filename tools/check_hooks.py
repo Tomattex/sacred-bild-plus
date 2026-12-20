@@ -125,6 +125,9 @@ HOOKS = {
     0x00600E20: ('cObjectManager::requestRefs (called)', 1),
     # quest_items.cpp
     0x005D8490: ('cInventoryEntry::hasMainQuestItem', 2),
+    # quest_drops.cpp: the hook and what it calls
+    0x004B06D0: ('script drop roll', 1),
+    0x00427920: ('cTypes::carriable (called)', 1),
     # save_buffer.cpp: the hook, and the call-site redirect target (the replacement takes size and flags)
     0x0065B1F0: ('cFile_ram::reserve', 2),
     0x0065AFF0: ('cFile_ram::create (called)', 2),
