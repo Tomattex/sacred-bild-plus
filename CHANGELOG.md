@@ -2,24 +2,26 @@
 
 ## Unreleased
 
-- Sacred-Bild+ can be installed through the Gear Mod Manager from its own index (README, "Install"). Sacred Gear's
-  version follows the kirides Gear it is based on: 0.32.2.x.
+- Sacred-Bild+ can be installed through the Gear Mod Manager from its own index (see "Install" in the README). Sacred
+  Gear's version number now follows the kirides Gear it is based on: 0.32.2.x.
 
 ### SacredBild
 
-- Runs with two more Sacred builds instead of passing them through: `SacredClosedNet.exe` (the Closed Net client of
-  the community lobbies) and a Sacred Gold build from 30 Oct 2006 (PE timestamp `0x45463F00`). Neither shows the
-  SacredBild+ label in the menu.
-- An exe it doesn't know starts on the system's DirectDraw instead of crashing at the intro movie.
-- Logging on to a lobby that doesn't answer (the community lobby server's way of refusing a banned player) shows a
-  note under "Connecting..." after 20 s; Cancel goes back.
-- The multiplayer menu warns in red when `Gameserver.cfg`'s game port is the lobby's, which keeps anyone from joining
-  a game created there; `0.0.0.0` is not taken as a lobby.
+- SacredBild+ now works with two more Sacred executables, where its features used to stay off: `SacredClosedNet.exe`
+  (the Closed Net client used with the community lobby servers) and a Sacred Gold build from 30 Oct 2006 (PE timestamp
+  `0x45463F00`). With these, the menu doesn't show the SacredBild+ label.
+- An unknown `Sacred.exe` no longer crashes at the intro movie; it runs on the system's DirectDraw, without
+  SacredBild's changes.
+- If the lobby server doesn't answer a login (that's how the community lobby server refuses a banned player), a note
+  appears under "Connecting..." after 20 seconds; Cancel goes back.
+- The multiplayer menu warns in red when `Gameserver.cfg` uses the lobby's port as the game port, which keeps anyone
+  from joining the games you create. `0.0.0.0` is no longer accepted as a lobby address.
 
 ### Sacred Gear
 
-- Mod screens take mouse clicks in the 30 Oct 2006 build too.
-- A controlled companion speaks its own class's voice lines, and abilities ordered to a companion start its cooldown.
+- Mod screens now take mouse clicks with the 30 Oct 2006 build too.
+- When you control a companion, its voice lines match its class, and abilities you order a companion to use start
+  their cooldown.
 
 ## 0.6.0
 
@@ -27,49 +29,50 @@
 
 New
 - Potion counts on the taskbar's potion buttons (`[UI] PotionCounts`).
-- Hero sets: nine sets of the eight pedestal heroes, switched on the character screen.
-- Network chat history: scroll back through the last 200 messages while the chat line is open.
-- The settings window has a Game page with the game settings the Options window leaves out.
-- The effects bar looks like the game's HUD.
-- Optional: an item's "Chance of open wounds" wounds the enemy, as its text says (`[Game] OpenWounds`, off).
+- Hero sets: up to nine sets of characters, switched on the character selection screen.
+- Network chat history: while the chat line is open, you can scroll back through the last 200 messages.
+- The launcher has a Game page with the game settings that the in-game Options menu doesn't show.
+- The effects bar now matches the look of the game's HUD.
+- Optional: "Chance of open wounds" on an item actually causes open wounds, as its description says
+  (`[Game] OpenWounds`, off by default).
 
 Performance
-- The game starts and movies begin half a second sooner; the picture comes back sooner after a movie or a pause.
-- Saving freezes the game about a second less.
+- The game starts, and movies begin, half a second sooner; the picture comes back sooner after a movie or a pause.
+- Saving pauses the game about a second less.
 - No more short freezes in network games when lots of loot or monsters appear.
 
 Fixes
-- Quitting after a fight no longer hangs or crashes.
-- Saving no longer crashes late in a long game.
-- Loading a savegame: corpses stay down and keep their time, effects, spell zones and their sounds go on, moves keep
-  their speed.
-- Quest items go into the log book again after "The Riddle in the Desert".
-- Two quests that drop from the same monster can both be finished.
-- Whisky Supplier can be finished after Pure Water.
-- Script teleports work on horseback.
-- The regions' kill counts are kept with the savegame.
-- Snow stops again, and the weather lasts its whole range.
-- No rain sound in dungeons or at the lowest detail level.
+- The game no longer hangs or crashes when you quit after a fight.
+- Saving no longer crashes the game late in long playthroughs.
+- Loading a savegame: corpses stay on the ground and keep their remaining time, active effects, spell zones and their
+  sounds go on, and moves in progress keep their speed.
+- Quest items are added to the quest log again after "The Riddle in the Desert".
+- Two quests whose items drop from the same monster can both be finished.
+- "Whisky Supplier" can be finished after "Pure Water".
+- Scripted teleports in quests work on horseback.
+- Each region's kill count is saved with the savegame.
+- Snow stops again, and the weather lasts for its full configured time.
+- Rain is no longer heard in dungeons or at the lowest detail level.
 - Critical hits flash every time.
-- Animated objects no longer show wrong pictures when Windows has run for more than 24.9 days.
+- Animated objects no longer show wrong frames after Windows has been running for more than 24.9 days.
 - Hotkeys work on any keyboard layout.
-- Sounds that never played now play (Wilbur, place lines, the Wood Elf, companions), and the hero's remarks name the
-  right thing.
+- Sounds that never played now play (Wilbur, place lines, the Wood Elf, companions), and the hero comments on the
+  right armor, weapon or region.
 - Companions say their click lines in every language, and all battle cries play.
-- Claws and gloves show their whole damage.
-- The volume sliders apply at once, and Cancel undoes them.
-- The Collect button no longer stays pressed.
-- The quest book shows a quest's tenth line.
-- An F-key taken off an art on the spells page is really unbound.
-- Above 60 fps the game plays as at 60.
-- A click in the backpack takes the item under the cursor.
-- The combat master no longer eats the item on the cursor.
-- The demon's vision in "Whispers in the Wind" always shows.
+- Claws and gloves show their full damage.
+- Volume sliders apply immediately, and Cancel reverts them.
+- The Collect button no longer stays pressed after a refused click.
+- The quest log shows a quest's tenth line.
+- Removing an F-key from a combat art on the spells page really unbinds it.
+- Above 60 FPS, the game plays the same as at 60 FPS.
+- Clicking in the inventory picks up the item under the cursor.
+- The Combat Master no longer loses the item held on the cursor.
+- The demon's vision in the quest "Whispers in the Wind" always appears.
 
 ### Sacred Gear 0.10.1
 
-- Mod screens fit the stretched menus and cover SacredBild's own texts.
-- A companion Seraphim's energy bolts start at the companion.
+- Mod screens fit the stretched menus and are drawn over SacredBild's own texts.
+- A Seraphim companion's energy bolts now come from the companion.
 
 ## 0.5.0
 
