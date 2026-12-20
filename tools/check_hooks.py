@@ -142,6 +142,10 @@ HOOKS = {
     # loaded_effects.cpp
     0x005A61A0: ('cObjectFX event', 2),
     0x005FE8D0: ('cObjectManager stamp of (called)', 1),
+    # sound_names.cpp
+    0x00676170: ('getSndType (cdecl)', 0),
+    0x00693FE0: ('cMSS::playLine', 4),
+    0x0069B770: ('cMSS::update', 1),
 }
 
 # The typed functions in src/game/sacred_addr.h (Thiscall<R(Self, Args...)> / Cdecl<R(Args...)>, with "ENG address"

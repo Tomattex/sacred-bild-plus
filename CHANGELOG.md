@@ -60,6 +60,12 @@
   savegame keeps which creature an effect belongs to but not the mark that tells it is still the same one, so the
   load ended such effects at once, a lit torch's flame among them (the torch stayed unlit), and arts' glows and hits
   on the hero. In tests 5 of a save's 92 effects went out at the load; now none.
+- Sounds the game has but never played are heard (also in the original game): the scripts and the code named them
+  otherwise than the sounds are named, so the game found nothing to play. The hero's remarks at the places of the map
+  (the first nine places of each class, and every one of the Wood Elf's), the companions' remarks there (Baroness
+  Vilya, Wilbur, Shareefa, Prince Valor, Glubba; the hero answers once the companion has spoken), 13 quest
+  voice-overs, two music cues of the main quest (the giant spider's fight, Khorad Nur) and Wilbur's first line when
+  clicked.
 
 ### Sacred Gear
 
