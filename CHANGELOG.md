@@ -72,6 +72,9 @@
   object's id and was lost). OpenSacred gives this as why the catacomb gate of The Scroll of Mhic'Dar-Mon and the
   dungeon door of The Spider Monster of Moorbrook stay locked when the place was visited before the quest; the tests
   did not bring such a lock about.
+- Whisky Supplier can be finished after Pure Water (also in the original game): once a whisky barrel of Pure Water was
+  picked up, the scripts counted a whisky barrel lying anywhere as the hero's, so the barman bought one at every talk
+  (1000 gold each time) and the quest never came to its end. An item counts now only where the hero holds it.
 
 ### Sacred Gear
 
