@@ -31,6 +31,7 @@
 #include "game/portal_sound.h"
 #include "game/quest_items.h"
 #include "game/quest_drops.h"
+#include "game/script_names.h"
 #include "game/save_buffer.h"
 #include "game/voice_lines.h"
 #include "game/frame_time.h"
@@ -214,6 +215,7 @@ void Sacred::installHooks()
     PortalSound::install();
     QuestItems::install();
     QuestDrops::install();
+    ScriptNames::install();
     SaveBuffer::install();
     VoiceLines::install();
     FrameTime::install();
