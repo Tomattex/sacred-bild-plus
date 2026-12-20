@@ -1,8 +1,10 @@
 # SacredBild+
 
-An "improved" and my own version of SacredBild with the objective of minimizing the "slop" and inserting QoL features.
+SacredBild+ is my own version of [SacredBild](https://github.com/kirides/sacred-bild), kirides' modern renderer and
+patch for Sacred Gold. It keeps the same base, cuts down the "slop" and focuses on what makes the game nicer to play,
+like quality-of-life features, bug fixes and better performance.
 
-And as expected, this is obviously AI assisted.
+It's AI-assisted, as you'd expect.
 
 ## New features
 - Support for more than 60 FPS in the menus.
@@ -21,8 +23,8 @@ And as expected, this is obviously AI assisted.
 - Optional key or mouse button that casts the selected combat art or spell, like the right mouse button.
 - Several game clients can run at once on the same PC.
 - Potion counts on the taskbar's potion buttons.
-- Hero sets: up to nine sets of characters, switched on the character selection screen.
-- Network chat history: scroll back through the last 200 messages.
+- Up to nine sets of characters (hero sets), switched on the character selection screen.
+- Scroll back through the last 200 messages of the network chat.
 - The launcher has a Game page with the game settings that the in-game Options menu doesn't show.
 - Works with more Sacred executables, including `SacredClosedNet.exe` (Closed Net on the community lobby servers).
 
@@ -73,13 +75,13 @@ And as expected, this is obviously AI assisted.
 - Claws and gloves show their full damage.
 - Volume sliders apply immediately, and Cancel reverts them.
 - The Collect button no longer stays pressed, and the quest log shows a quest's tenth line.
-- Optional: "Chance of open wounds" on an item actually causes open wounds, as its description says.
+- An optional setting makes "Chance of open wounds" on an item actually cause open wounds, as its description says.
 
 ## Install
 Extract `SacredBild-v<version>.zip` from the [releases](https://github.com/Tomattex/sacred-bild-plus/releases) into
 the game folder. For Gear mods, also extract `SacredGear-v<version>.zip`.
 
-With the [Gear Mod Manager](https://github.com/kirides/sacred-mod-manager): add the source
+To install through the [Gear Mod Manager](https://github.com/kirides/sacred-mod-manager), add the source
 `https://raw.githubusercontent.com/Tomattex/sacred-bild-plus/main/mod-index.json` (Sources, Add) and remove
 `https://github.com/kirides/sacred-bild`, then install **Sacred-Bild+** and **Sacred Gear (Sacred-Bild+)** from the
 Plugins tab. Both sources offer Sacred Gear and the manager takes it from the first one, so while kirides' source is

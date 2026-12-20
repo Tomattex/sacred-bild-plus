@@ -3,13 +3,13 @@
 ## Unreleased
 
 - Sacred-Bild+ can be installed through the Gear Mod Manager from its own index (see "Install" in the README). Sacred
-  Gear's version number now follows the kirides Gear it is based on: 0.32.2.x.
+  Gear's version number now follows the kirides Gear it is based on (0.32.2.x).
 
 ### SacredBild
 
-- SacredBild+ now works with two more Sacred executables, where its features used to stay off: `SacredClosedNet.exe`
-  (the Closed Net client used with the community lobby servers) and a Sacred Gold build from 30 Oct 2006 (PE timestamp
-  `0x45463F00`). With these, the menu doesn't show the SacredBild+ label.
+- SacredBild+ now also works with `SacredClosedNet.exe` (the Closed Net client used with the community lobby servers)
+  and with a Sacred Gold build from 30 Oct 2006 (PE timestamp `0x45463F00`). Before, its features stayed off with
+  them. With these two, the menu doesn't show the SacredBild+ label.
 - An unknown `Sacred.exe` no longer crashes at the intro movie; it runs on the system's DirectDraw, without
   SacredBild's changes.
 - If the lobby server doesn't answer a login (that's how the community lobby server refuses a banned player), a note
@@ -29,11 +29,11 @@
 
 New
 - Potion counts on the taskbar's potion buttons (`[UI] PotionCounts`).
-- Hero sets: up to nine sets of characters, switched on the character selection screen.
-- Network chat history: while the chat line is open, you can scroll back through the last 200 messages.
+- Up to nine sets of characters (hero sets), switched on the character selection screen.
+- While the network chat line is open, you can scroll back through the last 200 messages.
 - The launcher has a Game page with the game settings that the in-game Options menu doesn't show.
 - The effects bar now matches the look of the game's HUD.
-- Optional: "Chance of open wounds" on an item actually causes open wounds, as its description says
+- An optional setting makes "Chance of open wounds" on an item actually cause open wounds, as its description says
   (`[Game] OpenWounds`, off by default).
 
 Performance
@@ -44,8 +44,8 @@ Performance
 Fixes
 - The game no longer hangs or crashes when you quit after a fight.
 - Saving no longer crashes the game late in long playthroughs.
-- Loading a savegame: corpses stay on the ground and keep their remaining time, active effects, spell zones and their
-  sounds go on, and moves in progress keep their speed.
+- After loading a savegame, corpses stay on the ground and keep their remaining time, active effects, spell zones and
+  their sounds go on, and moves in progress keep their speed.
 - Quest items are added to the quest log again after "The Riddle in the Desert".
 - Two quests whose items drop from the same monster can both be finished.
 - "Whisky Supplier" can be finished after "Pure Water".
