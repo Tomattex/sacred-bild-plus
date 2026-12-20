@@ -20,10 +20,16 @@ And as expected, this is obviously AI assisted.
 - Seconds left to regenerate over the combat arts and spells on the taskbar.
 - A key or mouse button that casts the selected combat art or spell, like the right mouse button.
 - Several games can run at once on one PC.
+- Potion counts on the taskbar's potion buttons.
+- Hero sets: switch between nine sets of pedestal heroes on the character screen.
+- Network chat history: scroll back through the last 200 messages.
+- The game settings the Options window leaves out, in the settings window.
 
 ## Optimizations
 - Worlds load about 2 seconds faster.
 - Entering and leaving network games is a little faster.
+- The game starts and movies begin half a second sooner; saving freezes the game a second less.
+- No more short freezes in network games when lots of loot or monsters appear.
 - More FPS in big fights: spell effects and item sparkles drawn in batches, faster animation math.
 
 ## Fixes
@@ -46,6 +52,19 @@ And as expected, this is obviously AI assisted.
 - A click in the backpack lands where the cursor is drawn, not where it was a move before.
 - The combat master no longer swallows an item held on the cursor.
 - The demon's vision in "Whispers in the Wind" always shows.
+- Quitting after a fight no longer hangs or crashes.
+- Loading a savegame keeps corpses down, effects, spell zones and their sounds.
+- Two quests that drop from the same monster can both be finished; Whisky Supplier can be finished after Pure Water.
+- Script teleports work on horseback, and the regions' kill counts are kept with the savegame.
+- Snow stops again, and no rain sound in dungeons.
+- Critical hits flash every time.
+- Animated objects no longer show wrong pictures after weeks of Windows uptime.
+- Hotkeys work on any keyboard layout.
+- Sounds that never played now play, and the hero's remarks name the right thing.
+- Claws and gloves show their whole damage.
+- The volume sliders apply at once, and Cancel undoes them.
+- The Collect button no longer stays pressed, and the quest book shows a quest's tenth line.
+- Optional: an item's chance of open wounds wounds the enemy, as its text says.
 
 ## Credits
 Big thanks to [kirides](https://github.com/kirides) for the original repo, otherwise this wouldn't have been possible.
