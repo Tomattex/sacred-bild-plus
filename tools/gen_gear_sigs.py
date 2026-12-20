@@ -422,7 +422,9 @@ GEAR = [
     # Ground zones: the creature class's update, run for every creature every tick (vtable 0x891184 slot 1), thiscall (creature, dt), ret 4.
     ('creatureUpdate', 0x005375C0, 'func'),
     # The weather / day-night update, once per frame from the in-game loop: thiscall (environment, dt), ret 4 (gear/world/weather.cpp).
-    ('weatherUpdate', 0x0041A4F0, 'func'),
+    # Through its one call (0x60E75D): SacredBild detours the function itself (src/game/rain_sound.cpp), and in a wrapped
+    # exe (Steam) the signatures are searched in memory, where its first bytes are that detour's jump.
+    ('weatherUpdate', 0x0041A4F0, 'call', 0x0060E75D),
     ('cObjectFX_setup', 0x005A0C50, 'func'),
     ('particleMgr_add', 0x007CB830, 'func'),
     ('particleMgr_update', 0x007CC080, 'func'),

@@ -147,7 +147,17 @@ namespace
         }
     }
 
-    // The class of an item type: the type record's byte +0x2E (the factory's switch); 0 if unknown.
+    // The factory's kinds that make an item (the RTTI of the vtable each case's constructor sets, ENG 00451300): weapons 5, 33;
+    // armour 6, 17-19, 21-25; specials 7, 15, 29-31; rings 8, 20; potions 9; shields 13; scrolls 16; blacksmith items 26;
+    // arrows 27; upgrades 28. The others make a cObject (1), a creature (2, 3, 32), a chest (4), a cObject3D (10, 11, 14) or
+    // an effect (12, 34), whose vtable has no tooltip text at kTextFunction (data there): the call jumped into it, and a
+    // fault inside the engine's allocator, swallowed by callShow, left the allocator's lock held and froze the game.
+    bool itemKind(uint32_t kind)
+    {
+        return (kind >= 5 && kind <= 9) || kind == 13 || (kind >= 15 && kind <= 31) || kind == 33;
+    }
+
+    // The class of an item type: the type record's byte +0x2E (the factory's switch); 0 if unknown or not an item.
     uint32_t kindOfType(uint32_t type)
     {
         uint8_t* tm = Addr::g_pTypeManager ? *reinterpret_cast<uint8_t**>(Addr::g_pTypeManager.address) : nullptr;
@@ -157,7 +167,8 @@ namespace
         }
         __try
         {
-            return tm[type * 0x80 + 0x2E];
+            const uint32_t kind = tm[type * 0x80 + 0x2E];
+            return itemKind(kind) ? kind : 0;
         }
         __except (EXCEPTION_EXECUTE_HANDLER)
         {
