@@ -6,6 +6,8 @@
 
 - With the Steam version, Sacred Gear again updates the weather at most 60 times a second, which saves work at high
   frame rates.
+- Asking Sacred Gear for the name or tooltip of an object type that isn't an item (a creature, an object, an effect)
+  no longer freezes the game. Mods that list the names of all types could trigger it.
 
 ## 0.6.1
 
