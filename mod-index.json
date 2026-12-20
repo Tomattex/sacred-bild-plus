@@ -1,34 +1,34 @@
 {
   "schema": 1,
-  "name": "Sacred-Bild",
-  "author": "kirides",
-  "description": "Sacred-Bild and Sacred Gear, the plugins for Sacred Gold. The Gear mods have an index of their own (sacred-gear-mods).",
-  "homepage": "https://github.com/kirides/sacred-bild",
+  "name": "Sacred-Bild+",
+  "author": "Tomattex",
+  "description": "Sacred-Bild+ and its Sacred Gear build, the plugins for Sacred Gold: a fork of kirides' Sacred-Bild. The Gear mods have an index of their own (sacred-gear-mods).",
+  "homepage": "https://github.com/Tomattex/sacred-bild-plus",
   "mods": [
     {
-      "id": "sacred-bild",
+      "id": "sacred-bild-plus",
       "kind": "plugin",
       "path": "",
       "platforms": [
         "win"
       ],
-      "name": "Sacred-Bild",
+      "name": "Sacred-Bild+",
       "version": "0.6.0",
-      "author": "kirides",
-      "description": "Sacred Gold on a modern renderer (ddraw.dll): Direct3D 9 output, window scaling, controller support, UDP multiplayer and more.",
+      "author": "Tomattex",
+      "description": "A fork of kirides' Sacred-Bild (ddraw.dll): Sacred Gold on a modern renderer (Direct3D 9, window scaling, controller support, UDP multiplayer) with more fixes and quality-of-life features.",
       "tags": [
         "graphics",
         "controller",
         "multiplayer"
       ],
-      "thumbnail": "https://raw.githubusercontent.com/kirides/sacred-bild/main/docs/images/mod-index-sacred-bild.png",
+      "thumbnail": "https://raw.githubusercontent.com/Tomattex/sacred-bild-plus/main/docs/images/mod-index-sacred-bild.png",
       "install": {
         "files": [
           "ddraw.dll"
         ]
       },
       "download": {
-        "github": "kirides/sacred-bild",
+        "github": "Tomattex/sacred-bild-plus",
         "asset": "SacredBild-v*.zip",
         "prerelease": true
       }
@@ -40,21 +40,21 @@
       "platforms": [
         "win"
       ],
-      "name": "Sacred Gear",
+      "name": "Sacred Gear (Sacred-Bild+)",
       "version": "0.10.1",
-      "author": "kirides",
-      "description": "The Lua mod kit for Sacred Gold (SacredGear.dll). Runs next to Sacred-Bild or on its own; the Gear mods need it.",
+      "author": "kirides, Tomattex",
+      "description": "kirides' Lua mod kit for Sacred Gold (SacredGear.dll) as Sacred-Bild+ builds it, with its fixes: the version is the kirides Gear it is based on and a fourth number for the fork's revision. Runs next to Sacred-Bild+ or on its own; the Gear mods need it.",
       "tags": [
         "tools"
       ],
-      "thumbnail": "https://raw.githubusercontent.com/kirides/sacred-bild/main/docs/images/mod-index-sacred-gear.png",
+      "thumbnail": "https://raw.githubusercontent.com/Tomattex/sacred-bild-plus/main/docs/images/mod-index-sacred-gear.png",
       "install": {
         "files": [
           "SacredGear.dll"
         ]
       },
       "download": {
-        "github": "kirides/sacred-bild",
+        "github": "Tomattex/sacred-bild-plus",
         "asset": "SacredGear-v*.zip",
         "prerelease": true
       }

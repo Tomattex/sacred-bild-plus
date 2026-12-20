@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write mod-index.json: the index the Gear Mod Manager reads to install and update Sacred-Bild (ddraw.dll) and Sacred Gear (SacredGear.dll).
+"""Write mod-index.json: the index the Gear Mod Manager reads to install and update Sacred-Bild+ (ddraw.dll) and its Sacred Gear (SacredGear.dll).
 
 The index (schema 1, kinds, install rules and GitHub release assets are described in the mod manager's docs/ModIndex.md) is generated from
 ITEMS below and the version files, so a version is never copied by hand:
@@ -12,18 +12,23 @@ import argparse, difflib, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bump_versions as bv
 
-REPOSITORY = 'kirides/sacred-bild'
-IMAGES = 'https://raw.githubusercontent.com/%s/main/docs/images/' % REPOSITORY  # thumbnails: docs/images/mod-index-<id>.png (1420x800)
-# What the release workflow publishes per push: SacredBild-v<version>.zip (ddraw.dll, SacredBild.ini, version file) and
-# SacredGear-v<version>.zip (SacredGear.dll, version file), laid out like the game folder. Nightlies are pre-releases.
+REPOSITORY = 'Tomattex/sacred-bild-plus'
+IMAGES = 'https://raw.githubusercontent.com/%s/main/docs/images/' % REPOSITORY  # thumbnails: docs/images/mod-index-*.png (1420x800)
+# What a release publishes: SacredBild-v<version>.zip (ddraw.dll, SacredBild.ini, version file) and SacredGear-v<version>.zip
+# (SacredGear.dll, version file), laid out like the game folder. Pre-releases count too.
+# Keyed by the component id of bump_versions.py; 'id' is the id in the index. ddraw.dll has an id of its own, so the manager does not take
+# kirides' Sacred-Bild for it (it asks the player to swap, both own ddraw.dll). Sacred Gear keeps `sacred-gear`: every Gear mod requires that
+# id, and the first source that offers an id wins, so with this index first (or alone) the mods get this build.
 ITEMS = {
     'sacred-bild': {
+        'id': 'sacred-bild-plus',
         'kind': 'plugin',
         'path': '',
         'platforms': ['win'],
-        'name': 'Sacred-Bild',
-        'author': 'kirides',
-        'description': 'Sacred Gold on a modern renderer (ddraw.dll): Direct3D 9 output, window scaling, controller support, UDP multiplayer and more.',
+        'name': 'Sacred-Bild+',
+        'author': 'Tomattex',
+        'description': "A fork of kirides' Sacred-Bild (ddraw.dll): Sacred Gold on a modern renderer (Direct3D 9, window scaling, controller "
+                       'support, UDP multiplayer) with more fixes and quality-of-life features.',
         'tags': ['graphics', 'controller', 'multiplayer'],
         'thumbnail': IMAGES + 'mod-index-sacred-bild.png',
         'install': {'files': ['ddraw.dll']},
@@ -33,9 +38,11 @@ ITEMS = {
         'kind': 'plugin',
         'path': '',
         'platforms': ['win'],
-        'name': 'Sacred Gear',
-        'author': 'kirides',
-        'description': 'The Lua mod kit for Sacred Gold (SacredGear.dll). Runs next to Sacred-Bild or on its own; the Gear mods need it.',
+        'name': 'Sacred Gear (Sacred-Bild+)',
+        'author': 'kirides, Tomattex',
+        'description': "kirides' Lua mod kit for Sacred Gold (SacredGear.dll) as Sacred-Bild+ builds it, with its fixes: the version is the "
+                       "kirides Gear it is based on and a fourth number for the fork's revision. Runs next to Sacred-Bild+ or on its own; the "
+                       'Gear mods need it.',
         'tags': ['tools'],
         'thumbnail': IMAGES + 'mod-index-sacred-gear.png',
         'install': {'files': ['SacredGear.dll']},
@@ -51,14 +58,15 @@ def build(repo):
         with open(os.path.join(repo, comp.version_file), encoding='utf-8-sig') as fh:
             version = bv.read_version(fh.read())
         if version is None:
-            sys.exit('%s does not hold a version (a.b.c)' % comp.version_file)
-        item = dict(ITEMS[comp.id], id=comp.id, version=version)
+            sys.exit('%s does not hold a version (a.b.c[.d])' % comp.version_file)
+        item = {'id': comp.id, **ITEMS[comp.id], 'version': version}
         mods.append({k: item[k] for k in ORDER if k in item})
     return {
         'schema': 1,
-        'name': 'Sacred-Bild',
-        'author': 'kirides',
-        'description': 'Sacred-Bild and Sacred Gear, the plugins for Sacred Gold. The Gear mods have an index of their own (sacred-gear-mods).',
+        'name': 'Sacred-Bild+',
+        'author': 'Tomattex',
+        'description': "Sacred-Bild+ and its Sacred Gear build, the plugins for Sacred Gold: a fork of kirides' Sacred-Bild. The Gear mods have "
+                       'an index of their own (sacred-gear-mods).',
         'homepage': 'https://github.com/' + REPOSITORY,
         'mods': mods,
         'indexes': [

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Sacred-Bild+ can be installed through the Gear Mod Manager (its own index, README "Install"); Sacred Gear's version follows the
+  kirides Gear it is based on: 0.32.2.x.
+
 ## 0.6.0
 
 ### SacredBild

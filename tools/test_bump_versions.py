@@ -230,8 +230,10 @@ class IndexTests(unittest.TestCase):
             self.assertEqual(mi.main(['--repo', r.dir]), 0)
             self.assertEqual(mi.main(['--repo', r.dir, '--check']), 0)
         index = json.loads(r.read('mod-index.json'))
-        self.assertEqual([(m['id'], m['kind'], m['version']) for m in index['mods']], [('sacred-bild', 'plugin', '1.2.3'), ('sacred-gear', 'plugin', '0.9')])
+        # ddraw.dll has an id of its own; Sacred Gear keeps the id the Gear mods require.
+        self.assertEqual([(m['id'], m['kind'], m['version']) for m in index['mods']], [('sacred-bild-plus', 'plugin', '1.2.3'), ('sacred-gear', 'plugin', '0.9')])
         self.assertEqual(index['mods'][0]['install'], {'files': ['ddraw.dll']})
+        self.assertEqual({m['download']['github'] for m in index['mods']}, {'Tomattex/sacred-bild-plus'})
         r.write(BILD, '1.2.4\n')
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(mi.main(['--repo', r.dir, '--check']), 1)

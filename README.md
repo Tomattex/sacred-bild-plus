@@ -66,5 +66,10 @@ And as expected, this is obviously AI assisted.
 - The Collect button no longer stays pressed, and the quest book shows a quest's tenth line.
 - Optional: an item's chance of open wounds wounds the enemy, as its text says.
 
+## Install
+Extract `SacredBild-v<version>.zip` from the [releases](https://github.com/Tomattex/sacred-bild-plus/releases) into the game folder (and `SacredGear-v<version>.zip` for Gear mods).
+
+With the [Gear Mod Manager](https://github.com/kirides/sacred-mod-manager): add the source `https://raw.githubusercontent.com/Tomattex/sacred-bild-plus/main/mod-index.json` (Sources, Add) and remove `https://github.com/kirides/sacred-bild`, then install **Sacred-Bild+** and **Sacred Gear (Sacred-Bild+)** from the Plugins tab. Both sources offer Sacred Gear and the first one wins, so with kirides' source the mods get kirides' Gear. This Sacred Gear's version is the kirides Gear it is based on plus a revision (0.32.2.1).
+
 ## Credits
 Big thanks to [kirides](https://github.com/kirides) for the original repo, otherwise this wouldn't have been possible.
