@@ -8,7 +8,7 @@ import make_mod_index as mi
 ENV = dict(os.environ, GIT_AUTHOR_NAME='t', GIT_AUTHOR_EMAIL='t@t', GIT_COMMITTER_NAME='t', GIT_COMMITTER_EMAIL='t@t',
            GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_SYSTEM=os.devnull)
 os.environ.update({k: v for k, v in ENV.items() if k.startswith('GIT_')})  # bump_versions.py commits with the process environment
-BILD, GEAR = 'src/SacredBild_version.txt', 'gear/SacredGear_version.txt'
+BILD, GEAR, UPSTREAM = 'src/SacredBild_version.txt', 'gear/SacredGear_version.txt', 'gear/SacredGear_upstream.txt'
 
 
 class Repo:
@@ -150,10 +150,51 @@ class Tests(unittest.TestCase):
         self.r.git('commit', '-q', '-m', 'drop')
         self.assertIn('skip   SacredGear', self.plan())
 
+    def test_gear_on_a_new_upstream_base_starts_at_revision_1(self):
+        self.r.commit('chore: Gear synced to kirides 0.32.2', {UPSTREAM: '0.32.2\n'})  # the upstream file alone is a pending change
+        self.assertEqual(self.r.run('--check')[0], 1)
+        out = self.plan()
+        self.assertIn('patch  SacredGear   0.9 -> 0.32.2.1', out)
+        self.assertIn('same   SacredBild', out)
+        self.r.touch('gear/x.cpp', 'break(gear): and more')
+        self.assertIn('SacredGear   0.9 -> 0.32.2.1', self.plan())
+        self.r.run('--commit', '--no-index')
+        self.assertEqual(self.r.read(GEAR), '0.32.2.1\n')
+        self.assertIn('chore(sacred-gear): bump version 0.9 -> 0.32.2.1 (upstream 0.32.2)', self.r.git('log', '-1', '--format=%s'))
+        self.assertIn('nothing to bump', self.plan())
+
+    def test_gear_on_the_same_base_raises_the_revision_whatever_the_level(self):
+        self.r.commit('bumped', {GEAR: '0.32.2.1\n', UPSTREAM: '0.32.2\n'})
+        self.assertIn('nothing to bump', self.plan())
+        self.r.touch('gear/x.cpp', 'fix gear')
+        self.assertIn('patch  SacredGear   0.32.2.1 -> 0.32.2.2', self.plan())
+        self.r.touch('gear/x.cpp', 'feat(gear): new')
+        self.assertIn('minor  SacredGear   0.32.2.1 -> 0.32.2.2', self.plan())
+        self.r.touch('gear/x.cpp', 'break(gear): old saves')
+        self.assertIn('major  SacredGear   0.32.2.1 -> 0.32.2.2', self.plan())
+        self.r.run('--commit', '--no-index')
+        self.assertIn('bump version 0.32.2.1 -> 0.32.2.2 (major)', self.r.git('log', '-1', '--format=%s'))
+        self.r.commit('chore: Gear synced to kirides 0.33.0', {UPSTREAM: '0.33.0\n'})
+        self.assertIn('0.32.2.2 -> 0.33.0.1', self.plan())
+
+    def test_gear_never_goes_back_to_an_older_upstream(self):
+        self.r.commit('bumped', {GEAR: '0.32.2.3\n', UPSTREAM: '0.32.2\n'})
+        self.r.commit('oops', {UPSTREAM: '0.31.0\n'})
+        out = self.plan()
+        self.assertIn('skip   SacredGear', out)
+        self.assertIn('nothing to bump', out)
+
     def test_helpers(self):
         self.assertEqual(bv.bump('1.9.9', 'minor'), '1.10.0')
         self.assertEqual(bv.bump('3', 'patch'), '3.0.1')
+        self.assertEqual(bv.bump('1.2.3.4', 'patch'), '1.2.4')
         self.assertIsNone(bv.bump('v1', 'patch'))
+        self.assertEqual(bv.rebase('0.10.1', '0.32.2'), '0.32.2.1')
+        self.assertEqual(bv.rebase('0.32.2', '0.32.2'), '0.32.2.1')
+        self.assertEqual(bv.rebase('0.32.2.4', '0.32.2'), '0.32.2.5')
+        self.assertEqual(bv.rebase('0.32.2.4', '0.33'), '0.33.0.1')
+        self.assertIsNone(bv.rebase('0.32.2.4', '0.32.1'))
+        self.assertEqual(bv.read_version('0.32.2.1\r\n'), '0.32.2.1')
         self.assertTrue(bv.is_test_path('x/Tests/a.cpp'))
         self.assertTrue(bv.is_test_path('net/udp_test.cpp'))
         self.assertFalse(bv.is_test_path('main.cpp'))
@@ -194,6 +235,10 @@ class IndexTests(unittest.TestCase):
         r.write(BILD, '1.2.4\n')
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(mi.main(['--repo', r.dir, '--check']), 1)
+        r.write(GEAR, '0.32.2.1\n')
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(mi.main(['--repo', r.dir]), 0)
+        self.assertEqual(json.loads(r.read('mod-index.json'))['mods'][1]['version'], '0.32.2.1')
 
 
 if __name__ == '__main__':

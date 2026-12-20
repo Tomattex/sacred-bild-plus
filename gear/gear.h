@@ -6,5 +6,5 @@
 // an injector loads it as it is. See docs/Gear.md.
 namespace Gear
 {
-    inline constexpr const char* kVersion = SG_VER_STR;   // the version file, src/gear/SacredGear_version.txt
+    inline constexpr const char* kVersion = SG_VER_STR;   // gear/SacredGear_version.txt: <kirides Gear>.<fork revision>, "0.32.2.1"
 }

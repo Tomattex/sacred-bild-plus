@@ -3,8 +3,9 @@
 
 Every component has one flat text file with its version, a few lines like `1.2.3` and a newline:
 
-    src/SacredBild_version.txt      ddraw.dll
-    gear/SacredGear_version.txt     SacredGear.dll
+    src/SacredBild_version.txt      ddraw.dll        major.minor.patch
+    gear/SacredGear_version.txt     SacredGear.dll   <upstream>.<revision>: the kirides Gear it is synced to (gear/SacredGear_upstream.txt,
+                                                     a.b.c) and the count of this fork's versions on that base
 
 For each component the history since the last commit that changed its version file (a new file counts as that commit) is read:
   * any change to a file of the component that is not a test file     -> patch   (1.2.3 -> 1.2.4)
@@ -13,6 +14,8 @@ For each component the history since the last commit that changed its version fi
 The highest level wins. Without a non-test change nothing is bumped. A scope names the component (`feat(gear)`, `feat(sacred-gear)`,
 `feat(bild)`, `feat(ddraw)`, ...), several can be listed (`feat(gear, bild)`); `feat:` without a scope counts for every component that
 commit changes. Scopes are compared trimmed, case-insensitive, with '-' and '_' alike.
+Sacred Gear has no levels: anything pending (a change of the upstream file too) makes it <upstream>.1 when the upstream file names another
+base than the version, else it raises the revision (0.32.2.1 -> 0.32.2.2).
 
     python tools/bump_versions.py              # show what would change
     python tools/bump_versions.py --write      # edit the version files (and refresh mod-index.json)
@@ -25,14 +28,15 @@ import argparse, os, re, subprocess, sys
 LEVELS = ['patch', 'minor', 'major']
 SCOPE = re.compile(r'\b(feat|break)\s*\(([^)\n]*)\)(!?)', re.I)
 UNSCOPED = re.compile(r'^(feat|break)(!?):', re.I | re.M)
-VERSION = re.compile(r'(\d+)(?:\.(\d+))?(?:\.(\d+))?')
+VERSION = re.compile(r'(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?')
 
 
 class Component:
-    def __init__(self, name, id, version_file, include, exclude, aliases):
+    def __init__(self, name, id, version_file, include, exclude, aliases, upstream=None):
         self.name, self.id, self.version_file = name, id, version_file
         self.include, self.exclude = include, exclude  # path prefixes ('dir/' or an exact file)
         self.aliases = {norm(a) for a in aliases} | {norm(id)}
+        self.upstream = upstream  # file with the upstream version this one is based on: versions are then <upstream>.<revision>
 
 
 def norm(name):
@@ -45,11 +49,13 @@ COMPONENTS = [
               ['src/', 'CMakeLists.txt', 'CMakePresets.json', 'vcpkg.json', 'ports/', 'triplets/', 'dist/SacredBild.ini'],
               [], ['bild', 'sacredbild', 'ddraw', 'sacred-bild']),
     # SacredGear.dll: gear/ plus the sources it shares with SacredBild (sacred_core). The examples, the MDK, its generated copy and the
-    # API annotations are documentation, not part of the DLL.
+    # API annotations are documentation, not part of the DLL. It is kirides' Gear plus this fork's fixes, so its version is the kirides Gear
+    # version it is synced to (the numbers the mods ask for) and a fourth part for the fork's revision on it.
     Component('SacredGear', 'sacred-gear', 'gear/SacredGear_version.txt',
               ['gear/', 'src/fmt.', 'src/instance.', 'src/log.', 'src/patch.', 'src/sig.', 'src/mem.h', 'src/host_guard.',
                'src/bild_gear.h', 'src/bild_gfx.h', 'src/sacred/address.h'],
-              ['gear/examples/', 'gear/dist/', 'gear/mdk/', 'gear/meta/'], ['gear', 'sacredgear', 'sacred-gear']),
+              ['gear/examples/', 'gear/dist/', 'gear/mdk/', 'gear/meta/'], ['gear', 'sacredgear', 'sacred-gear'],
+              upstream='gear/SacredGear_upstream.txt'),
 ]
 
 
@@ -71,22 +77,39 @@ def is_test_path(rel):
 
 
 def belongs(comp, rel):
-    """Is this changed file a non-test part of the component?"""
+    """Is this changed file a non-test part of the component? Its upstream file is."""
+    if rel == comp.upstream:
+        return True
     if rel in (c.version_file for c in COMPONENTS) or is_test_path(rel):
         return False
     return any(rel.startswith(p) for p in comp.include) and not any(rel.startswith(p) for p in comp.exclude)
 
 
-def bump(version, level):
+def parts(version):
+    """[major, minor, patch, revision] of a version (a missing part is 0), or None."""
     m = VERSION.fullmatch(version.strip())
-    if not m:
+    return [int(x or 0) for x in m.groups()] if m else None
+
+
+def bump(version, level):
+    v = parts(version)
+    if not v:
         return None
-    major, minor, patch = (int(x or 0) for x in m.groups())
+    major, minor, patch = v[:3]
     if level == 'major':
         return '%d.0.0' % (major + 1)
     if level == 'minor':
         return '%d.%d.0' % (major, minor + 1)
     return '%d.%d.%d' % (major, minor, patch + 1)
+
+
+def rebase(version, upstream):
+    """The next version of a component based on an upstream one: <upstream>.1 on a new base, else the revision + 1. None when the upstream
+    is older than the version (it would go backwards)."""
+    v, base = parts(version), parts(upstream)[:3]
+    if base < v[:3]:
+        return None
+    return '%d.%d.%d.%d' % (*base, v[3] + 1 if base == v[:3] else 1)
 
 
 def read_version(text):
@@ -120,8 +143,10 @@ def plan(repo, ref):
         version = read_version(text)
         base = last_bump(repo, ref, comp.version_file)
         if version is None or base is None:
-            out.append({'comp': comp, 'skip': '%s is missing or is not a version (a.b.c)' % comp.version_file})
+            out.append({'comp': comp, 'skip': '%s is missing or is not a version (a.b.c[.d])' % comp.version_file})
             continue
+        # Without its upstream file (an older commit) the component counts levels like the others.
+        upstream = read_version(git(repo, 'show', '%s:%s' % (ref, comp.upstream), check=False)) if comp.upstream else None
         rng = '%s..%s' % (base, ref)
         raw = git(repo, 'log', '--no-merges', '--name-only', '--format=%x01%H%x02%B%x02', rng)
         level, commits = -1, 0
@@ -131,7 +156,14 @@ def plan(repo, ref):
             if touched:  # a feat/break message counts only for a commit that really changed the component
                 commits += 1
                 level = max(level, message_levels(msg, comp))
-        out.append({'comp': comp, 'version': version, 'level': LEVELS[level] if commits else None, 'commits': commits, 'base': base[:8]})
+        r = {'comp': comp, 'version': version, 'level': LEVELS[level] if commits else None, 'commits': commits, 'base': base[:8],
+             'upstream': upstream}
+        if commits:
+            r['new'] = rebase(version, upstream) if upstream else bump(version, LEVELS[level])
+            r['why'] = 'upstream %s' % upstream if upstream and parts(version)[:3] != parts(upstream)[:3] else r['level']
+            if r['new'] is None:
+                r = {'comp': comp, 'skip': '%s names %s, older than the version %s' % (comp.upstream, upstream, version)}
+        out.append(r)
     return out
 
 
@@ -176,10 +208,9 @@ def main(argv=None):
         elif r['level'] is None:
             print('same   %-12s %s' % (name, r['version']))
         else:
-            new = bump(r['version'], r['level'])
-            r['new'] = new
             pending.append(r)
-            print('%-6s %-12s %s -> %s  (%d commit(s) since %s)' % (r['level'], name, r['version'], new, r['commits'], r['base']))
+            print('%-6s %-12s %s -> %s  (%d commit(s) since %s%s)' % (r['level'], name, r['version'], r['new'], r['commits'], r['base'],
+                                                                     '; upstream %s' % r['upstream'] if r['upstream'] else ''))
     if not pending:
         print('nothing to bump')
         return 0
@@ -194,7 +225,7 @@ def main(argv=None):
         comp = r['comp']
         write_version(repo, comp, r['new'])
         if o.commit:
-            commit_paths(repo, [comp.version_file], 'chore(%s): bump version %s -> %s (%s)' % (comp.id, r['version'], r['new'], r['level']))
+            commit_paths(repo, [comp.version_file], 'chore(%s): bump version %s -> %s (%s)' % (comp.id, r['version'], r['new'], r['why']))
     index = os.path.join(repo, 'mod-index.json')
     tool = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'make_mod_index.py')
     if not o.no_index and os.path.isfile(index) and os.path.isfile(tool):
