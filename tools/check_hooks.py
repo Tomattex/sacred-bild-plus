@@ -146,6 +146,9 @@ HOOKS = {
     0x00676170: ('getSndType (cdecl)', 0),
     0x00693FE0: ('cMSS::playLine', 4),
     0x0069B770: ('cMSS::update', 1),
+    # shown_damage.cpp: the call-site redirect target (the replacement takes the hand) and what it calls
+    0x00546F80: ('cCreature::weaponClass (called)', 1),
+    0x00427CD0: ('cItems::isShield (called)', 1),
 }
 
 # The typed functions in src/game/sacred_addr.h (Thiscall<R(Self, Args...)> / Cdecl<R(Args...)>, with "ENG address"

@@ -34,6 +34,7 @@
 #include "game/voice_lines.h"
 #include "game/sound_names.h"
 #include "game/collect_button.h"
+#include "game/shown_damage.h"
 #include "game/frame_time.h"
 #include "game/combat_master.h"
 #include "game/demon_illusion.h"
@@ -218,6 +219,7 @@ void Sacred::installHooks()
     VoiceLines::install();
     SoundNames::install();
     CollectButton::install();
+    ShownDamage::install();
     FrameTime::install();
     CombatMaster::install();
     DemonIllusion::install();
