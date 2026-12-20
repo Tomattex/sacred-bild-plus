@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### SacredBild
+
+- Runs with two more Sacred builds instead of passing them through: `SacredClosedNet.exe` (the Closed Net client of
+  the community lobbies) and a Sacred Gold build from 30 Oct 2006 (PE timestamp `0x45463F00`). Neither shows the
+  SacredBild+ label in the menu.
+- An exe it doesn't know starts on the system's DirectDraw instead of crashing at the intro movie.
+
+### Sacred Gear
+
+- Mod screens take mouse clicks in the 30 Oct 2006 build too.
+
 ## 0.6.0
 
 ### SacredBild

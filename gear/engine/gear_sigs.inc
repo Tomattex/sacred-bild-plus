@@ -62,7 +62,7 @@ static const Sig::Entry kGearSigs[] = {
     {"renderFlags_set", "8B 44 24 04 8B 54 24 08 56 8B 71 04", 0, Sig::Take::Match, &Gear::Addr::renderFlags_set}, // 00643430, 00643560
     {"cUI_Manager_receiveEvent", "64 A1 00 00 00 00 6A FF 68 ?? ?? ?? ?? 50 64 89 25 00 00 00 00 81 EC D8 03 00 00", 0, Sig::Take::Match, &Gear::Addr::cUI_Manager_receiveEvent}, // 00757840, 00757120
     {"cEventMouseDown_vtable", "C6 44 24 3A 00 8B 0C A8 C7 44 24 28 ?? ?? ?? ??", 12, Sig::Take::Abs32, &Gear::Addr::cEventMouseDown_vtable}, // 0089704C, 008950A8
-    {"cEventMouseUp_vtable", "C7 00 ?? ?? ?? ?? 5E C3 33 C0 5E C3 90 90 90 56", 2, Sig::Take::Abs32, &Gear::Addr::cEventMouseUp_vtable}, // 00899248, 00897248
+    {"cEventMouseUp_vtable", "66 89 5C 24 70 88 5C 24 72 C7 44 24 60 ?? ?? ?? ??", 13, Sig::Take::Abs32, &Gear::Addr::cEventMouseUp_vtable}, // 00899248, 00897248
     {"g_pInventory", "64 89 25 00 00 00 00 51 A1 ?? ?? ?? ?? 85 C0 75 65", 9, Sig::Take::Abs32, &Gear::Addr::g_pInventory}, // 00AD4448, 00AD23C8
     {"cInventory_findSpace", "8A 44 24 10 53 55 56 57 8B F9 84 C0", 0, Sig::Take::Match, &Gear::Addr::cInventory_findSpace}, // 005DABA0, 005DAB60
     {"cInventory_put", "64 A1 00 00 00 00 6A FF 68 ?? ?? ?? ?? 50 64 89 25 00 00 00 00 83 EC 78 53 8B 9C 24 94 00 00 00", 0, Sig::Take::Match, &Gear::Addr::cInventory_put}, // 005D9F00, 005D9EC0

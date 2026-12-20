@@ -117,6 +117,7 @@ namespace
         {0x451BBDBF, "gameserver.exe, German"},
         {0x45462A42, "SacredReborn Gameserver.exe"},
         {0x452F8580, "GameServer.exe, English (GOG, Steam)"},
+        {0x43146D12, "SacredClosedNet.exe, third-party build from Aug 2005 (Sacred Gear never runs in it)"},
     };
 
     // ReBorn's jump from the object culling code into the code it appended to the exe (what makes it handle the
@@ -165,11 +166,12 @@ bool Sacred::resolveAddresses()
     }
     else
     {
-        // Only the language files use these (Language::install); a build without them keeps the exe's text.
+        // The language files (Language::install) and the menu's version label use these; a build without them keeps the
+        // exe's text and shows no label.
         const size_t optionalMissing = Sig::resolve(kOptionalAddressSigs);
         if (optionalMissing)
         {
-            LOG("{} optional addresses not found: the text stays the exe's own", optionalMissing);
+            LOG("{} optional addresses not found: the language setting or the menu's version label stays off", optionalMissing);
         }
     }
     if (missing)

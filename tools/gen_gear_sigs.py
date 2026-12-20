@@ -140,7 +140,7 @@ GEAR = [
     # event classes (button at +4, x / y at +8 / +0xC in UI layout coordinates).
     ('cUI_Manager_receiveEvent', 0x00757840, 'func'),
     ('cEventMouseDown_vtable', 0x0089704C, 'data'),
-    ('cEventMouseUp_vtable', 0x00899248, 'data'),
+    ('cEventMouseUp_vtable', 0x00899248, 'data', 0x00812719),   # mov [esp+60h], vtable: the other site differs in the 45463F00 build
     # Inventories (gear/items/inventory.cpp): the manager of the 32 containers (backpacks, the chest ...) and the calls
     # the engine's own inventory code uses to find room for an item, put it in, take it out, and to create and
     # destroy items.
