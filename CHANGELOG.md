@@ -79,6 +79,11 @@
   which carries its rider, and where the horse can't go, into a cave or a dungeon, nothing moved while the script went
   on as if it had: riding onto H'Runga'zz's altar used the ritual up without taking the hero to the god. The hero gets
   off now and goes alone; the horse waits where it stood and stays the hero's.
+- The regions' kill counts (the Tab map's "(7500/7500)" after a region's name) are kept with the savegame (also in
+  the original game they started over at every start of the game, so a region's boss needed some 6500 kills in one
+  sitting): saving writes them to Save\GAMEnn.kills beside the savegame and loading puts them back, with whether the
+  boss was announced, so its quest never comes twice. A savegame without that file, or written over by the game
+  without SacredBild, loads as before. Single player.
 
 ### Sacred Gear
 

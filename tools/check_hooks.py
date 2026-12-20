@@ -138,6 +138,10 @@ HOOKS = {
     0x00551E40: ('cCreature::throwOffRider (called)', 0),
     0x0055C640: ('cCreature::linkHorse (called)', 2),
     0x005796A0: ('cStats::remake (called)', 2),
+    # region_kills.cpp: the hooks and what they call
+    0x00619BF0: ('cEngine::writeSavegame', 1),
+    0x0061B6F0: ('cEngine::loadSavegame', 2),
+    0x00425290: ('cStatsManager::instance (cdecl, called)', 0),
     # save_buffer.cpp: the hook, and the call-site redirect target (the replacement takes size and flags)
     0x0065B1F0: ('cFile_ram::reserve', 2),
     0x0065AFF0: ('cFile_ram::create (called)', 2),

@@ -99,6 +99,7 @@ set(DDRAW_SOURCES
   src/game/script_names.cpp
   src/game/held_items.cpp
   src/game/mounted_teleport.cpp
+  src/game/region_kills.cpp
   src/game/save_buffer.cpp
   src/game/voice_lines.cpp
   src/game/frame_time.cpp

@@ -34,6 +34,7 @@
 #include "game/script_names.h"
 #include "game/held_items.h"
 #include "game/mounted_teleport.h"
+#include "game/region_kills.h"
 #include "game/save_buffer.h"
 #include "game/voice_lines.h"
 #include "game/frame_time.h"
@@ -220,6 +221,7 @@ void Sacred::installHooks()
     ScriptNames::install();
     HeldItems::install();
     MountedTeleport::install();
+    RegionKills::install();
     SaveBuffer::install();
     VoiceLines::install();
     FrameTime::install();
