@@ -4,6 +4,13 @@
 
 ### SacredBild
 
+- The game's letter keys work on any keyboard layout (also in the original game): it took them from the letter the
+  layout types, so on a Russian, Ukrainian or Greek layout the potions' Q W E R, the collect's A, the pause's P and
+  the windows' keys (I, C, M...) did nothing until the input language was English. A letter key now counts as its
+  US letter while nobody types; text typed into fields, the console and the chat stays as the layout types it. And
+  the game's window has no input method (IME) any more in other languages than Japanese and Chinese, which handle it
+  themselves: with the IME that Chinese, Japanese and Korean Windows have on, a key typed went into its composition
+  instead of the game, and players lost the keys and the mouse until they switched to English.
 - The effects bar looks like the game's HUD: its icons are round as the taskbar's, without the square behind them
   (the poison sign on a dark ball in a ring, as the potion buttons frame their bottles), the times are outlined as
   the art timers', and the name under the cursor is the game's own tooltip. It moves left of the level-up button

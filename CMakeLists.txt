@@ -120,6 +120,7 @@ set(DDRAW_SOURCES
   src/game/sprite_quads.cpp
   src/game/inventory_cells.cpp
   src/game/item_sparkles.cpp
+  src/game/key_layout.cpp
   src/game/ground_mesh.cpp
   src/game/layout_check.cpp
   src/game/skin_check.cpp
@@ -207,7 +208,7 @@ target_include_directories(ddraw PRIVATE ${VERSION_INFO_DIR})
 target_include_directories(ddraw PRIVATE src ${DETOURS_INCLUDE_DIRS} ${STB_INCLUDE_DIRS})
 # The resource script embeds the button prompts' atlas (tools/gen_prompts.py).
 set_source_files_properties(src/version.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/overlay/prompts.png;${VERSION_INFO_DIR}/version_info.h")
-target_link_libraries(ddraw PRIVATE sacred_core ${DETOURS_LIBRARY} imgui::imgui kcp::kcp SDL3::SDL3-static psapi dxguid gdi32 ole32 oleaut32 mfplat mfuuid ws2_32 iphlpapi comctl32 delayimp)
+target_link_libraries(ddraw PRIVATE sacred_core ${DETOURS_LIBRARY} imgui::imgui kcp::kcp SDL3::SDL3-static psapi dxguid gdi32 ole32 oleaut32 mfplat mfuuid ws2_32 iphlpapi comctl32 imm32 delayimp)
 target_compile_options(ddraw PRIVATE ${COMMON_OPTIONS})
 target_precompile_headers(ddraw PRIVATE src/pch.h)
 # SAFESEH must stay off: Detours trampolines are not registered handlers.
