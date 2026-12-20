@@ -55,6 +55,7 @@ namespace
     decltype(Addr::weatherRender)::Ptr g_origWeatherRender = nullptr;
     ThreadRunFn g_origRenderThreadRun = nullptr;
     cEngine* volatile g_engine = nullptr;
+    volatile DWORD g_engineThread = 0;
     dxDriver7* volatile g_dxDriver = nullptr;
 
     // Logs changes of the engine's fade/loading flags and the UI manager's mode (once per frame, on change).
@@ -82,7 +83,9 @@ namespace
     void __fastcall hookRenderThreadRun(cEngine* engine)
     {
         g_engine = engine;
+        g_engineThread = GetCurrentThreadId();
         g_origRenderThreadRun(engine);
+        g_engineThread = 0;
         g_engine = nullptr;
     }
 
@@ -459,6 +462,11 @@ dxDriver7* FrameHooks::dxDriver()
 cEngine* FrameHooks::engine()
 {
     return g_engine;
+}
+
+unsigned long FrameHooks::engineThread()
+{
+    return g_engineThread;
 }
 
 void FrameHooks::install()

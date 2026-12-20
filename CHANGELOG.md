@@ -6,6 +6,10 @@
 
 - The picture comes back up to 100 ms sooner after a movie and when the window returns to the front (also in the
   original game): the paused render loops looked for the end of the pause every 100 ms, now every 10 ms.
+- The game starts half a second sooner, and a new campaign's intro begins half a second sooner (also in the original
+  game): before each movie, the logos at the start too when they are left out, the game paused drawing and waited a
+  fixed 500 ms for a frame in progress to end. It waits until the drawing threads have stopped now, a few ms when
+  one runs.
 - The effects bar looks like the game's HUD: its icons are round as the taskbar's, without the square behind them
   (the poison sign on a dark ball in a ring, as the potion buttons frame their bottles), the times are outlined as
   the art timers', and the name under the cursor is the game's own tooltip. It moves left of the level-up button

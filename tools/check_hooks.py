@@ -142,6 +142,8 @@ HOOKS = {
     # loaded_effects.cpp
     0x005A61A0: ('cObjectFX event', 2),
     0x005FE8D0: ('cObjectManager stamp of (called)', 1),
+    # render_waits.cpp
+    0x00757060: ('cUI_Manager::runThread (fastcall)', 0),
 }
 
 # The typed functions in src/game/sacred_addr.h (Thiscall<R(Self, Args...)> / Cdecl<R(Args...)>, with "ENG address"
