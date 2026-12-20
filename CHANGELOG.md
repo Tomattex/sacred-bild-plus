@@ -76,6 +76,8 @@
   longest time: the game's formula nearly always gave the shortest and now and then made a weather last for good.
 - The rain is no longer heard in dungeons and at the lowest detail level, where none falls (also in the original
   game); a rain that is heard stops on entering a dungeon or turning the detail down.
+- The quest book shows a quest's tenth line (also in the original game): the log keeps ten lines for a quest, the
+  book's page wrote nine.
 
 ### Sacred Gear
 
