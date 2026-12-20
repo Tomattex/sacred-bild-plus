@@ -104,6 +104,7 @@ set(DDRAW_SOURCES
   src/game/art_keys.cpp
   src/game/critical_flash.cpp
   src/game/exit_granny.cpp
+  src/game/weather_times.cpp
   src/game/potion_counts.cpp
   src/game/multi_instance.cpp
   src/game/art_timers.cpp

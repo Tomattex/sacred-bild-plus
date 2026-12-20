@@ -71,6 +71,9 @@
   took Granny, the animation library, down after freeing the models, and the heap broke there. It is left to the
   process's end now. In tests, quitting after twelve ogres and trolls were killed broke 5 times of 12 before (2 hangs,
   3 crashes) and 0 of 9 now.
+- Snow stops again (also in the original game): the game asked the rain's flag whether it snowed, so snow started
+  anew at the end of each pause and never stopped. Rain, fog and snow last anywhere from their region's shortest to its
+  longest time: the game's formula nearly always gave the shortest and now and then made a weather last for good.
 
 ### Sacred Gear
 
