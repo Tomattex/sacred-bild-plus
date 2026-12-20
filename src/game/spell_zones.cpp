@@ -8,6 +8,7 @@
 #include <windows.h>
 
 #include <cstdint>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -52,12 +53,19 @@ namespace
     Sacred::Thiscall<uint32_t(void* engine, const char* path, uint32_t flag)> g_load{};
     decltype(g_load)::Ptr g_origLoad = nullptr;
 
-    // The countdown in the local hero's update: `mov ecx, [end]; mov edi, [begin]; sub ecx, edi; ...` (a division by
-    // 24), `jz` past it.
+    // The countdown in the local hero's update (ENG 00539399..00539470, the hero in ebp), once each period of its
+    // timer (+0x204, 0.3 s): it takes the period off each zone's seconds and removes one at 0 or below, the last
+    // moved into its place. After a removal it scanned the list again from its start (ENG 0053946A), so every zone
+    // before the removed one lost the period twice in that step, once more for each further zone ending in it. The
+    // block now jumps to countDown, which goes on with the zone moved into the removed one's place.
+    uintptr_t g_countdown = 0, g_countdownEnd = 0;
+    // `mov ecx, [end]; mov edi, [begin]; sub ecx, edi; ...` (a division by 24), `jz` past it.
     constexpr const char* kCountdown =
         "8B 0D ?? ?? ?? ?? 8B 3D ?? ?? ?? ?? 2B CF B8 AB AA AA 2A F7 E9 C1 FA 02 8B CA C1 E9 1F 03 D1 0F 84";
     const Sig::Entry kSigs[] = {
         {"spellZones", kCountdown, 8, Sig::Take::Abs32, &g_zones},
+        {"spellZonesCountdown", kCountdown, 0, Sig::Take::Match, &g_countdown},
+        {"spellZonesCountdownEnd", kCountdown, 33, Sig::Take::Rel32, &g_countdownEnd},
         // The banishing circle's maker: its kind 2, then the copy to the end or `push 1; ...; push 1; ...; mov ecx,
         // zones; call grow`.
         {"spellZonesGrow",
@@ -155,6 +163,35 @@ namespace
         g_grow(&list, list.end, &zone, &tag, 1, 1);
     }
 
+    void __cdecl countDown(float period)
+    {
+        ZoneList& list = *g_zones;
+        Zone* zone = list.begin;
+        while (zone && zone < list.end)
+        {
+            zone->seconds -= period;
+            if (zone->seconds > 0.0f)
+            {
+                ++zone;
+                continue;
+            }
+            *zone = *--list.end;    // counted in its turn, not yet in this step
+        }
+    }
+    const void* g_countDown = reinterpret_cast<const void*>(&countDown);
+
+    // In place of the countdown block: the hero's period (ebp there) to countDown, then on past the block.
+    __declspec(naked) void countdownBlock()
+    {
+        __asm
+        {
+            push dword ptr [ebp + 0x204]
+            call dword ptr [g_countDown]
+            add esp, 4
+            jmp dword ptr [g_countdownEnd]
+        }
+    }
+
     uint32_t __fastcall save(void* engine, void* edx, const char* path)
     {
         const uint32_t result = g_origSave(engine, edx, path);
@@ -193,8 +230,16 @@ void SpellZones::install()
     Patch::begin();
     Patch::hook(g_origSave, g_save, &save, "cEngine save");
     Patch::hook(g_origLoad, g_load, &load, "cEngine load");
-    if (Patch::commit())
+    if (!Patch::commit())
     {
-        LOG("Spell zones: the spells' zones on the ground are kept with the savegame");
+        return;
+    }
+    LOG("Spell zones: the spells' zones on the ground are kept with the savegame");
+    uint8_t jump[6] = {0xE9, 0, 0, 0, 0, 0x90};     // jmp countdownBlock; nop
+    const int32_t rel = static_cast<int32_t>(reinterpret_cast<uintptr_t>(&countdownBlock) - (g_countdown + 5));
+    std::memcpy(jump + 1, &rel, sizeof(rel));
+    if (Patch::verify(g_countdown, {0x8B, 0x0D}) && Patch::write(g_countdown, jump, sizeof(jump)))
+    {
+        LOG("Spell zones: a zone's end takes no time off the others");
     }
 }

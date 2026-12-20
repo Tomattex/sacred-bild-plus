@@ -74,6 +74,9 @@
   savegames didn't keep, so after a load their runes, icebergs or fog stood over a ground that did nothing. The
   zones and their seconds left go into a small file next to the savegame (Save\GAMEnn.PAK.zones) and come back with
   it.
+- A spell's zone on the ground no longer loses 0.3 s each time a zone cast after it ends first (also in the original
+  game: the countdown started over after removing a zone and took its step again off the zones it had already
+  counted).
 
 ### Sacred Gear
 
