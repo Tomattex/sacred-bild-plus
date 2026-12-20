@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Sacred Gear
+
+- A controlled companion speaks its own class's voice lines, and abilities ordered to a companion start its cooldown.
+
 ## 0.6.0
 
 ### SacredBild
