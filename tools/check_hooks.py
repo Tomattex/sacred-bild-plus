@@ -176,7 +176,6 @@ HOOKS = {
     0x007172F0: ('cUI_Options +0x10 receiveEvent', 1),
     0x00717C20: ('cUI_Options save (OK)', 0),
     0x00655920: ('cMouse::leftHeld (called)', 0),
-    0x006770E0: ('soundSystem (called, cdecl)', 0),
     0x00677A60: ('cMSS::setSfxVolume (called)', 1),
     0x00677FB0: ('cMSS::setVoiceVolume (called)', 1),
     0x00677750: ('cMSS::setMusicVolume (called)', 1),
@@ -189,16 +188,12 @@ HOOKS = {
     # loaded_clips.cpp: what the replay calls through the model's virtual play
     0x005930B0: ('cCreature::play (called)', 3),
     0x0044A6C0: ('cModel::play (called)', 3),
-    # spell_zones.cpp
-    0x00619BF0: ('cEngine::save', 1),
-    0x0061B6F0: ('cEngine::load', 2),
+    # spell_zones.cpp (and cEngine::writeSavegame / loadSavegame above)
     0x00529780: ('spell zones grow (called)', 5),
     # loaded_loops.cpp: the hook, the call-site redirect target (the replacement takes the event's 10 arguments) and
     # what the replacement calls
     0x007CC3B0: ('cParticleSystemManager record', 2),
     0x0067A7A0: ('sound manager event (called)', 10),
-    0x006934E0: ('sound manager looped play (called)', 7),
-    0x006770E0: ('sound manager instance (cdecl, called)', 0),
     # render_waits.cpp
     0x00757060: ('cUI_Manager::runThread (fastcall)', 0),
     # sprite_frames.cpp: the call-site redirect target (the replacement takes the same two 64-bit numbers)
