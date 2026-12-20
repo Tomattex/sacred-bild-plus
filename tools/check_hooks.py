@@ -142,6 +142,9 @@ HOOKS = {
     # loaded_effects.cpp
     0x005A61A0: ('cObjectFX event', 2),
     0x005FE8D0: ('cObjectManager stamp of (called)', 1),
+    # loaded_corpses.cpp
+    0x0054B3D0: ('cCreature record', 3),
+    0x0053ECA0: ('cCreature dying action', 0),
 }
 
 # The typed functions in src/game/sacred_addr.h (Thiscall<R(Self, Args...)> / Cdecl<R(Args...)>, with "ENG address"

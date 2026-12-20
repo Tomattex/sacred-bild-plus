@@ -36,6 +36,7 @@
 #include "game/combat_master.h"
 #include "game/demon_illusion.h"
 #include "game/loaded_effects.h"
+#include "game/loaded_corpses.h"
 #include "game/multi_instance.h"
 #include "game/art_timers.h"
 #include "game/potion_counts.h"
@@ -218,6 +219,7 @@ void Sacred::installHooks()
     CombatMaster::install();
     DemonIllusion::install();
     LoadedEffects::install();
+    LoadedCorpses::install();
     if (Config::debug.d3dStats)
     {
         WorldPasses::install();

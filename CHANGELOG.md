@@ -60,6 +60,12 @@
   savegame keeps which creature an effect belongs to but not the mark that tells it is still the same one, so the
   load ended such effects at once, a lit torch's flame among them (the torch stayed unlit), and arts' glows and hits
   on the hero. In tests 5 of a save's 92 effects went out at the load; now none.
+- Corpses lie on after loading a savegame as they lay before (also in the original game): the load played every
+  corpse's dying clip again, so it stood up and fell once more, and a body vanishes 20 s after its death by the
+  computer's clock, which the savegame didn't keep, so a load more than 20 s after the deaths (or after restarting
+  the computer) made every body vanish at once. Savegames keep how long each body has lain now, and it lies the rest
+  of its time (in tests wolves saved 6 s after their deaths vanished 14 s after a load half an hour later). Such a
+  savegame loaded without SacredBild has its bodies vanish at once, as before.
 
 ### Sacred Gear
 
