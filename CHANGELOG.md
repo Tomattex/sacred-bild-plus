@@ -60,6 +60,24 @@
   savegame keeps which creature an effect belongs to but not the mark that tells it is still the same one, so the
   load ended such effects at once, a lit torch's flame among them (the torch stayed unlit), and arts' glows and hits
   on the hero. In tests 5 of a save's 92 effects went out at the load; now none.
+- An F-key pressed again over its art on the inventory's combat arts page takes the key off for good (also in the
+  original game): the label went but the hero kept the binding, so the key did nothing until the page was shown again
+  and put the label back.
+- A critical hit flashes its target red every time (also in the original game): a creature flashed at its first one
+  alone, for the rest of its life, because the end of a flash took the creature's mark off under the wrong effect
+  type. One flash still shows at a time; in a test where every hit was critical, 7 of 15 hits on the hero in 90 s
+  flashed, where 1 of 24 did.
+- Quitting after creatures had died no longer hangs or crashes on the way out (also in the original game): the end
+  took Granny, the animation library, down after freeing the models, and the heap broke there. It is left to the
+  process's end now. In tests, quitting after twelve ogres and trolls were killed broke 5 times of 12 before (2 hangs,
+  3 crashes) and 0 of 9 now.
+- Snow stops again (also in the original game): the game asked the rain's flag whether it snowed, so snow started
+  anew at the end of each pause and never stopped. Rain, fog and snow last anywhere from their region's shortest to its
+  longest time: the game's formula nearly always gave the shortest and now and then made a weather last for good.
+- The rain is no longer heard in dungeons and at the lowest detail level, where none falls (also in the original
+  game); a rain that is heard stops on entering a dungeon or turning the detail down.
+- The quest book shows a quest's tenth line (also in the original game): the log keeps ten lines for a quest, the
+  book's page wrote nine.
 
 ### Sacred Gear
 

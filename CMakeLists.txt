@@ -101,6 +101,12 @@ set(DDRAW_SOURCES
   src/game/combat_master.cpp
   src/game/demon_illusion.cpp
   src/game/loaded_effects.cpp
+  src/game/art_keys.cpp
+  src/game/critical_flash.cpp
+  src/game/exit_granny.cpp
+  src/game/weather_times.cpp
+  src/game/rain_sound.cpp
+  src/game/quest_lines.cpp
   src/game/potion_counts.cpp
   src/game/multi_instance.cpp
   src/game/art_timers.cpp
