@@ -32,6 +32,11 @@
 #include "game/quest_items.h"
 #include "game/save_buffer.h"
 #include "game/voice_lines.h"
+#include "game/sound_names.h"
+#include "game/collect_button.h"
+#include "game/shown_damage.h"
+#include "game/volume_sliders.h"
+#include "game/hero_remarks.h"
 #include "game/frame_time.h"
 #include "game/combat_master.h"
 #include "game/demon_illusion.h"
@@ -220,6 +225,11 @@ void Sacred::installHooks()
     QuestItems::install();
     SaveBuffer::install();
     VoiceLines::install();
+    SoundNames::install();
+    CollectButton::install();
+    ShownDamage::install();
+    VolumeSliders::install();
+    HeroRemarks::install();
     FrameTime::install();
     CombatMaster::install();
     DemonIllusion::install();

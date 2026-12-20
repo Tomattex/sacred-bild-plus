@@ -148,6 +148,24 @@ HOOKS = {
     0x0041A4F0: ('weather update', 1),
     0x006934E0: ('cMSS loop start', 7),
     0x006770E0: ('cMSS instance (called, cdecl)', 0),
+    # sound_names.cpp
+    0x00676170: ('getSndType (cdecl)', 0),
+    0x00693FE0: ('cMSS::playLine', 4),
+    0x0069B770: ('cMSS::update', 1),
+    # shown_damage.cpp: the call-site redirect target (the replacement takes the hand) and what it calls
+    0x00546F80: ('cCreature::weaponClass (called)', 1),
+    0x00427CD0: ('cItems::isShield (called)', 1),
+    # volume_sliders.cpp: hooks (and the show above), the call-site redirect target (no stack arguments) and the setters
+    0x007172F0: ('cUI_Options +0x10 receiveEvent', 1),
+    0x00717C20: ('cUI_Options save (OK)', 0),
+    0x00655920: ('cMouse::leftHeld (called)', 0),
+    0x006770E0: ('soundSystem (called, cdecl)', 0),
+    0x00677A60: ('cMSS::setSfxVolume (called)', 1),
+    0x00677FB0: ('cMSS::setVoiceVolume (called)', 1),
+    0x00677750: ('cMSS::setMusicVolume (called)', 1),
+    # hero_remarks.cpp: the call-site redirect target (the replacement takes the index) and what it calls
+    0x0061DB10: ('cAreas::isPacified (called)', 1),
+    0x00602250: ('regionOfArea (called, cdecl)', 0),
 }
 
 # The typed functions in src/game/sacred_addr.h (Thiscall<R(Self, Args...)> / Cdecl<R(Args...)>, with "ENG address"

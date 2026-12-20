@@ -78,6 +78,28 @@
   game); a rain that is heard stops on entering a dungeon or turning the detail down.
 - The quest book shows a quest's tenth line (also in the original game): the log keeps ten lines for a quest, the
   book's page wrote nine.
+- Sounds the game has but never played are heard (also in the original game): the scripts and the code named them
+  otherwise than the sounds are named, so the game found nothing to play. The hero's remarks at the places of the map
+  (the first nine places of each class, and every one of the Wood Elf's), the companions' remarks there (Baroness
+  Vilya, Wilbur, Shareefa, Prince Valor, Glubba; the hero answers once the companion has spoken), 13 quest
+  voice-overs, two music cues of the main quest (the giant spider's fight, Khorad Nur) and Wilbur's first line when
+  clicked.
+- The taskbar's Collect button no longer stays pressed after a click the hero refuses, e.g. while fighting (also in
+  the original game): only the hero's taking the order let the button up, so it stayed down and the next click only
+  let it up and sent nothing. It comes up after each click now, and each click sends the order.
+- The Dark Elf's, the Daemon's and the Vampiress's fixed weapons (their claws and the like) show their whole damage in
+  the character window, over a creature under the cursor and in the kill statistics (also in the original game): the
+  game showed half, as for two weapons, while their strikes deal it whole (a Dark Elf at her start showed 11-19 and
+  struck for 23 to 25). What the strikes deal does not change.
+- The options' volume sliders are heard at once (also in the original game): the mouse wheel, Page Up / Page Down and
+  Home / End moved a slider and what OK saves, but the volume changed only while the left button was held on a slider,
+  or at the next start. Cancel and Esc put back the volumes the window opened with (they kept a volume dragged there),
+  and a held "-" or "+" moves at the pace of 60 frames a second (one step a frame before: 750 a second at 750 fps).
+- The hero's remarks name the right thing (also in the original game): "my armour" / "my weapon" remarks about magic
+  or poison went by the share of fire damage, so they came where fire had hurt and never where magic or poison came
+  alone; the Gladiator, entering a land too weak for him, said one time in six that it was too strong (his first "too
+  weak" line was never heard); and "this land is at peace" looked up the area, not its region, so it spoke of another
+  land's peace or kept silent entering a pacified one.
 
 ### Sacred Gear
 

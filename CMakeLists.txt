@@ -97,6 +97,11 @@ set(DDRAW_SOURCES
   src/game/quest_items.cpp
   src/game/save_buffer.cpp
   src/game/voice_lines.cpp
+  src/game/sound_names.cpp
+  src/game/collect_button.cpp
+  src/game/shown_damage.cpp
+  src/game/volume_sliders.cpp
+  src/game/hero_remarks.cpp
   src/game/frame_time.cpp
   src/game/combat_master.cpp
   src/game/demon_illusion.cpp
