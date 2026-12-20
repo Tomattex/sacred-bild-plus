@@ -4,6 +4,30 @@
 
 ### SacredBild
 
+- The picture comes back up to 100 ms sooner after a movie and when the window returns to the front (also in the
+  original game): the paused render loops looked for the end of the pause every 100 ms, now every 10 ms.
+- The game starts half a second sooner, and a new campaign's intro begins half a second sooner (also in the original
+  game): before each movie, the logos at the start too when they are left out, the game paused drawing and waited a
+  fixed 500 ms for a frame in progress to end. It waits until the drawing threads have stopped now, a few ms when
+  one runs.
+- Saving holds the game still for about a second less (also in the original game): the savegame's parts and hero
+  files were compressed at zlib's slowest level; zlib's default level takes a fifth of the time, for files about 1 %
+  larger, which every version of the game reads.
+- New option `[Game] OpenWounds` (off; settings window: Game): an item's "Chance of open wounds" wounds the foe its
+  wearer strikes. The game counted the struck creature's own items instead, and a monster wears none, so the hero's
+  items never wounded anything (also in the original game); the sets' chance of open wounds always worked.
+- Animated objects keep their own pictures however long Windows has been running (also in the original game): a
+  banner turned into a corpse for moments, lava cracks ran the other way, waterfalls and signs blinked or showed
+  other things. The game picks such an object's frame from the milliseconds since Windows started, cut to a signed
+  32-bit number, which is negative from 24.9 days of Windows running on (a shutdown with Fast Startup doesn't start
+  the count again) for the next 24.9 days; the frames before the first one are other objects' sprites.
+- The game's letter keys work on any keyboard layout (also in the original game): it took them from the letter the
+  layout types, so on a Russian, Ukrainian or Greek layout the potions' Q W E R, the collect's A, the pause's P and
+  the windows' keys (I, C, M...) did nothing until the input language was English. A letter key now counts as its
+  US letter while nobody types; text typed into fields, the console and the chat stays as the layout types it. And
+  the game's window has no input method (IME) any more in other languages than Japanese and Chinese, which handle it
+  themselves: with the IME that Chinese, Japanese and Korean Windows have on, a key typed went into its composition
+  instead of the game, and players lost the keys and the mouse until they switched to English.
 - The effects bar looks like the game's HUD: its icons are round as the taskbar's, without the square behind them
   (the poison sign on a dark ball in a ring, as the potion buttons frame their bottles), the times are outlined as
   the art timers', and the name under the cursor is the game's own tooltip. It moves left of the level-up button
@@ -60,6 +84,86 @@
   savegame keeps which creature an effect belongs to but not the mark that tells it is still the same one, so the
   load ended such effects at once, a lit torch's flame among them (the torch stayed unlit), and arts' glows and hits
   on the hero. In tests 5 of a save's 92 effects went out at the load; now none.
+- An F-key pressed again over its art on the inventory's combat arts page takes the key off for good (also in the
+  original game): the label went but the hero kept the binding, so the key did nothing until the page was shown again
+  and put the label back.
+- A critical hit flashes its target red every time (also in the original game): a creature flashed at its first one
+  alone, for the rest of its life, because the end of a flash took the creature's mark off under the wrong effect
+  type. One flash still shows at a time; in a test where every hit was critical, 7 of 15 hits on the hero in 90 s
+  flashed, where 1 of 24 did.
+- Quitting after creatures had died no longer hangs or crashes on the way out (also in the original game): the end
+  took Granny, the animation library, down after freeing the models, and the heap broke there. It is left to the
+  process's end now. In tests, quitting after twelve ogres and trolls were killed broke 5 times of 12 before (2 hangs,
+  3 crashes) and 0 of 9 now.
+- Snow stops again (also in the original game): the game asked the rain's flag whether it snowed, so snow started
+  anew at the end of each pause and never stopped. Rain, fog and snow last anywhere from their region's shortest to its
+  longest time: the game's formula nearly always gave the shortest and now and then made a weather last for good.
+- The rain is no longer heard in dungeons and at the lowest detail level, where none falls (also in the original
+  game); a rain that is heard stops on entering a dungeon or turning the detail down.
+- The quest book shows a quest's tenth line (also in the original game): the log keeps ten lines for a quest, the
+  book's page wrote nine.
+- Sounds the game has but never played are heard (also in the original game): the scripts and the code named them
+  otherwise than the sounds are named, so the game found nothing to play. The hero's remarks at the places of the map
+  (the first nine places of each class, and every one of the Wood Elf's), the companions' remarks there (Baroness
+  Vilya, Wilbur, Shareefa, Prince Valor, Glubba; the hero answers once the companion has spoken), 13 quest
+  voice-overs, two music cues of the main quest (the giant spider's fight, Khorad Nur) and Wilbur's first line when
+  clicked.
+- The taskbar's Collect button no longer stays pressed after a click the hero refuses, e.g. while fighting (also in
+  the original game): only the hero's taking the order let the button up, so it stayed down and the next click only
+  let it up and sent nothing. It comes up after each click now, and each click sends the order.
+- The Dark Elf's, the Daemon's and the Vampiress's fixed weapons (their claws and the like) show their whole damage in
+  the character window, over a creature under the cursor and in the kill statistics (also in the original game): the
+  game showed half, as for two weapons, while their strikes deal it whole (a Dark Elf at her start showed 11-19 and
+  struck for 23 to 25). What the strikes deal does not change.
+- The options' volume sliders are heard at once (also in the original game): the mouse wheel, Page Up / Page Down and
+  Home / End moved a slider and what OK saves, but the volume changed only while the left button was held on a slider,
+  or at the next start. Cancel and Esc put back the volumes the window opened with (they kept a volume dragged there),
+  and a held "-" or "+" moves at the pace of 60 frames a second (one step a frame before: 750 a second at 750 fps).
+- The hero's remarks name the right thing (also in the original game): "my armour" / "my weapon" remarks about magic
+  or poison went by the share of fire damage, so they came where fire had hurt and never where magic or poison came
+  alone; the Gladiator, entering a land too weak for him, said one time in six that it was too strong (his first "too
+  weak" line was never heard); and "this land is at peace" looked up the area, not its region, so it spoke of another
+  land's peace or kept silent entering a pacified one.
+- Two open quests whose items drop from the same kind of monster can both be finished (also in the original game):
+  the game kept one quest drop per kind of monster, so the quest taken later took the drop over, and once its items
+  were collected its end took the drop away: the earlier quest's item never dropped again (Stolen Iron Bars and
+  Collect Orc Rings, Ornate Staff of Rituals and Books of Faith, Antidote and Special Flavor, A Brother in Need and
+  New Potions, The Epidemic and Salvation of the Doomed). Each quest's drop is rolled on its own now. In tests with
+  both orc quests open, 21 orcs dropped 13 rings and no iron bars; now 24 dropped 13 rings and 9 bars, and once the
+  rings were collected the bars kept dropping (10 of 19 orcs).
+- Whisky Supplier can be finished after Pure Water (also in the original game): once a whisky barrel of Pure Water was
+  picked up, the scripts counted a whisky barrel lying anywhere as the hero's, so the barman bought one at every talk
+  (1000 gold each time) and the quest never came to its end. An item counts now only where the hero holds it.
+- Scripts that take the hero somewhere take a hero on horseback too (also in the original game): they moved the horse,
+  which carries its rider, and where the horse can't go, into a cave or a dungeon, nothing moved while the script went
+  on as if it had: riding onto H'Runga'zz's altar used the ritual up without taking the hero to the god. The hero gets
+  off now and goes alone; the horse waits where it stood and stays the hero's.
+- The regions' kill counts (the Tab map's "(7500/7500)" after a region's name) are kept with the savegame (also in
+  the original game they started over at every start of the game, so a region's boss needed some 6500 kills in one
+  sitting): saving writes them to Save\GAMEnn.kills beside the savegame and loading puts them back, with whether the
+  boss was announced, so its quest never comes twice. A savegame without that file, or written over by the game
+  without SacredBild, loads as before. Single player.
+- Corpses lie on after loading a savegame as they lay before (also in the original game): the load played every
+  corpse's dying clip again, so it stood up and fell once more, and a body vanishes 20 s after its death by the
+  computer's clock, which the savegame didn't keep, so a load more than 20 s after the deaths (or after restarting
+  the computer) made every body vanish at once. Savegames keep how long each body has lain now, and it lies the rest
+  of its time (in tests wolves saved 6 s after their deaths vanished 14 s after a load half an hour later). Such a
+  savegame loaded without SacredBild has its bodies vanish at once, as before.
+- After loading a savegame, the moves under way when it was saved (a strike, a cast, a creature's fall) play at
+  their own speed again (also in the original game): the load played each again too fast, 1.25 times for most, the
+  game's speed and the move's own factor counted twice.
+- The spells' zones on the ground last through a savegame (also in the original game): the Battle Mage's banishing
+  circle, the ring of frost and the Dark Elf's fog trap act on the creatures stepping in through a list of zones that
+  savegames didn't keep, so after a load their runes, icebergs or fog stood over a ground that did nothing. The
+  zones and their seconds left go into a small file next to the savegame (Save\GAMEnn.PAK.zones) and come back with
+  it.
+- A spell's zone on the ground no longer loses 0.3 s each time a zone cast after it ends first (also in the original
+  game: the countdown started over after removing a zone and took its step again off the zones it had already
+  counted).
+- Effects with a sound of their own sound again after loading a savegame (also in the original game): the load gave
+  back a lit torch's flame, the holy light, a twister and the like, but only an effect's start plays its looping
+  sound, which a load doesn't run, so they went on in silence. 23 kinds of effects play their loop once the load
+  lets the sounds go again (the fire circle and one other kind can't tell whether they had one and stay silent).
 
 ### Sacred Gear
 

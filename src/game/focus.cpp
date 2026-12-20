@@ -5,6 +5,7 @@
 #include "game/controller.h"
 #include "game/gear_nav.h"
 #include "game/hero_sets.h"
+#include "game/key_layout.h"
 #include "game/lobby_select.h"
 #include "game/window_fit.h"
 #include "game/zoom.h"
@@ -233,6 +234,7 @@ namespace
         {
             return 0;
         }
+        KeyLayout::message(message, wParam, lParam);
         return CallWindowProcA(g_origWindowProc.load(), window, message, wParam, lParam);
     }
 
@@ -344,6 +346,7 @@ void Focus::windowCreated(HWND window)
 {
     g_window = window;
     Inject::setWindow(window);
+    KeyLayout::windowCreated(window);
     subclass(window, false);
     EnableMenuItem(GetSystemMenu(window, FALSE), SC_CLOSE, MF_BYCOMMAND | MF_GRAYED);   // greys the close button
 }

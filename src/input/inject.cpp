@@ -1,5 +1,6 @@
 #include "input/inject.h"
 #include "game/gear_nav.h"
+#include "game/key_layout.h"
 #include "game/zoom.h"
 
 #include <atomic>
@@ -173,7 +174,9 @@ bool Inject::unwrap(HWND window, UINT message, WPARAM wParam, LPARAM lParam, WND
         char c = 0;
         if (down && translated(static_cast<int>(wParam), lParam, c))
         {
-            CallWindowProcA(game, window, WM_CHAR, static_cast<BYTE>(c), lParam);
+            WPARAM ch = static_cast<BYTE>(c);
+            KeyLayout::message(WM_CHAR, ch, lParam);
+            CallWindowProcA(game, window, WM_CHAR, ch, lParam);
         }
         return true;
     }

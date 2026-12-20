@@ -95,13 +95,35 @@ set(DDRAW_SOURCES
   src/game/map_cache.cpp
   src/game/portal_sound.cpp
   src/game/quest_items.cpp
+  src/game/quest_drops.cpp
+  src/game/held_items.cpp
+  src/game/mounted_teleport.cpp
+  src/game/region_kills.cpp
   src/game/save_buffer.cpp
   src/game/voice_lines.cpp
+  src/game/sound_names.cpp
+  src/game/collect_button.cpp
+  src/game/shown_damage.cpp
+  src/game/volume_sliders.cpp
+  src/game/hero_remarks.cpp
   src/game/frame_time.cpp
   src/game/combat_master.cpp
   src/game/demon_illusion.cpp
   src/game/loaded_effects.cpp
+  src/game/art_keys.cpp
+  src/game/critical_flash.cpp
+  src/game/exit_granny.cpp
+  src/game/weather_times.cpp
+  src/game/rain_sound.cpp
+  src/game/quest_lines.cpp
+  src/game/loaded_corpses.cpp
+  src/game/loaded_clips.cpp
+  src/game/spell_zones.cpp
+  src/game/loaded_loops.cpp
+  src/game/open_wounds.cpp
+  src/game/save_compression.cpp
   src/game/potion_counts.cpp
+  src/game/render_waits.cpp
   src/game/multi_instance.cpp
   src/game/art_timers.cpp
   src/game/cast_key.cpp
@@ -118,8 +140,10 @@ set(DDRAW_SOURCES
   src/game/mapped_files.cpp
   src/game/ground_quads.cpp
   src/game/sprite_quads.cpp
+  src/game/sprite_frames.cpp
   src/game/inventory_cells.cpp
   src/game/item_sparkles.cpp
+  src/game/key_layout.cpp
   src/game/ground_mesh.cpp
   src/game/layout_check.cpp
   src/game/skin_check.cpp
@@ -207,7 +231,7 @@ target_include_directories(ddraw PRIVATE ${VERSION_INFO_DIR})
 target_include_directories(ddraw PRIVATE src ${DETOURS_INCLUDE_DIRS} ${STB_INCLUDE_DIRS})
 # The resource script embeds the button prompts' atlas (tools/gen_prompts.py).
 set_source_files_properties(src/version.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/overlay/prompts.png;${VERSION_INFO_DIR}/version_info.h")
-target_link_libraries(ddraw PRIVATE sacred_core ${DETOURS_LIBRARY} imgui::imgui kcp::kcp SDL3::SDL3-static psapi dxguid gdi32 ole32 oleaut32 mfplat mfuuid ws2_32 iphlpapi comctl32 delayimp)
+target_link_libraries(ddraw PRIVATE sacred_core ${DETOURS_LIBRARY} imgui::imgui kcp::kcp SDL3::SDL3-static psapi dxguid gdi32 ole32 oleaut32 mfplat mfuuid ws2_32 iphlpapi comctl32 imm32 delayimp)
 target_compile_options(ddraw PRIVATE ${COMMON_OPTIONS})
 target_precompile_headers(ddraw PRIVATE src/pch.h)
 # SAFESEH must stay off: Detours trampolines are not registered handlers.

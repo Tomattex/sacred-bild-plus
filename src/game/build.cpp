@@ -30,15 +30,37 @@
 #include "game/map_cache.h"
 #include "game/portal_sound.h"
 #include "game/quest_items.h"
+#include "game/quest_drops.h"
+#include "game/held_items.h"
+#include "game/mounted_teleport.h"
+#include "game/region_kills.h"
 #include "game/save_buffer.h"
+#include "game/save_compression.h"
 #include "game/voice_lines.h"
+#include "game/sound_names.h"
+#include "game/collect_button.h"
+#include "game/shown_damage.h"
+#include "game/volume_sliders.h"
+#include "game/hero_remarks.h"
 #include "game/frame_time.h"
 #include "game/combat_master.h"
 #include "game/demon_illusion.h"
 #include "game/loaded_effects.h"
+#include "game/art_keys.h"
+#include "game/critical_flash.h"
+#include "game/exit_granny.h"
+#include "game/weather_times.h"
+#include "game/rain_sound.h"
+#include "game/quest_lines.h"
+#include "game/loaded_corpses.h"
+#include "game/loaded_clips.h"
+#include "game/spell_zones.h"
+#include "game/loaded_loops.h"
 #include "game/multi_instance.h"
+#include "game/open_wounds.h"
 #include "game/art_timers.h"
 #include "game/potion_counts.h"
+#include "game/render_waits.h"
 #include "game/cast_key.h"
 #include "game/chat_history.h"
 #include "game/hero_sets.h"
@@ -48,6 +70,7 @@
 #include "game/skin_check.h"
 #include "game/sound_lock.h"
 #include "game/sound_voices.h"
+#include "game/sprite_frames.h"
 #include "game/sprite_quads.h"
 #include "game/inventory_cells.h"
 #include "game/static_placeholders.h"
@@ -212,12 +235,34 @@ void Sacred::installHooks()
     ClassicUi::install();
     PortalSound::install();
     QuestItems::install();
+    QuestDrops::install();
+    HeldItems::install();
+    MountedTeleport::install();
+    RegionKills::install();
     SaveBuffer::install();
+    SaveCompression::install();
     VoiceLines::install();
+    SoundNames::install();
+    CollectButton::install();
+    ShownDamage::install();
+    VolumeSliders::install();
+    HeroRemarks::install();
     FrameTime::install();
     CombatMaster::install();
     DemonIllusion::install();
     LoadedEffects::install();
+    ArtKeys::install();
+    CriticalFlash::install();
+    ExitGranny::install();
+    WeatherTimes::install();
+    RainSound::install();
+    QuestLines::install();
+    LoadedCorpses::install();
+    LoadedClips::install();
+    SpellZones::install();
+    LoadedLoops::install();
+    OpenWounds::install();
+    SpriteFrames::install();
     if (Config::debug.d3dStats)
     {
         WorldPasses::install();
@@ -228,6 +273,7 @@ void Sacred::installHooks()
     Connection::install(false);
     ObjectRefs::install();
     SessionWaits::install();
+    RenderWaits::install();
     UdpTransport::install(false);
     Matchmaker::install(false);
     TincatShim::install(false);

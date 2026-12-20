@@ -125,6 +125,20 @@ HOOKS = {
     0x00600E20: ('cObjectManager::requestRefs (called)', 1),
     # quest_items.cpp
     0x005D8490: ('cInventoryEntry::hasMainQuestItem', 2),
+    # quest_drops.cpp: the hook and what it calls
+    0x004B06D0: ('script drop roll', 1),
+    0x00427920: ('cTypes::carriable (called)', 1),
+    # mounted_teleport.cpp: the hook and what it calls
+    0x0054D9D0: ('sdk_ENGINE_TP', 4),
+    0x00556F50: ('cCreature::slotObject (called)', 1),
+    0x004266F0: ('cTypes::isHorse (called)', 1),
+    0x00551E40: ('cCreature::throwOffRider (called)', 0),
+    0x0055C640: ('cCreature::linkHorse (called)', 2),
+    0x005796A0: ('cStats::remake (called)', 2),
+    # region_kills.cpp: the hooks and what they call
+    0x00619BF0: ('cEngine::writeSavegame', 1),
+    0x0061B6F0: ('cEngine::loadSavegame', 2),
+    0x00425290: ('cStatsManager::instance (cdecl, called)', 0),
     # save_buffer.cpp: the hook, and the call-site redirect target (the replacement takes size and flags)
     0x0065B1F0: ('cFile_ram::reserve', 2),
     0x0065AFF0: ('cFile_ram::create (called)', 2),
@@ -142,6 +156,45 @@ HOOKS = {
     # loaded_effects.cpp
     0x005A61A0: ('cObjectFX event', 2),
     0x005FE8D0: ('cObjectManager stamp of (called)', 1),
+    # exit_granny.cpp: the call-site redirect target (the replacement takes no stack arguments)
+    0x004016D0: ('Granny teardown (cdecl)', 0),
+    # rain_sound.cpp: the hook, the call-site redirect target and what the hook calls (the drawing is weatherRender)
+    0x0041A4F0: ('weather update', 1),
+    0x006934E0: ('cMSS loop start', 7),
+    0x006770E0: ('cMSS instance (called, cdecl)', 0),
+    # sound_names.cpp
+    0x00676170: ('getSndType (cdecl)', 0),
+    0x00693FE0: ('cMSS::playLine', 4),
+    0x0069B770: ('cMSS::update', 1),
+    # shown_damage.cpp: the call-site redirect target (the replacement takes the hand) and what it calls
+    0x00546F80: ('cCreature::weaponClass (called)', 1),
+    0x00427CD0: ('cItems::isShield (called)', 1),
+    # volume_sliders.cpp: hooks (and the show above), the call-site redirect target (no stack arguments) and the setters
+    0x007172F0: ('cUI_Options +0x10 receiveEvent', 1),
+    0x00717C20: ('cUI_Options save (OK)', 0),
+    0x00655920: ('cMouse::leftHeld (called)', 0),
+    0x00677A60: ('cMSS::setSfxVolume (called)', 1),
+    0x00677FB0: ('cMSS::setVoiceVolume (called)', 1),
+    0x00677750: ('cMSS::setMusicVolume (called)', 1),
+    # hero_remarks.cpp: the call-site redirect target (the replacement takes the index) and what it calls
+    0x0061DB10: ('cAreas::isPacified (called)', 1),
+    0x00602250: ('regionOfArea (called, cdecl)', 0),
+    # loaded_corpses.cpp
+    0x0054B3D0: ('cCreature record', 3),
+    0x0053ECA0: ('cCreature dying action', 0),
+    # loaded_clips.cpp: what the replay calls through the model's virtual play
+    0x005930B0: ('cCreature::play (called)', 3),
+    0x0044A6C0: ('cModel::play (called)', 3),
+    # spell_zones.cpp (and cEngine::writeSavegame / loadSavegame above)
+    0x00529780: ('spell zones grow (called)', 5),
+    # loaded_loops.cpp: the hook, the call-site redirect target (the replacement takes the event's 10 arguments) and
+    # what the replacement calls
+    0x007CC3B0: ('cParticleSystemManager record', 2),
+    0x0067A7A0: ('sound manager event (called)', 10),
+    # render_waits.cpp
+    0x00757060: ('cUI_Manager::runThread (fastcall)', 0),
+    # sprite_frames.cpp: the call-site redirect target (the replacement takes the same two 64-bit numbers)
+    0x0084A220: ('__alldiv (called)', 4),
 }
 
 # The typed functions in src/game/sacred_addr.h (Thiscall<R(Self, Args...)> / Cdecl<R(Args...)>, with "ENG address"
