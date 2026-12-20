@@ -77,6 +77,10 @@
 - A spell's zone on the ground no longer loses 0.3 s each time a zone cast after it ends first (also in the original
   game: the countdown started over after removing a zone and took its step again off the zones it had already
   counted).
+- Effects with a sound of their own sound again after loading a savegame (also in the original game): the load gave
+  back a lit torch's flame, the holy light, a twister and the like, but only an effect's start plays its looping
+  sound, which a load doesn't run, so they went on in silence. 23 kinds of effects play their loop once the load
+  lets the sounds go again (the fire circle and one other kind can't tell whether they had one and stay silent).
 
 ### Sacred Gear
 

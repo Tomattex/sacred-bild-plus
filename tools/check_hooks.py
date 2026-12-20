@@ -152,6 +152,12 @@ HOOKS = {
     0x00619BF0: ('cEngine::save', 1),
     0x0061B6F0: ('cEngine::load', 2),
     0x00529780: ('spell zones grow (called)', 5),
+    # loaded_loops.cpp: the hook, the call-site redirect target (the replacement takes the event's 10 arguments) and
+    # what the replacement calls
+    0x007CC3B0: ('cParticleSystemManager record', 2),
+    0x0067A7A0: ('sound manager event (called)', 10),
+    0x006934E0: ('sound manager looped play (called)', 7),
+    0x006770E0: ('sound manager instance (cdecl, called)', 0),
 }
 
 # The typed functions in src/game/sacred_addr.h (Thiscall<R(Self, Args...)> / Cdecl<R(Args...)>, with "ENG address"

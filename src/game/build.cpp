@@ -39,6 +39,7 @@
 #include "game/loaded_corpses.h"
 #include "game/loaded_clips.h"
 #include "game/spell_zones.h"
+#include "game/loaded_loops.h"
 #include "game/multi_instance.h"
 #include "game/art_timers.h"
 #include "game/potion_counts.h"
@@ -224,6 +225,7 @@ void Sacred::installHooks()
     LoadedCorpses::install();
     LoadedClips::install();
     SpellZones::install();
+    LoadedLoops::install();
     if (Config::debug.d3dStats)
     {
         WorldPasses::install();
