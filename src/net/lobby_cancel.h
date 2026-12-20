@@ -1,9 +1,12 @@
 #pragma once
 
+struct IDirect3DDevice7;
+
 namespace Sacred
 {
     struct cEvent;
     struct cUI_BusyDlg;
+    struct cUI_Manager;
 }
 
 // Cancel while connecting to the lobby (logging on, or back to it after leaving a game) cancels. The game only
@@ -24,4 +27,7 @@ namespace LobbyCancel
     };
     BoxEvent before(Sacred::cUI_BusyDlg* box, Sacred::cEvent* event);
     void after(Sacred::cUI_BusyDlg* box, Sacred::cEvent* event, const BoxEvent& before);
+    // With SacredBild's overlays: a lobby silent for 20 s while the box says "connecting" (how the community lobby
+    // server refuses a banned player) gets a note under the box.
+    void draw(Sacred::cUI_Manager* manager, IDirect3DDevice7* device);
 }

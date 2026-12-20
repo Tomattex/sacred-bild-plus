@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### SacredBild
+
+- Logging on to a lobby that doesn't answer (the community lobby server's way of refusing a banned player) shows a
+  note under "Connecting..." after 20 s; Cancel goes back.
+- The multiplayer menu warns in red when `Gameserver.cfg`'s game port is the lobby's, which keeps anyone from joining
+  a game created there; `0.0.0.0` is not taken as a lobby.
+
 ## 0.6.0
 
 ### SacredBild

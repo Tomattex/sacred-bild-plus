@@ -96,7 +96,9 @@ namespace
 
     bool validHost(const std::string& host)
     {
-        if (host.empty() || host.size() > kMaxHost)
+        // 0.0.0.0 is no server: a game told to log on there waits at "Testing ports" (the community lobby server's
+        // issues #6 and #7).
+        if (host.empty() || host.size() > kMaxHost || host == "0.0.0.0")
         {
             return false;
         }
@@ -224,6 +226,32 @@ namespace
             }
         }
         return {};
+    }
+
+    // Gameserver.cfg's NETWORK_PORT_TCP if it is `lobbyPort`, else 0. Creating a game on the network screen writes the
+    // lobby, its port and the mode into Gameserver.cfg (writeGameServerCfg, ENG 007EEE70) but leaves the game port as
+    // the file has it, and a game server on the lobby's port can't be reached (the community lobby server's issues #6
+    // and #7). The file is read again at most every 5 s while the screen is drawn.
+    uint32_t gamePortClash(uint32_t lobbyPort)
+    {
+        static uint64_t readAt = 0;
+        static uint32_t gamePort = 0;
+        const uint64_t now = GetTickCount64();
+        if (!readAt || now - readAt > 5000)
+        {
+            readAt = now;
+            gamePort = static_cast<uint32_t>(
+                std::strtoul(settingsValue(readFile(L"Gameserver.cfg"), "NETWORK_PORT_TCP").c_str(), nullptr, 10));
+        }
+        const bool clash = gamePort && gamePort == lobbyPort;
+        static bool logged = false;
+        if (clash && !logged)
+        {
+            LOG("Lobby: Gameserver.cfg's NETWORK_PORT_TCP {} is the lobby's port: games created here can't be joined",
+                gamePort);
+        }
+        logged = clash;
+        return clash ? gamePort : 0;
     }
 
     // The servers of a servers.json in the game folder ([{"IP": "...", "Port": 7066}, ...], another launcher's).
@@ -667,6 +695,12 @@ void LobbySelect::draw(cUI_Manager* manager, IDirect3DDevice7* device)
     }
     if (!g_open)
     {
+        if (const uint32_t clash = gamePortClash(any ? g_servers[g_chosen].port : kDefaultPort))
+        {
+            const std::wstring note = L"Gameserver.cfg: game port " + std::to_wstring(clash) +
+                L" is the lobby's, created games can't be joined";
+            text(note, center - font->textWidth(note.c_str()) / 2, top + kRow, kBad);
+        }
         return;
     }
 
