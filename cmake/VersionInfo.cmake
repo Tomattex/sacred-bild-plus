@@ -3,16 +3,21 @@
 # so the DLL version resources follow every commit and every edit. The header is only rewritten when its text changes,
 # so an unchanged state does not recompile the resource scripts.
 #
-# Per component (SB = ddraw.dll, SG = SacredGear.dll): SB_VER_MAJOR/MINOR/PATCH, SB_VER_STR ("0.2.9") and
-# SB_VER_FULL ("0.2.9-abc1234" or "0.2.9-abc1234-dirty"; just "0.2.9" when there is no git).
+# Per component (SB = ddraw.dll, SG = SacredGear.dll): SB_VER_MAJOR/MINOR/PATCH/REV, SB_VER_STR ("0.2.9") and
+# SB_VER_FULL ("0.2.9-abc1234" or "0.2.9-abc1234-dirty"; just "0.2.9" when there is no git). REV is the fourth part
+# (Sacred Gear's fork revision on the kirides Gear it is based on, 0.32.2.1), 0 for a three-part version.
 
 function(read_version file prefix out)
   file(STRINGS "${file}" line LIMIT_COUNT 1)
   string(STRIP "${line}" line)
-  if(NOT line MATCHES "^([0-9]+)\.([0-9]+)\.([0-9]+)$")
-    message(FATAL_ERROR "${file}: expected major.minor.patch, got '${line}'")
+  if(NOT line MATCHES "^([0-9]+)\.([0-9]+)\.([0-9]+)(\.([0-9]+))?$")
+    message(FATAL_ERROR "${file}: expected major.minor.patch[.revision], got '${line}'")
   endif()
-  set(text "#define ${prefix}_VER_MAJOR ${CMAKE_MATCH_1}\n#define ${prefix}_VER_MINOR ${CMAKE_MATCH_2}\n#define ${prefix}_VER_PATCH ${CMAKE_MATCH_3}\n#define ${prefix}_VER_STR \"${line}\"\n")
+  set(rev 0)
+  if(CMAKE_MATCH_5)
+    set(rev ${CMAKE_MATCH_5})
+  endif()
+  set(text "#define ${prefix}_VER_MAJOR ${CMAKE_MATCH_1}\n#define ${prefix}_VER_MINOR ${CMAKE_MATCH_2}\n#define ${prefix}_VER_PATCH ${CMAKE_MATCH_3}\n#define ${prefix}_VER_REV ${rev}\n#define ${prefix}_VER_STR \"${line}\"\n")
   set(${out} "${text}" PARENT_SCOPE)
   set(${prefix}_STR "${line}" PARENT_SCOPE)
 endfunction()

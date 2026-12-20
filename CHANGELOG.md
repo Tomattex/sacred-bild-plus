@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Sacred-Bild+ can be installed through the Gear Mod Manager from its own index (README, "Install"). Sacred Gear's
+  version follows the kirides Gear it is based on: 0.32.2.x.
+
 ### SacredBild
 
 - Runs with two more Sacred builds instead of passing them through: `SacredClosedNet.exe` (the Closed Net client of
