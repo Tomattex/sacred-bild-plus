@@ -8,6 +8,10 @@
   the community lobbies) and a Sacred Gold build from 30 Oct 2006 (PE timestamp `0x45463F00`). Neither shows the
   SacredBild+ label in the menu.
 - An exe it doesn't know starts on the system's DirectDraw instead of crashing at the intro movie.
+- Logging on to a lobby that doesn't answer (the community lobby server's way of refusing a banned player) shows a
+  note under "Connecting..." after 20 s; Cancel goes back.
+- The multiplayer menu warns in red when `Gameserver.cfg`'s game port is the lobby's, which keeps anyone from joining
+  a game created there; `0.0.0.0` is not taken as a lobby.
 
 ### Sacred Gear
 

@@ -50,6 +50,21 @@ game folder (another launcher's list). When an Internet screen opens, the chosen
 `Settings.cfg` from outside (another launcher) is taken over as the choice. With Sacred Gear, a realm chosen there
 (`gear.realm`) wins over this choice.
 
+The community lobby servers run [kryotek777/Sacred-Gold-LobbyServer](https://github.com/kryotek777/Sacred-Gold-LobbyServer).
+With it:
+
+- It refuses a banned player, and drops a request it fails on, without an answer: the game says "Connecting..." for
+  good. After 20 s without a word from the lobby a note under the box says so; Cancel goes back.
+- Creating a game writes the lobby and its port into `Gameserver.cfg`, but the game port stays the file's own
+  `NETWORK_PORT_TCP`. If that is the lobby's port (7066), nobody can join the game: the menu says so in red under the
+  lobby. `0.0.0.0` is not taken as a lobby.
+- Its guide asks for the MODEM/ISDN data flow (`NETWORK_SPEEDSETTINGS : 1`), because joining with LAN failed over the
+  internet. With SacredBild the LAN data flow joins as well (see `[Net] NoDelay`), and it keeps the ambient NPCs
+  that MODEM/ISDN players don't see.
+- The game itself already filters the game list by channel, marks games of another version with a red `!` (Join stays
+  off), can't join the `## ... ##` separators, whispers with `/w name text`, leaves a channel before entering
+  another, and joins a host behind the same router at its LAN address.
+
 ## Online games (matchmaker)
 
 Everyone sets `[Net] Matchmaker` to the same server and `Udp=1` (the settings window: Network page). The host creates
