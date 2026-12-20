@@ -13,7 +13,7 @@
         "win"
       ],
       "name": "Sacred-Bild+",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "author": "Tomattex",
       "description": "A fork of kirides' Sacred-Bild (ddraw.dll): Sacred Gold on a modern renderer (Direct3D 9, window scaling, controller support, UDP multiplayer) with more fixes and quality-of-life features.",
       "tags": [
@@ -41,7 +41,7 @@
         "win"
       ],
       "name": "Sacred Gear (Sacred-Bild+)",
-      "version": "0.10.1",
+      "version": "0.32.2.1",
       "author": "kirides, Tomattex",
       "description": "kirides' Lua mod kit for Sacred Gold (SacredGear.dll) as Sacred-Bild+ builds it, with its fixes: the version is the kirides Gear it is based on and a fourth number for the fork's revision. Runs next to Sacred-Bild+ or on its own; the Gear mods need it.",
       "tags": [
