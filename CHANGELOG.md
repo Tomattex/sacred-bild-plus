@@ -66,6 +66,9 @@
   Vilya, Wilbur, Shareefa, Prince Valor, Glubba; the hero answers once the companion has spoken), 13 quest
   voice-overs, two music cues of the main quest (the giant spider's fight, Khorad Nur) and Wilbur's first line when
   clicked.
+- The taskbar's Collect button no longer stays pressed after a click the hero refuses, e.g. while fighting (also in
+  the original game): only the hero's taking the order let the button up, so it stayed down and the next click only
+  let it up and sent nothing. It comes up after each click now, and each click sends the order.
 
 ### Sacred Gear
 
