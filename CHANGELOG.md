@@ -73,6 +73,10 @@
   the character window, over a creature under the cursor and in the kill statistics (also in the original game): the
   game showed half, as for two weapons, while their strikes deal it whole (a Dark Elf at her start showed 11-19 and
   struck for 23 to 25). What the strikes deal does not change.
+- The options' volume sliders are heard at once (also in the original game): the mouse wheel, Page Up / Page Down and
+  Home / End moved a slider and what OK saves, but the volume changed only while the left button was held on a slider,
+  or at the next start. Cancel and Esc put back the volumes the window opened with (they kept a volume dragged there),
+  and a held "-" or "+" moves at the pace of 60 frames a second (one step a frame before: 750 a second at 750 fps).
 
 ### Sacred Gear
 
