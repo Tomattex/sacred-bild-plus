@@ -48,6 +48,7 @@
 #include "game/skin_check.h"
 #include "game/sound_lock.h"
 #include "game/sound_voices.h"
+#include "game/sprite_frames.h"
 #include "game/sprite_quads.h"
 #include "game/inventory_cells.h"
 #include "game/static_placeholders.h"
@@ -218,6 +219,7 @@ void Sacred::installHooks()
     CombatMaster::install();
     DemonIllusion::install();
     LoadedEffects::install();
+    SpriteFrames::install();
     if (Config::debug.d3dStats)
     {
         WorldPasses::install();

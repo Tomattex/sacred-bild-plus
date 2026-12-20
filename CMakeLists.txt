@@ -118,6 +118,7 @@ set(DDRAW_SOURCES
   src/game/mapped_files.cpp
   src/game/ground_quads.cpp
   src/game/sprite_quads.cpp
+  src/game/sprite_frames.cpp
   src/game/inventory_cells.cpp
   src/game/item_sparkles.cpp
   src/game/key_layout.cpp

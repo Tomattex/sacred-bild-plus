@@ -4,6 +4,11 @@
 
 ### SacredBild
 
+- Animated objects keep their own pictures however long Windows has been running (also in the original game): a
+  banner turned into a corpse for moments, lava cracks ran the other way, waterfalls and signs blinked or showed
+  other things. The game picks such an object's frame from the milliseconds since Windows started, cut to a signed
+  32-bit number, which is negative from 24.9 days of Windows running on (a shutdown with Fast Startup doesn't start
+  the count again) for the next 24.9 days; the frames before the first one are other objects' sprites.
 - The game's letter keys work on any keyboard layout (also in the original game): it took them from the letter the
   layout types, so on a Russian, Ukrainian or Greek layout the potions' Q W E R, the collect's A, the pause's P and
   the windows' keys (I, C, M...) did nothing until the input language was English. A letter key now counts as its

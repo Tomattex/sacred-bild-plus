@@ -142,6 +142,8 @@ HOOKS = {
     # loaded_effects.cpp
     0x005A61A0: ('cObjectFX event', 2),
     0x005FE8D0: ('cObjectManager stamp of (called)', 1),
+    # sprite_frames.cpp: the call-site redirect target (the replacement takes the same two 64-bit numbers)
+    0x0084A220: ('__alldiv (called)', 4),
 }
 
 # The typed functions in src/game/sacred_addr.h (Thiscall<R(Self, Args...)> / Cdecl<R(Args...)>, with "ENG address"
