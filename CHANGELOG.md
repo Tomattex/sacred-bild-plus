@@ -67,6 +67,10 @@
   alone, for the rest of its life, because the end of a flash took the creature's mark off under the wrong effect
   type. One flash still shows at a time; in a test where every hit was critical, 7 of 15 hits on the hero in 90 s
   flashed, where 1 of 24 did.
+- Quitting after creatures had died no longer hangs or crashes on the way out (also in the original game): the end
+  took Granny, the animation library, down after freeing the models, and the heap broke there. It is left to the
+  process's end now. In tests, quitting after twelve ogres and trolls were killed broke 5 times of 12 before (2 hangs,
+  3 crashes) and 0 of 9 now.
 
 ### Sacred Gear
 

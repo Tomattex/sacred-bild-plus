@@ -38,6 +38,7 @@
 #include "game/loaded_effects.h"
 #include "game/art_keys.h"
 #include "game/critical_flash.h"
+#include "game/exit_granny.h"
 #include "game/multi_instance.h"
 #include "game/art_timers.h"
 #include "game/potion_counts.h"
@@ -222,6 +223,7 @@ void Sacred::installHooks()
     LoadedEffects::install();
     ArtKeys::install();
     CriticalFlash::install();
+    ExitGranny::install();
     if (Config::debug.d3dStats)
     {
         WorldPasses::install();
