@@ -148,6 +148,10 @@ HOOKS = {
     # loaded_clips.cpp: what the replay calls through the model's virtual play
     0x005930B0: ('cCreature::play (called)', 3),
     0x0044A6C0: ('cModel::play (called)', 3),
+    # spell_zones.cpp
+    0x00619BF0: ('cEngine::save', 1),
+    0x0061B6F0: ('cEngine::load', 2),
+    0x00529780: ('spell zones grow (called)', 5),
 }
 
 # The typed functions in src/game/sacred_addr.h (Thiscall<R(Self, Args...)> / Cdecl<R(Args...)>, with "ENG address"

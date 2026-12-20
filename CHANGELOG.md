@@ -69,6 +69,11 @@
 - After loading a savegame, the moves under way when it was saved (a strike, a cast, a creature's fall) play at
   their own speed again (also in the original game): the load played each again too fast, 1.25 times for most, the
   game's speed and the move's own factor counted twice.
+- The spells' zones on the ground last through a savegame (also in the original game): the Battle Mage's banishing
+  circle, the ring of frost and the Dark Elf's fog trap act on the creatures stepping in through a list of zones that
+  savegames didn't keep, so after a load their runes, icebergs or fog stood over a ground that did nothing. The
+  zones and their seconds left go into a small file next to the savegame (Save\GAMEnn.PAK.zones) and come back with
+  it.
 
 ### Sacred Gear
 
