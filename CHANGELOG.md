@@ -16,6 +16,7 @@
 ### Sacred Gear
 
 - Mod screens take mouse clicks in the 30 Oct 2006 build too.
+- A controlled companion speaks its own class's voice lines, and abilities ordered to a companion start its cooldown.
 
 ## 0.6.0
 
