@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.1
 
 - Sacred-Bild+ can be installed through the Gear Mod Manager from its own index (see "Install" in the README). Sacred
   Gear's version number now follows the kirides Gear it is based on (0.32.2.x).
@@ -17,7 +17,7 @@
 - The multiplayer menu warns in red when `Gameserver.cfg` uses the lobby's port as the game port, which keeps anyone
   from joining the games you create. `0.0.0.0` is no longer accepted as a lobby address.
 
-### Sacred Gear
+### Sacred Gear 0.32.2.1
 
 - Mod screens now take mouse clicks with the 30 Oct 2006 build too.
 - When you control a companion, its voice lines match its class, and abilities you order a companion to use start
