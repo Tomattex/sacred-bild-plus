@@ -75,6 +75,10 @@
 - Whisky Supplier can be finished after Pure Water (also in the original game): once a whisky barrel of Pure Water was
   picked up, the scripts counted a whisky barrel lying anywhere as the hero's, so the barman bought one at every talk
   (1000 gold each time) and the quest never came to its end. An item counts now only where the hero holds it.
+- Scripts that take the hero somewhere take a hero on horseback too (also in the original game): they moved the horse,
+  which carries its rider, and where the horse can't go, into a cave or a dungeon, nothing moved while the script went
+  on as if it had: riding onto H'Runga'zz's altar used the ritual up without taking the hero to the god. The hero gets
+  off now and goes alone; the horse waits where it stood and stays the hero's.
 
 ### Sacred Gear
 
