@@ -17,6 +17,8 @@ SACRED_DE = os.environ.get('SACRED_DE', r'B:\Spiele\GOG Games\Sacred Gold\sacred
 # Sacred ReBorn: the German exe with patched code (same PE timestamp) and its own cTextTable_load.
 SACRED_REBORN = os.environ.get('SACRED_REBORN', r'B:\Spiele\GOG Games\sacred gold ReBorn\SacredReborn.exe')
 GAMESERVER_REBORN = os.environ.get('GAMESERVER_REBORN', r'B:\Spiele\GOG Games\sacred gold ReBorn\SacredReborn Gameserver.exe')
+# SacredClosedNet.exe: a third-party Sacred 1.x build from 2005 (older code than the others; Sacred Gear never runs in it, but SacredBild does).
+SACRED_CLOSEDNET = os.environ.get('SACRED_CLOSEDNET', r'B:\Spiele\GOG Games\sacred gold GOG\SacredClosedNet.exe')
 GAMESERVER_DE = os.environ.get('GAMESERVER_DE', r'B:\Spiele\GOG Games\Sacred Gold\gameserver.exe')
 
 
@@ -68,7 +70,7 @@ SACRED = [
     ('cEngine_receiveEvent', 0x00618090, 'func'),
     ('worldMouseTileAtCall', 0x0061746E, 'code'),
     ('cEventMouseDown_vtable', 0x0089704C, 'data'),
-    ('cEventMouseUp_vtable', 0x00899248, 'data'),
+    ('cEventMouseUp_vtable', 0x00899248, 'data', 0x00812719),   # mov [esp+60h], vtable: the other site differs in SacredClosedNet.exe and the 45463F00 build
     # world-side reads of the cursor (ui_canvas): calls to cMouse::getX / getY / instance
     *[(f'worldGetXCalls[{n}]', a, 'code') for n, a in enumerate((0x00611F54, 0x00611F9D, 0x0061273C, 0x006127C8, 0x00617DFC, 0x00617E69))],
     *[(f'worldGetYCalls[{n}]', a, 'code') for n, a in enumerate((0x00611F47, 0x00611F90, 0x0061274D, 0x006127D9, 0x00617E0D, 0x00617E5C))],
@@ -229,8 +231,11 @@ GAMESERVER = [
 ]
 
 
-# Not found in ReBorn, whose cTextTable_load reads the language files itself (see Language::install).
-OPTIONAL = {'cTextTable_load', 'textTableAllocCall'}
+# Not found in ReBorn, whose cTextTable_load reads the language files itself (see Language::install), nor in
+# SacredClosedNet.exe, whose text loading is different code: the language setting stays off there. Without
+# menuVersionPosition (SacredClosedNet.exe, the 45463F00 build) the menu shows no SacredBild+ label.
+OPTIONAL = {'cTextTable_load', 'textTableAllocCall', 'menuVersionPosition'}
+OPTIONAL_SKIP = {SACRED_REBORN, SACRED_CLOSEDNET}
 
 
 def resolve(ref, others, name, va, kind, start=None):
@@ -272,8 +277,8 @@ def emit(path, header, namespace, entries, ref, others, table):
         name, va, kind = e[:3]
         start = e[3] if len(e) > 3 else None
         is_optional = name in OPTIONAL
-        # An optional entry need not exist in ReBorn; the C++ side leaves the feature off when it is not found.
-        builds = [o for o in others if not (is_optional and o.path == SACRED_REBORN)]
+        # An optional entry need not exist in ReBorn or SacredClosedNet.exe; the C++ side leaves the feature off when it is not found.
+        builds = [o for o in others if not (is_optional and o.path in OPTIONAL_SKIP)]
         r = resolve(ref, builds, name, va, kind, start)
         if not r:
             failed.append(name)
@@ -300,7 +305,7 @@ def emit(path, header, namespace, entries, ref, others, table):
 
 
 def main():
-    sacred = sigs.Image(SACRED_ENG, _A), other_builds(SACRED_DE, SACRED_REBORN)
+    sacred = sigs.Image(SACRED_ENG, _A), other_builds(SACRED_DE, SACRED_REBORN, SACRED_CLOSEDNET)
     server = sigs.Image(GAMESERVER_ENG), other_builds(GAMESERVER_DE, GAMESERVER_REBORN)
     report = {}
     r, f1 = emit('src/game/sacred_sigs.inc', '', 'Sacred::Addr', SACRED, *sacred, 'kAddressSigs')

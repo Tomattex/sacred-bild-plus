@@ -1,4 +1,5 @@
 #include "config.h"
+#include "config/ddraw.h"
 #include "crash_dump.h"
 #include "instance.h"
 #include "log.h"
@@ -62,11 +63,18 @@ namespace
     // From here on everything reads the settings (config/).
     bool startGame(const std::wstring& gameDir)
     {
+        // Without its hooks the Direct3D 9 backend can't play the intro movies (the game's DirectShow path needs
+        // DirectDraw interfaces it lacks and crashed in amstream.dll), so an unknown build gets the chained ddraw.
+        const bool supported = Sacred::resolveAddresses();
+        if (!supported)
+        {
+            Config::ddraw.d3d9 = false;
+        }
         if (!Proxy::init(gameDir))
         {
             return false;
         }
-        if (Sacred::resolveAddresses())
+        if (supported)
         {
             Sacred::installHooks();
         }
