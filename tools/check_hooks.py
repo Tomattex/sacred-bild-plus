@@ -123,8 +123,9 @@ HOOKS = {
     # object_refs.cpp: the call-site redirect target (the replacement takes no stack arguments) and the request
     0x007E4390: ('cNetPlayers::pump', 0),
     0x00600E20: ('cObjectManager::requestRefs (called)', 1),
-    # quest_items.cpp
+    # quest_items.cpp: the hook and what the load's repair calls (cEngine::loadSavegame is hooked, listed below)
     0x005D8490: ('cInventoryEntry::hasMainQuestItem', 2),
+    0x005D8280: ('cInventoryEntry::addMainQuestItem (called)', 3),
     # quest_drops.cpp: the hook and what it calls
     0x004B06D0: ('script drop roll', 1),
     0x00427920: ('cTypes::carriable (called)', 1),
@@ -179,6 +180,8 @@ HOOKS = {
     # hero_remarks.cpp: the call-site redirect target (the replacement takes the index) and what it calls
     0x0061DB10: ('cAreas::isPacified (called)', 1),
     0x00602250: ('regionOfArea (called, cdecl)', 0),
+    # gpu_skin.cpp
+    0x00767FB0: ('cParticleSystem model points', 4),
     # loaded_corpses.cpp
     0x0054B3D0: ('cCreature record', 3),
     0x0053ECA0: ('cCreature dying action', 0),

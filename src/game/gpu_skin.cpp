@@ -7,6 +7,8 @@
 #include "config/render.h"
 #include "log.h"
 #include "patch.h"
+#include "sacred/address.h"
+#include "sig.h"
 
 #include <intrin.h>
 #include <algorithm>
@@ -37,6 +39,31 @@ namespace
     uintptr_t g_renderReturn = 0;   // the rendering path's deform call returns here
     bool g_active = false;
     std::atomic<bool> g_gpuUsable{true};    // false once the backend can't skin: deforms are no longer left to it
+
+    // Particle systems that emit from a body (a vanishing corpse's glow and sparkles, among others) pick their points
+    // in cParticleSystem's model points (ENG 00767FB0, thiscall, four stack arguments): it locks the model's rendering
+    // states, which deforms through the rendering path, and reads the positions on the CPU. Granny deforms every
+    // model into one shared output buffer, so a deform left to the GPU there left the positions of the last model
+    // skinned on the CPU, another character: the effect showed on that character. Its deforms are done in full.
+    Sacred::Thiscall<uint32_t(void* system, uint32_t a, uint32_t b, uint32_t c, uint32_t d)> g_modelPoints{};
+    decltype(g_modelPoints)::Ptr g_origModelPoints = nullptr;
+    thread_local int t_modelPoints = 0;     // inside the model points on this thread
+
+    const Sig::Entry kSigs[] = {
+        // `sub esp, 0FCh; push ebx; push ebp; push esi; mov esi, [esp+110h]; push edi; mov edi, [esp+110h];
+        // mov ebx, ecx; xor ebp, ebp`
+        {"cParticleSystem_modelPoints",
+            "81 EC FC 00 00 00 53 55 56 8B B4 24 10 01 00 00 57 8B BC 24 10 01 00 00 8B D9 33 ED", 0,
+            Sig::Take::Match, &g_modelPoints},
+    };
+
+    uint32_t __fastcall modelPoints(void* system, void* edx, uint32_t a, uint32_t b, uint32_t c, uint32_t d)
+    {
+        ++t_modelPoints;
+        const uint32_t result = g_origModelPoints(system, edx, a, b, c, d);
+        --t_modelPoints;
+        return result;
+    }
 
     // A Granny mesh as analysed for the shader: per vertex up to four bones (binding indices) and weights.
     struct MeshInfo
@@ -464,7 +491,8 @@ namespace
         // (deforms and draws of the render path are on the render thread, one after the other). Its mesh info is the
         // one of this mesh nearly always (a buffer belongs to one piece), which saves the lookup by mesh.
         std::shared_ptr<Pending> p;
-        if (render && positions && normals == wantNormals && g_gpuUsable.load(std::memory_order_relaxed))
+        if (render && !t_modelPoints && positions && normals == wantNormals &&
+            g_gpuUsable.load(std::memory_order_relaxed))
         {
             std::scoped_lock lock(g_mutex);
             const auto it = g_pending.find(reinterpret_cast<const void*>(positionsOut[1]));
@@ -768,6 +796,11 @@ void GpuSkin::install()
     g_active = true;
     LOG("GPU skinning: on, characters are skinned in a vertex shader (Granny's deform at granny.dll + {:x})",
         deform - reinterpret_cast<uintptr_t>(GetModuleHandleW(L"granny.dll")));
+    if (Sig::resolve(kSigs) != 0 ||
+        !Patch::hook(g_origModelPoints, g_modelPoints, &modelPoints, "cParticleSystem model points"))
+    {
+        LOG("GPU skinning: the particles' points on a body are not there, such effects may show on another character");
+    }
 
     // Skipped poses rely on the deform hook to pose a skeleton that is drawn after all.
     g_poseInterval = static_cast<uint32_t>(std::max(Config::render.offscreenPoses, 1));
