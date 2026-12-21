@@ -121,9 +121,10 @@ namespace
         {"scriptQuests", "A1 ?? ?? ?? ?? 8B 8C 24 44 02 00 00 3B 08 74 10", 1, Sig::Take::Abs32, &g_quests},
         {"questItemNetworkGame", "38 1D ?? ?? ?? ?? 74 0A E8 ?? ?? ?? ?? 38 58 01 74 63 8B 4E 38", 2, Sig::Take::Abs32,
             &g_network},
-        {"questItemSavegameLoad",
-            "6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00 50 64 89 25 00 00 00 00 81 EC 40 0F 00 00 53 55 56 57 8B F9 33 DB", 0,
-            Sig::Take::Match, &g_load},
+        // Through the render thread's call to it (`lea eax, [esp+4]; push 0; push eax; mov ecx, esi; call load`): region
+        // kills and spell zones hook the loader too, and a hooked function's first bytes no longer match.
+        {"questItemSavegameLoad", "8D 44 24 04 6A 00 50 8B CE E8 ?? ?? ?? ?? 8B 4E 54 80 E5 FD", 10, Sig::Take::Rel32,
+            &g_load},
     };
 
     bool __fastcall has(QuestItemList* list, void*, uint32_t item, uint32_t key)
