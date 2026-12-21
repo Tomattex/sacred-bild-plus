@@ -179,6 +179,8 @@ HOOKS = {
     # hero_remarks.cpp: the call-site redirect target (the replacement takes the index) and what it calls
     0x0061DB10: ('cAreas::isPacified (called)', 1),
     0x00602250: ('regionOfArea (called, cdecl)', 0),
+    # gpu_skin.cpp
+    0x00767FB0: ('cParticleSystem model points', 4),
     # loaded_corpses.cpp
     0x0054B3D0: ('cCreature record', 3),
     0x0053ECA0: ('cCreature dying action', 0),

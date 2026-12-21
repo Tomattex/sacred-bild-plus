@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### SacredBild
+
+- With `[Render] GpuSkinning`, the white glow and green sparkles of a corpse that vanishes appear on the corpse
+  again. Before, they showed on your hero, your companions or other characters nearby, and so did other effects that
+  cover a body.
+
 ### Sacred Gear
 
 - With the Steam version, Sacred Gear again updates the weather at most 60 times a second, which saves work at high
