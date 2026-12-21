@@ -7,6 +7,9 @@
 - Savegames hit by the "Riddle in the Desert" bug get their lost quest items back when loaded, so Whispers in the
   Wind, The Painting, Where is the Blacksmith? and The Book of Wisdom can be finished again. This works for quests that
   are still open.
+- With `[Render] GpuSkinning`, the white glow and green sparkles of a corpse that vanishes appear on the corpse
+  again. Before, they showed on your hero, your companions or other characters nearby, and so did other effects that
+  cover a body.
 
 ### Sacred Gear
 
