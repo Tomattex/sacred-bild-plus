@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### SacredBild
+
+- Savegames hit by the "Riddle in the Desert" bug get their lost quest items back when loaded, so Whispers in the
+  Wind, The Painting, Where is the Blacksmith? and The Book of Wisdom can be finished again. This works for quests that
+  are still open.
+
 ### Sacred Gear
 
 - With the Steam version, Sacred Gear again updates the weather at most 60 times a second, which saves work at high

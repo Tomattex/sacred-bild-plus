@@ -54,7 +54,7 @@ It's AI-assisted, as you'd expect.
 - The controller, text box editing, mouse wheel zoom and the lobby switcher also work at 1024x768.
 - An unknown `Sacred.exe` no longer crashes at the intro; it runs without SacredBild's changes.
 - Quest items are added to the quest log again after "The Riddle in the Desert", so the quests after it can be
-  finished.
+  finished. Savegames that already lost such an item get it back when loaded.
 - Saving no longer crashes the game late in long playthroughs.
 - Companions say their click lines in every language, and battle cries that never played now play.
 - Above 60 FPS, monsters no longer notice you from farther away, the survival bonus no longer runs slow, and floating
