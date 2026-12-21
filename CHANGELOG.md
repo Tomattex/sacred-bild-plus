@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.2
 
 ### SacredBild
 
@@ -11,7 +11,7 @@
   again. Before, they showed on your hero, your companions or other characters nearby, and so did other effects that
   cover a body.
 
-### Sacred Gear
+### Sacred Gear 0.32.2.2
 
 - With the Steam version, Sacred Gear again updates the weather at most 60 times a second, which saves work at high
   frame rates.

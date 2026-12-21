@@ -70,6 +70,7 @@ It's AI-assisted, as you'd expect.
 - Snow stops again, and rain is no longer heard in dungeons.
 - Critical hits flash every time.
 - Animated objects no longer show wrong frames after weeks of Windows uptime.
+- The glow of a corpse that vanishes shows on the corpse, not on your hero or companions.
 - Hotkeys work on any keyboard layout.
 - Sounds that never played now play, and the hero's remarks about armor, weapons and regions are correct.
 - Claws and gloves show their full damage.
