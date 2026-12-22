@@ -21,16 +21,16 @@
         "controller",
         "multiplayer"
       ],
-      "thumbnail": "https://raw.githubusercontent.com/Tomattex/sacred-bild-plus/main/docs/images/mod-index-sacred-bild.png",
+      "thumbnail": "https://raw.githubusercontent.com/Tomattex/sacred-bild-plus/af580c489ed4a6282d74388f9a462440b531c818/docs/images/mod-index-sacred-bild.png",
       "install": {
         "files": [
           "ddraw.dll"
         ]
       },
       "download": {
-        "github": "Tomattex/sacred-bild-plus",
-        "asset": "SacredBild-v*.zip",
-        "prerelease": true
+        "url": "https://github.com/Tomattex/sacred-bild-plus/releases/download/v0.6.2/SacredBild-v0.6.2.zip",
+        "version": "v0.6.2",
+        "sha256": "48d3683c55f68fc5173509b0821bfbfdbe9bffa5567219a30e8bdf44697270eb"
       }
     },
     {
@@ -47,16 +47,16 @@
       "tags": [
         "tools"
       ],
-      "thumbnail": "https://raw.githubusercontent.com/Tomattex/sacred-bild-plus/main/docs/images/mod-index-sacred-gear.png",
+      "thumbnail": "https://raw.githubusercontent.com/Tomattex/sacred-bild-plus/af580c489ed4a6282d74388f9a462440b531c818/docs/images/mod-index-sacred-gear.png",
       "install": {
         "files": [
           "SacredGear.dll"
         ]
       },
       "download": {
-        "github": "Tomattex/sacred-bild-plus",
-        "asset": "SacredGear-v*.zip",
-        "prerelease": true
+        "url": "https://github.com/Tomattex/sacred-bild-plus/releases/download/v0.6.2/SacredGear-v0.32.2.2.zip",
+        "version": "v0.6.2",
+        "sha256": "4345b856a7a1de236899fbcb783dab13ce2018401b8580da972bb320b6f2146a"
       }
     }
   ],
