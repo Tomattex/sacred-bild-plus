@@ -1,5 +1,5 @@
 """Tests for tools/bump_versions.py and tools/make_mod_index.py: python tools/test_bump_versions.py (builds throw-away git repositories)."""
-import contextlib, io, json, os, subprocess, sys, tempfile, unittest
+import contextlib, hashlib, io, json, os, subprocess, sys, tempfile, unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bump_versions as bv
@@ -233,7 +233,7 @@ class IndexTests(unittest.TestCase):
         # ddraw.dll has an id of its own; Sacred Gear keeps the id the Gear mods require.
         self.assertEqual([(m['id'], m['kind'], m['version']) for m in index['mods']], [('sacred-bild-plus', 'plugin', '1.2.3'), ('sacred-gear', 'plugin', '0.9')])
         self.assertEqual(index['mods'][0]['install'], {'files': ['ddraw.dll']})
-        self.assertEqual({m['download']['github'] for m in index['mods']}, {'Tomattex/sacred-bild-plus'})
+        self.assertNotIn('download', index['mods'][0])  # nothing released yet: no address to name
         r.write(BILD, '1.2.4\n')
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(mi.main(['--repo', r.dir, '--check']), 1)
@@ -241,6 +241,34 @@ class IndexTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(mi.main(['--repo', r.dir]), 0)
         self.assertEqual(json.loads(r.read('mod-index.json'))['mods'][1]['version'], '0.32.2.1')
+
+    def test_a_release_pins_the_downloads_and_a_bump_keeps_them(self):
+        r = Repo()
+        self.addCleanup(r.tmp.cleanup)
+        r.commit('start', {BILD: '1.2.3\n', GEAR: '0.32.2.1\n'})
+        assets = os.path.join(r.dir, 'out')
+        os.makedirs(assets)
+        for name, data in (('SacredBild-v1.2.3.zip', b'bild'), ('SacredGear-v0.32.2.1.zip', b'gear')):
+            with open(os.path.join(assets, name), 'wb') as fh:
+                fh.write(data)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(mi.main(['--repo', r.dir, '--release-tag', 'v1.2.3', '--release-sha', 'abc', '--assets', assets]), 0)
+        bild = json.loads(r.read('mod-index.json'))['mods'][0]
+        # the manager reads only an exact address (download.github is skipped as "no usable download")
+        self.assertEqual(bild['download'], {'url': 'https://github.com/Tomattex/sacred-bild-plus/releases/download/v1.2.3/SacredBild-v1.2.3.zip',
+                                            'version': 'v1.2.3', 'sha256': hashlib.sha256(b'bild').hexdigest()})
+        self.assertIn('/Tomattex/sacred-bild-plus/abc/docs/images/', bild['thumbnail'])
+        # a bump alone offers nothing before its files exist
+        r.write(BILD, '1.2.4\n')
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(mi.main(['--repo', r.dir, '--check']), 0)
+        os.rename(os.path.join(assets, 'SacredBild-v1.2.3.zip'), os.path.join(assets, 'SacredBild-v1.2.4.zip'))
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(mi.main(['--repo', r.dir, '--release-tag', 'v1.2.4', '--release-sha', 'def', '--assets', assets]), 0)
+        bild, gear = json.loads(r.read('mod-index.json'))['mods']
+        self.assertEqual((bild['version'], bild['download']['version']), ('1.2.4', 'v1.2.4'))
+        self.assertEqual([(v['version'], v['download']['version']) for v in bild['versions']], [('1.2.3', 'v1.2.3')])
+        self.assertNotIn('versions', gear)  # the same Gear under a newer tag
 
 
 if __name__ == '__main__':

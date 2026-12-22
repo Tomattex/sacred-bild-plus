@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The Gear Mod Manager can install Sacred-Bild+ and its Sacred Gear again. It skipped both with "it has no usable
+  download", because the index named the downloads in a form the manager no longer reads.
+
 ## 0.6.2
 
 ### SacredBild

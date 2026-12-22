@@ -59,10 +59,17 @@ on every commit would make every feature branch conflict on the version file.
 
 ## Mod index
 
-`mod-index.json` (schema 1, see the Gear Mod Manager's `docs/ModIndex.md`) lists both DLLs as `kind: plugin` items for the manager and
-points it at this fork's release assets (`download.github` plus an asset pattern; pre-releases count too). It also follows the index of
-the Gear mods. `tools/make_mod_index.py` generates it from the version files; edit the item table in that script for descriptions, tags
-or install rules.
+`mod-index.json` (schema 1, see the Gear Mod Manager's `docs/ModIndex.md`) lists both DLLs as `kind: plugin` items for the manager. The
+manager only downloads an exact address with its `sha256` (it skips an item with the old `download.github` form as "no usable download"),
+so each item's `download.url` is a zip of one published release. After the release's zips are up, point the index at them and commit it:
+
+```
+python tools/make_mod_index.py --release-tag v<SacredBild version> --release-sha <released commit> --assets <folder with the zips>
+```
+
+That run also pins the thumbnails to the released commit and keeps the release before as an older version the manager can install.
+Other runs (the bump's refresh) keep those fields, so a version bump alone does not offer an update before the files exist. The index also
+follows the index of the Gear mods. Edit the item table in `tools/make_mod_index.py` for descriptions, tags or install rules.
 
 Ids: `ddraw.dll` is `sacred-bild-plus`, so the manager never takes kirides' `sacred-bild` for it (both own `ddraw.dll`: it asks the
 player to swap). Sacred Gear stays `sacred-gear`, the id every Gear mod requires. When two sources offer an id, the manager uses the
