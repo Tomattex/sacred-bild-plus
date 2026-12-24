@@ -67,6 +67,10 @@ It's AI-assisted, as you'd expect.
 - Two quests whose items drop from the same monster can both be finished; "Whisky Supplier" can be finished after
   "Pure Water".
 - Quest teleports work on horseback, and each region's kill count is saved with the savegame.
+- Adelina and Anya offer to join you again once their region is at peace, which Underworld broke.
+- Doors and chests stay in their proper place after you load and save several times.
+- Your hero no longer ignores clicks on an enemy made during a strike, or a quick double click that you hold.
+- The cursor stays on the enemy you attack when the game's option for that is on.
 - Snow stops again, and rain is no longer heard in dungeons.
 - Critical hits flash every time.
 - Animated objects no longer show wrong frames after weeks of Windows uptime.

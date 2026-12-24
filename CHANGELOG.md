@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.3
 
 ### SacredBild
 
@@ -21,7 +21,7 @@
   and stopped.
 - Adelina and Anya offer to join you again once their region is at peace. Since Underworld they asked for more finished
   quests than their regions have, so you could never take them along. This also works with your existing savegames, in
-  single player.
+  single player. Thanks to MaxwellKonc for the report (#1).
 
 ### Mod manager
 
