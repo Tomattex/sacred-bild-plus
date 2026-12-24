@@ -15,6 +15,10 @@
 - With the game's option that keeps the cursor on the enemy you attack, the cursor no longer slides down and to the
   right while the hero runs to the enemy. The original game does this when zoomed out, and the higher the frame rate,
   the worse it got. The cursor also stays on its spot when you zoom meanwhile.
+- Your hero no longer ignores a click on an enemy that you make in the middle of a melee strike, and attacks after the
+  strike. This also goes for a combat art that isn't ready yet. The original game forgot these clicks.
+- Your hero keeps attacking when you click twice quickly and hold the button. In the original game the hero struck once
+  and stopped.
 
 ### Mod manager
 

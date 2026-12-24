@@ -1,5 +1,6 @@
 #include "game/focus.h"
 #include "bild_gear.h"
+#include "game/attack_clicks.h"
 #include "game/cast_key.h"
 #include "game/chat_history.h"
 #include "game/controller.h"
@@ -235,6 +236,7 @@ namespace
             return 0;
         }
         KeyLayout::message(message, wParam, lParam);
+        AttackClicks::message(message);
         return CallWindowProcA(g_origWindowProc.load(), window, message, wParam, lParam);
     }
 
