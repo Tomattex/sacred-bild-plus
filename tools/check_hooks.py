@@ -188,6 +188,8 @@ HOOKS = {
     # loaded_clips.cpp: what the replay calls through the model's virtual play
     0x005930B0: ('cCreature::play (called)', 3),
     0x0044A6C0: ('cModel::play (called)', 3),
+    # loaded_doors.cpp
+    0x0044FC50: ('cObject3D record', 3),
     # spell_zones.cpp (and cEngine::writeSavegame / loadSavegame above)
     0x00529780: ('spell zones grow (called)', 5),
     # loaded_loops.cpp: the hook, the call-site redirect target (the replacement takes the event's 10 arguments) and

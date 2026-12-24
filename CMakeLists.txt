@@ -118,6 +118,7 @@ set(DDRAW_SOURCES
   src/game/quest_lines.cpp
   src/game/loaded_corpses.cpp
   src/game/loaded_clips.cpp
+  src/game/loaded_doors.cpp
   src/game/spell_zones.cpp
   src/game/loaded_loops.cpp
   src/game/open_wounds.cpp

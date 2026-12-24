@@ -54,6 +54,7 @@
 #include "game/quest_lines.h"
 #include "game/loaded_corpses.h"
 #include "game/loaded_clips.h"
+#include "game/loaded_doors.h"
 #include "game/spell_zones.h"
 #include "game/loaded_loops.h"
 #include "game/multi_instance.h"
@@ -261,6 +262,7 @@ void Sacred::installHooks()
     QuestLines::install();
     LoadedCorpses::install();
     LoadedClips::install();
+    LoadedDoors::install();
     SpellZones::install();
     LoadedLoops::install();
     OpenWounds::install();

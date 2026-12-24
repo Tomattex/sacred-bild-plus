@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### SacredBild
+
+- Doors and chests no longer end up beside their proper place after you load and save a few times. The original game
+  lost the exact position of the doors you hadn't been near since the last load. Savegames that already have misplaced
+  doors are repaired when you load them.
+
+### Mod manager
+
 - The Gear Mod Manager can install Sacred-Bild+ and its Sacred Gear again. It skipped both with "it has no usable
   download", because the index named the downloads in a form the manager no longer reads.
 
