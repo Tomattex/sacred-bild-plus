@@ -14,7 +14,7 @@
 - When you paste coloured text into a name, the rest of the name keeps its own colour.
 - With the game's option that keeps the cursor on the enemy you attack, the cursor no longer slides down and to the
   right while the hero runs to the enemy. The original game does this when zoomed out, and the higher the frame rate,
-  the worse it got.
+  the worse it got. The cursor also stays on its spot when you zoom meanwhile.
 
 ### Mod manager
 

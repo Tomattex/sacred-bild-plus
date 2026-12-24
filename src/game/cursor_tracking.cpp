@@ -1,10 +1,15 @@
 #include "game/cursor_tracking.h"
 
+#include "game/focus.h"
+#include "game/resolution.h"
 #include "log.h"
 #include "patch.h"
 #include "sacred/world.h"
 #include "sig.h"
 
+#include <windows.h>
+
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 
@@ -12,7 +17,8 @@ namespace
 {
     // In cEngine_scrollViewAndWarpCursor (ENG 006105B0), the only place that moves the cursor: `fild [way]; fdiv st(1)`
     // (the view's way over the zoom), `call __ftol` for x (ENG 00610713) and y (0061073D), added to the cursor; esi is
-    // the view, the position asked for the function's x and y. For y, zoomed out, a part of half a pixel or more then
+    // the view. The function's x and y (its esp + 0DCh, 0E0h then) are the position asked for the view, the cursor from
+    // GetCursorPos is at esp + 1Ch, 20h. For y, zoomed out, a part of half a pixel or more then
     // counts as one, which a negative one never is; that rounding's `jne` (00610759, not zoomed out) becomes a `jmp`.
     uintptr_t g_ftolX = 0, g_ftolY = 0, g_noRounding = 0;
     constexpr const char* kY =
@@ -23,17 +29,45 @@ namespace
         {"cursorTrackRounding", kY, 30, Sig::Take::Match, &g_noRounding},
     };
 
+    constexpr int kAsked = 0xDC / 4, kCursor = 0x1C / 4;    // of the function's frame, y after x
+
     // What the cursor still has to go, below half a pixel.
     double g_rest[2] = {};
+    // The zoom at the last frame that moved the cursor, and what it became since: around the middle of the screen, the
+    // cursor's spot of the world goes that much closer or further.
+    float g_zoom = 0.0f;
+    double g_scale = 1.0;
+    DWORD g_movedAt = 0;
+    constexpr DWORD kPause = 100;       // ms: the frames before are another run's
+    constexpr int kMargin = 8;          // pixels: zooming in doesn't take the cursor out of the window
 
-    int32_t __cdecl step(double way, uint32_t axis, int32_t asked, const Sacred::cWorldView* view)
+    int32_t __cdecl step(double way, uint32_t axis, const int32_t* frame, const Sacred::cWorldView* view)
     {
+        if (axis == 0)
+        {
+            const DWORD now = GetTickCount();
+            g_scale = now - g_movedAt <= kPause && view->zoom > 0.0f ? g_zoom / view->zoom : 1.0;
+            g_zoom = view->zoom;
+            g_movedAt = now;
+        }
         // Zoomed out, the view takes the next even position (ENG 0062A656), whichever way it goes.
-        if (view->zoom > 1.0f && (asked & 1))
+        if (view->zoom > 1.0f && (frame[kAsked + axis] & 1))
         {
             way -= 1.0 / view->zoom;
         }
-        const double whole = way + g_rest[axis];
+        double whole = way + g_rest[axis];
+        if (g_scale != 1.0)
+        {
+            POINT origin = {};
+            ClientToScreen(Focus::window(), &origin);
+            const int size = axis == 0 ? Resolution::width() : Resolution::height();
+            const int at = frame[kCursor + axis] - (axis == 0 ? origin.x : origin.y);
+            whole += (at + g_rest[axis] - size / 2) * (g_scale - 1.0);
+            if (at >= kMargin && at < size - kMargin)
+            {
+                whole = std::clamp<double>(whole, kMargin - at, size - 1 - kMargin - at);
+            }
+        }
         if (!(std::fabs(whole) < 1e6))
         {
             g_rest[axis] = 0.0;
@@ -51,7 +85,8 @@ namespace
         {
             push ecx
             push esi
-            push dword ptr [esp + 0E8h]
+            lea eax, [esp + 0Ch]
+            push eax
             push 0
             sub esp, 8
             fstp qword ptr [esp]
@@ -68,7 +103,8 @@ namespace
         {
             push ecx
             push esi
-            push dword ptr [esp + 0ECh]
+            lea eax, [esp + 0Ch]
+            push eax
             push 1
             sub esp, 8
             fstp qword ptr [esp]
