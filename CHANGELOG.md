@@ -19,6 +19,9 @@
   strike. This also goes for a combat art that isn't ready yet. The original game forgot these clicks.
 - Your hero keeps attacking when you click twice quickly and hold the button. In the original game the hero struck once
   and stopped.
+- Adelina and Anya offer to join you again once their region is at peace. Since Underworld they asked for more finished
+  quests than their regions have, so you could never take them along. This also works with your existing savegames, in
+  single player.
 
 ### Mod manager
 
