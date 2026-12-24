@@ -4,7 +4,6 @@
 #include "game/ui_canvas.h"
 #include "game/ui_draw.h"
 #include "game/ui_state.h"
-#include "game/ui_windows.h"
 #include "log.h"
 #include "patch.h"
 #include "sacred/mouse.h"
@@ -105,6 +104,9 @@ namespace
     std::atomic<const void*> g_drawn{nullptr};
     std::atomic<DWORD> g_drawnAt{0};
     std::atomic<const void*> g_nameField{nullptr};
+    // The character screen's read-only copy of the name: shown while the rename lock is closed, and what `next` takes. The
+    // game copies the field there after each event it handled, which the palette's clicks are not.
+    std::atomic<cUI_EditControl*> g_nameCopy{nullptr};
 
     // A text field that takes typing and draws its text from the left: shown, focused, enabled, not read-only, the
     // plain class (not cUI_DigitEdit), no other alignment than the game's own.
@@ -187,6 +189,48 @@ namespace
             }
         }
         return length;
+    }
+
+    // A colour code (\c or \r) of `length` at i.
+    bool colorCode(const std::wstring& t, size_t i, size_t length)
+    {
+        return (length == 10 && t[i + 1] == L'c') || (length == 2 && t[i + 1] == L'r');
+    }
+
+    // The text with its colour codes taken out.
+    std::wstring withoutColors(const std::wstring& t)
+    {
+        std::wstring out;
+        for (size_t i = 0; i < t.size();)
+        {
+            const size_t length = codeLength(t, i);
+            if (!colorCode(t, i, length))
+            {
+                out.append(t, i, length);
+            }
+            i += length;
+        }
+        return out;
+    }
+
+    // The colour code in effect at i (the last one before it); empty for the field's own colour.
+    std::wstring colorAt(const std::wstring& t, size_t i)
+    {
+        std::wstring color;
+        for (size_t k = 0; k < i;)
+        {
+            const size_t length = codeLength(t, k);
+            if (length == 10 && t[k + 1] == L'c')
+            {
+                color = t.substr(k, 10);
+            }
+            else if (length == 2 && t[k + 1] == L'r')
+            {
+                color.clear();
+            }
+            k += length;
+        }
+        return color;
     }
 
     // The stops of the text (where its characters and codes start, and its end) around i.
@@ -352,6 +396,32 @@ namespace
         return text;
     }
 
+    // Pastes: a colour in the pasted text ends with it, what follows keeps its own (else it took the pasted one's).
+    void paste(cUI_EditControl* control, std::wstring text)
+    {
+        const std::wstring& t = g_field.text;
+        const size_t to = selectionEnd();
+        const bool colours = withoutColors(text).size() != text.size();
+        if (colours && to < t.size() && !colorCode(t, to, codeLength(t, to)))
+        {
+            const std::wstring after = colorAt(t, to);
+            const std::wstring close = after.empty() ? L"\\r" : after;
+            if (t.size() + text.size() + close.size() <= std::min<size_t>(control->maxLength, kMaxLength))
+            {
+                text += close;
+            }
+        }
+        // A colour right before the caret would hold for nothing any more.
+        const size_t before = prevStop(selectionStart());
+        if (colorCode(text, 0, codeLength(text, 0)) && before < selectionStart() &&
+            colorCode(t, before, selectionStart() - before))
+        {
+            g_field.anchor = before;
+            g_field.caret = to;
+        }
+        replaceSelection(control, text);
+    }
+
     // One of our keys (kKey + virtual key + modifiers).
     void editKey(cUI_EditControl* control, wchar_t code)
     {
@@ -415,9 +485,9 @@ namespace
             }
             return true;
         case 0x16:                  // Ctrl+V
-            if (const std::wstring text = clipboardText(); !text.empty())
+            if (std::wstring text = clipboardText(); !text.empty())
             {
-                replaceSelection(control, text);
+                paste(control, std::move(text));
             }
             return true;
         case 0x08:                  // Backspace
@@ -692,16 +762,83 @@ namespace
         }
     }
 
+    // A field that takes no typing now (read-only, without the focus) and has codes in its text. The game draws a text
+    // too long for the field from a later character on, and tells so by the characters that show against the length with
+    // the codes (setText, ENG 007399FF): a coloured name that fits started in the middle of its colour's code, which
+    // left the code's last digits in front of a name without its colour.
+    bool stillWithCodes(const cUI_EditControl* control, const std::wstring& text)
+    {
+        return reinterpret_cast<uintptr_t>(control->vtable->render) == Addr::cUI_EditControl_render && control->visible() &&
+            !(control->flags & cUI_EditControl::password) && (control->fontFlags & ~0x4000u) == 0 &&
+            TextEdit::plain(text).size() != text.size();
+    }
+
+    // Its text from the start, as far as it fits, where the game draws it.
+    void drawStill(cUI_EditControl* control, IDirect3DDevice7* device, const std::wstring& text)
+    {
+        cFontManager* fonts = cFontManager::instance();
+        cFont* font = fonts && control->font < fonts->fonts.size() ? fonts->fonts[control->font] : nullptr;
+        if (!font)
+        {
+            return;
+        }
+        const UiRect box = control->absoluteRect();
+        const int room = std::max(box.width - 8 - control->textX, 1);
+        size_t end = 0;
+        while (end < text.size())
+        {
+            const size_t next = end + codeLength(text, end);
+            if (font->textWidth(text.substr(0, next).c_str()) > room)
+            {
+                break;
+            }
+            end = next;
+        }
+        font->draw(device, UiRect{box.x + 4 + control->textX, box.y + 2 + control->textY, box.width, box.height},
+            text.substr(0, end).c_str(), control->color, control->fontFlags);
+    }
+
+    // The character screen whose name field this is, nullptr if it is none's: the menus' own (single player) or the
+    // network menu's.
+    const cUI_Character* characterScreen(const cUI_EditControl* name)
+    {
+        constexpr int kCharacter = 1, kNetwork = 4;     // cUI_Manager::menus
+        const cUI_Manager* manager = cUI_Manager::instance();
+        if (!manager || !(manager->flags & cUI_Manager::menusCreated))
+        {
+            return nullptr;
+        }
+        const auto* network = static_cast<const cUI_Network*>(manager->menus[kNetwork]);
+        for (const cUI_Character* screen : {static_cast<const cUI_Character*>(manager->menus[kCharacter]),
+                 network ? static_cast<const cUI_Character*>(network->characterScreen) : nullptr})
+        {
+            if (screen && screen->name == name)
+            {
+                return screen;
+            }
+        }
+        return nullptr;
+    }
+
     uint32_t __fastcall hookRender(cUI_EditControl* self, void* edx, IDirect3DDevice7* device)
     {
         if (!editable(self))
         {
-            return g_origRender(self, edx, device);
+            const std::wstring text(self->text, wcsnlen(self->text, std::size(self->text)));
+            if (!stillWithCodes(self, text))
+            {
+                return g_origRender(self, edx, device);
+            }
+            t_hideText = true;
+            const uint32_t result = g_origRender(self, edx, device);
+            t_hideText = false;
+            drawStill(self, device, text);
+            return result;
         }
-        // The character name field: the field of the character menu (cUI_Character).
-        const UiWindows::Owner owner = UiWindows::current();
-        const bool nameField = owner.kind == UiWindows::Kind::Menu && owner.index == 1;
+        const cUI_Character* screen = characterScreen(self);
+        const bool nameField = screen != nullptr;
         g_nameField = nameField ? self : nullptr;
+        g_nameCopy = nameField ? static_cast<cUI_EditControl*>(screen->name2) : nullptr;
         g_drawn = self;
         g_drawnAt = GetTickCount();
         t_hideText = true;
@@ -709,48 +846,6 @@ namespace
         t_hideText = false;
         drawText(self, device, nameField);
         return result;
-    }
-
-    // A colour code (\c or \r) of `length` at i.
-    bool colorCode(const std::wstring& t, size_t i, size_t length)
-    {
-        return (length == 10 && t[i + 1] == L'c') || (length == 2 && t[i + 1] == L'r');
-    }
-
-    // The text with its colour codes taken out.
-    std::wstring withoutColors(const std::wstring& t)
-    {
-        std::wstring out;
-        for (size_t i = 0; i < t.size();)
-        {
-            const size_t length = codeLength(t, i);
-            if (!colorCode(t, i, length))
-            {
-                out.append(t, i, length);
-            }
-            i += length;
-        }
-        return out;
-    }
-
-    // The colour code in effect at i (the last one before it); empty for the field's own colour.
-    std::wstring colorAt(const std::wstring& t, size_t i)
-    {
-        std::wstring color;
-        for (size_t k = 0; k < i;)
-        {
-            const size_t length = codeLength(t, k);
-            if (length == 10 && t[k + 1] == L'c')
-            {
-                color = t.substr(k, 10);
-            }
-            else if (length == 2 && t[k + 1] == L'r')
-            {
-                color.clear();
-            }
-            k += length;
-        }
-        return color;
     }
 
     // Under g_lock: what a palette cell makes of the text, and the selection after it. Colours replace colours instead
@@ -818,6 +913,11 @@ namespace
         store(control, std::move(result.text));
         g_field.anchor = result.anchor;
         moveCaret(result.caret, true);
+        if (cUI_EditControl* copy = g_nameCopy.load())
+        {
+            std::copy_n(control->text, g_field.text.size() + 1, copy->text);
+            copy->scroll = 0;
+        }
     }
 
     // Clicks and Esc for the palette. True: the message is the palette's.

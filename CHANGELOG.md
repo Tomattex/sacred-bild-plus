@@ -7,6 +7,11 @@
 - Doors and chests no longer end up beside their proper place after you load and save a few times. The original game
   lost the exact position of the doors you hadn't been near since the last load. Savegames that already have misplaced
   doors are repaired when you load them.
+- A coloured name no longer loses its colour, with an extra letter or digit in front, in the name field of the
+  character screens.
+- The colour and icon palette also opens when you rename a character in the multiplayer character screens (right-click
+  the name while the lock is open).
+- When you paste coloured text into a name, the rest of the name keeps its own colour.
 
 ### Mod manager
 
