@@ -30,6 +30,7 @@
 #include "game/map_cache.h"
 #include "game/portal_sound.h"
 #include "game/quest_items.h"
+#include "game/quest_companions.h"
 #include "game/quest_drops.h"
 #include "game/held_items.h"
 #include "game/mounted_teleport.h"
@@ -241,6 +242,7 @@ void Sacred::installHooks()
     PortalSound::install();
     QuestItems::install();
     QuestDrops::install();
+    QuestCompanions::install();
     HeldItems::install();
     MountedTeleport::install();
     RegionKills::install();
