@@ -12,6 +12,9 @@
 - The colour and icon palette also opens when you rename a character in the multiplayer character screens (right-click
   the name while the lock is open).
 - When you paste coloured text into a name, the rest of the name keeps its own colour.
+- With the game's option that keeps the cursor on the enemy you attack, the cursor no longer slides down and to the
+  right while the hero runs to the enemy. The original game does this when zoomed out, and the higher the frame rate,
+  the worse it got.
 
 ### Mod manager
 
