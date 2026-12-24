@@ -8,7 +8,9 @@
 //   asked for: too far down and to the right, also in the frames in which the view didn't move at all.
 // - Zoomed in or out, a frame's way is no whole number of pixels, and the rest was dropped (zoomed out, for the height,
 //   rounded up only).
-// The cursor now goes the way the view goes, and the rest is kept for the next frame.
+// - A change of the zoom on the way moved the spot, but not the cursor.
+// The cursor now goes the way the view goes and stays on its spot through the zoom, and the rest is kept for the next
+// frame.
 namespace CursorTracking
 {
     void install();
