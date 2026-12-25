@@ -154,6 +154,8 @@ HOOKS = {
     0x0044CBB0: ('cCreature body place', 2),
     # map_fog.cpp: the call-site redirect target
     0x00622B80: ('cSector explored mask', 1),
+    # log_portraits.cpp: the call-site redirect target
+    0x00656DD0: ('texture load', 1),
     # potion_counts.cpp: the call-site redirect target and what the counts call
     0x006E3C30: ('cUI_Taskbar2 potions render', 1),
     0x0043F760: ('cItems potion kind (called)', 1),

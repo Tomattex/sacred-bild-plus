@@ -28,6 +28,7 @@
 #include "game/language.h"
 #include "game/layout_check.h"
 #include "game/lobby_select.h"
+#include "game/log_portraits.h"
 #include "game/map_cache.h"
 #include "game/map_fog.h"
 #include "game/portal_sound.h"
@@ -261,6 +262,7 @@ void Sacred::installHooks()
     DemonIllusion::install();
     WispLights::install();
     MapFog::install();
+    LogPortraits::install();
     LoadedEffects::install();
     ArtKeys::install();
     CriticalFlash::install();

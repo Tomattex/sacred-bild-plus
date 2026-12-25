@@ -16,6 +16,9 @@
   The original game left thin bright lines at some edges of the world and let the world map show through at others.
 - The overview map (Tab) no longer shows a dim diamond near the Dwarf's starting place. The original game drew no fog of
   war where the world has a gap.
+- The portraits of the Dwarf and the Daemon in the log book fade out into the paper like those of the other heroes,
+  instead of ending in a hard edge.
+  Thanks to MaxwellKonc for reporting these four (#2).
 
 ## 0.6.3
 
