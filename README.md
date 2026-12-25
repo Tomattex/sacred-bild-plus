@@ -71,6 +71,9 @@ It's AI-assisted, as you'd expect.
 - Doors and chests stay in their proper place after you load and save several times.
 - Your hero no longer ignores clicks on an enemy made during a strike, or a quick double click that you hold.
 - The cursor stays on the enemy you attack when the game's option for that is on.
+- The Will-o'-the-Wisps in the Dryad Forest no longer turn invisible.
+- The overview map and the world map's preview no longer show gaps, bright lines or a dim diamond where the world ends.
+- The Dwarf's and the Daemon's portraits in the log book no longer have hard edges.
 - Snow stops again, and rain is no longer heard in dungeons.
 - Critical hits flash every time.
 - Animated objects no longer show wrong frames after weeks of Windows uptime.
