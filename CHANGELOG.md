@@ -10,6 +10,8 @@
 - With `[UI] Classic`, the water in the class choice no longer mirrors characters where nobody stands. The reflection is
   a painted picture with Sacred's six classes at their old places, so the water now stays without one, as it already was
   on the other character screens.
+- The Will-o'-the-Wisps in the Dryad Forest no longer turn invisible. The original game put out the light of every wisp
+  that wasn't in view when you entered an area, so you were later attacked by enemies you couldn't see.
 
 ## 0.6.3
 

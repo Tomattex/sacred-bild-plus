@@ -16,6 +16,7 @@
 #include "game/sacred_addr.h"
 #include "game/focus.h"
 #include "game/window_fit.h"
+#include "game/wisp_lights.h"
 #include "game/frame_hooks.h"
 #include "game/movie.h"
 #include "game/options_screen.h"
@@ -257,6 +258,7 @@ void Sacred::installHooks()
     FrameTime::install();
     CombatMaster::install();
     DemonIllusion::install();
+    WispLights::install();
     LoadedEffects::install();
     ArtKeys::install();
     CriticalFlash::install();
