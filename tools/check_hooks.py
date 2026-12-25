@@ -152,6 +152,8 @@ HOOKS = {
     0x007A8A40: ('cParticleSystem_big_demon_illusion::start', 1),
     # wisp_lights.cpp: the call-site redirect target
     0x0044CBB0: ('cCreature body place', 2),
+    # map_fog.cpp: the call-site redirect target
+    0x00622B80: ('cSector explored mask', 1),
     # potion_counts.cpp: the call-site redirect target and what the counts call
     0x006E3C30: ('cUI_Taskbar2 potions render', 1),
     0x0043F760: ('cItems potion kind (called)', 1),

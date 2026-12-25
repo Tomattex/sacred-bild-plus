@@ -111,6 +111,7 @@ set(DDRAW_SOURCES
   src/game/combat_master.cpp
   src/game/demon_illusion.cpp
   src/game/wisp_lights.cpp
+  src/game/map_fog.cpp
   src/game/loaded_effects.cpp
   src/game/art_keys.cpp
   src/game/critical_flash.cpp

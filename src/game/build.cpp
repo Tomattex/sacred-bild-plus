@@ -29,6 +29,7 @@
 #include "game/layout_check.h"
 #include "game/lobby_select.h"
 #include "game/map_cache.h"
+#include "game/map_fog.h"
 #include "game/portal_sound.h"
 #include "game/quest_items.h"
 #include "game/quest_companions.h"
@@ -259,6 +260,7 @@ void Sacred::installHooks()
     CombatMaster::install();
     DemonIllusion::install();
     WispLights::install();
+    MapFog::install();
     LoadedEffects::install();
     ArtKeys::install();
     CriticalFlash::install();
