@@ -10,6 +10,15 @@
 - With `[UI] Classic`, the water in the class choice no longer mirrors characters where nobody stands. The reflection is
   a painted picture with Sacred's six classes at their old places, so the water now stays without one, as it already was
   on the other character screens.
+- The Will-o'-the-Wisps in the Dryad Forest no longer turn invisible. The original game put out the light of every wisp
+  that wasn't in view when you entered an area, so you were later attacked by enemies you couldn't see.
+- The map preview, which the world map shows while you hold the mouse button, is black where the world has nothing.
+  The original game left thin bright lines at some edges of the world and let the world map show through at others.
+- The overview map (Tab) no longer shows a dim diamond near the Dwarf's starting place. The original game drew no fog of
+  war where the world has a gap.
+- The portraits of the Dwarf and the Daemon in the log book fade out into the paper like those of the other heroes,
+  instead of ending in a hard edge.
+  Thanks to MaxwellKonc for reporting these four (#2).
 
 ## 0.6.3
 

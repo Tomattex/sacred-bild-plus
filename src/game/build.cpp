@@ -16,6 +16,7 @@
 #include "game/sacred_addr.h"
 #include "game/focus.h"
 #include "game/window_fit.h"
+#include "game/wisp_lights.h"
 #include "game/frame_hooks.h"
 #include "game/movie.h"
 #include "game/options_screen.h"
@@ -27,7 +28,9 @@
 #include "game/language.h"
 #include "game/layout_check.h"
 #include "game/lobby_select.h"
+#include "game/log_portraits.h"
 #include "game/map_cache.h"
+#include "game/map_fog.h"
 #include "game/portal_sound.h"
 #include "game/quest_items.h"
 #include "game/quest_companions.h"
@@ -257,6 +260,9 @@ void Sacred::installHooks()
     FrameTime::install();
     CombatMaster::install();
     DemonIllusion::install();
+    WispLights::install();
+    MapFog::install();
+    LogPortraits::install();
     LoadedEffects::install();
     ArtKeys::install();
     CriticalFlash::install();
