@@ -10,6 +10,7 @@
 
 #include <windows.h>
 
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <iterator>
@@ -62,6 +63,8 @@ namespace
     uintptr_t g_attributesHeader = 0;
     constexpr uintptr_t kAttributesShadowPushes[] = {0xD8, 0x198};
     uintptr_t g_light0 = 0, g_light1 = 0, g_saveTiles = 0, g_optionsTileCall = 0, g_staticImage = 0;
+    uintptr_t g_characterSlots = 0;
+    uintptr_t g_reflectionNames[3] = {};
     constexpr const char* kOptionsTileLoop = "6A 05 8B 54 24 1C 68 ?? ?? ?? ?? 55 56 83 EC 0C 8B CC 89 64 24 30 68 00 01 00 "
                                              "00 68 00 01 00 00 52 57 E8 ?? ?? ?? ?? 68 ?? ?? ?? ?? 8B CB E8";
     const Sig::Entry kExtraSigs[] = {
@@ -74,6 +77,17 @@ namespace
             Sig::Take::Match, &g_light0},
         {"characterScreenLight1", "C7 44 24 10 66 66 26 3F C7 44 24 14 CD CC 4C 3F C7 44 24 18 00 00 80 3F", 0,
             Sig::Take::Match, &g_light1},
+        // `lea ebx, [slot * 5]; shl ebx, 4`, then pushes the slot's angle, z, y and x (cUI_Character's slot setup)
+        {"characterSlots", "8D 1C 9B C1 E3 04 8B 93 ?? ?? ?? ?? 52 8B 93 ?? ?? ?? ?? 52 8B 93 ?? ?? ?? ?? 52 8B 93 ?? ?? ?? ?? "
+                           "52 50 E8", 29, Sig::Take::Abs32, &g_characterSlots},
+        // `push name; call textureNames; mov ecx, eax; call find; push eax; call menuWater; mov ecx, eax; call
+        // setReflection`: the class choice, the network's, and the screen being shown
+        {"characterReflectionClass", "68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B C8 E8 ?? ?? ?? ?? 50 E8 ?? ?? ?? ?? 8B C8 E8 ?? ?? ?? ?? "
+                                     "6A 05 8D 8E E0 01 00 00", 1, Sig::Take::Match, &g_reflectionNames[0]},
+        {"characterReflectionNetwork", "68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B C8 E8 ?? ?? ?? ?? 50 E8 ?? ?? ?? ?? 8B C8 E8 ?? ?? ?? ?? "
+                                       "E9 8E 01 00 00", 1, Sig::Take::Match, &g_reflectionNames[1]},
+        {"characterReflectionShown", "74 03 53 EB 12 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 8B C8 E8 ?? ?? ?? ?? 50 E8", 6,
+            Sig::Take::Match, &g_reflectionNames[2]},
         {"saveScreenTiles", "C7 44 24 14 00 00 00 00 B8 ?? ?? ?? ?? 33 FF 89 44 24 10 8B 44 24 10 8B 08 51 E8", 9,
             Sig::Take::Abs32, &g_saveTiles},
     };
@@ -82,6 +96,44 @@ namespace
         "GUI_Option_2_10.tga", "GUI_Option_2_11.tga", "GUI_Option_2_12.tga", "GUI_Option_2_13.tga",
         "GUI_Option_2_20.tga", "GUI_Option_2_21.tga", "GUI_Option_2_22.tga", "GUI_Option_2_23.tga",
     };
+
+    // The character screens' slots (ENG 009E326C, eight records of 0x50 bytes; the class choice, the heroes of a new
+    // campaign, of the network games and of the export): where the figure stands in the scene, how it is turned, and the
+    // slot's rect in the 1024x768 layout, which is clicked and has the name at its bottom. Sacred had six, on the rocks
+    // of its cave. Underworld made them eight, on the stones of its own background, and the switch brings back the cave
+    // without the places: figures hang in the air and three crowd at the right. In the cave the eight stand on its
+    // six rocks: two on the left one, three on the two in the middle, one on each of the others.
+    struct CharacterSlot
+    {
+        float x, y, z;      // to the right, towards the viewer, up
+        float angle;        // degrees; suits the class the slot shows in the class choice
+        float _10[3];
+        float left, top, width, height;
+        uint8_t _2c[0x50 - 0x2C];
+    };
+    static_assert(sizeof(CharacterSlot) == 0x50);
+    struct CharacterPlace
+    {
+        float x, y, z, left, top, width, height;
+    };
+    constexpr CharacterPlace kUnderworldPlaces[] = {
+        {-100.0f, -82.5f, -59.0f, 35, 320, 120, 320}, {-86.67f, -120.0f, -26.0f, 170, 220, 100, 290},
+        {-40.0f, -92.5f, -31.0f, 300, 230, 120, 290}, {6.67f, -110.0f, -31.3f, 465, 330, 125, 200},
+        {40.0f, -150.0f, -14.3f, 605, 240, 65, 230}, {66.67f, -110.0f, -34.3f, 680, 280, 75, 260},
+        {100.0f, -140.0f, -20.6f, 760, 250, 90, 220}, {93.33f, -82.5f, -57.0f, 860, 345, 90, 310},
+    };
+    constexpr CharacterPlace kCavePlaces[] = {
+        {-120.8f, -107.0f, -45.4f, 22, 297, 110, 291}, {-95.0f, -120.0f, -44.0f, 136, 300, 108, 274},
+        {-66.3f, -133.0f, -32.9f, 247, 270, 108, 258}, {-29.0f, -138.0f, -27.8f, 367, 257, 110, 252},
+        {7.5f, -148.0f, -28.4f, 479, 266, 110, 242}, {44.4f, -145.0f, -29.4f, 591, 267, 110, 245},
+        {79.4f, -127.0f, -37.3f, 713, 281, 118, 265}, {103.9f, -98.0f, -48.6f, 845, 303, 118, 305},
+    };
+    // What the class choice's water mirrors is a picture (UI_CHAR_REF) with Sacred's six classes painted in at their old
+    // places. Underworld has one with everything transparent in its place (UI_UW_CHAR_REF), but the exe never asks for it.
+    constexpr const char* kPaintedReflection = "UI_CHAR_REF.TGA";
+    constexpr const char* kNoReflection = "UI_UW_CHAR_REF.TGA";
+    static_assert(std::size(kUnderworldPlaces) == Sacred::cUI_Character::slotCount &&
+                  std::size(kCavePlaces) == Sacred::cUI_Character::slotCount);
 
     // The loading screen (dxDriver7, ENG 006468A0) blits three GDI bitmaps: a picture of 1024 x 768 and the progress
     // bar's full and empty parts. The bar's are the exe's bitmap resources, loaded at the start (ENG 00816E23:
@@ -187,6 +239,61 @@ namespace
         return g_light0 && g_light1 && Patch::imm32(g_light0 + 4, 0x3F19999A, 0x3F800000) &&
                Patch::imm32(g_light0 + 12, 0x3F666666, 0x3F800000) && Patch::imm32(g_light0 + 20, 0x3F800000, 0x3F666666) &&
                Patch::imm32(g_light1 + 4, 0x3F266666, 0x3F4CCCCD);
+    }
+
+    // Before the character screens are made: they take the rects then. Another table than Underworld's stays.
+    bool cavePlaces()
+    {
+        if (!g_characterSlots)
+        {
+            return false;
+        }
+        auto* slots = reinterpret_cast<CharacterSlot*>(g_characterSlots);
+        const auto same = [](float a, float b) { return std::fabs(a - b) < 0.01f; };
+        for (size_t i = 0; i < std::size(kUnderworldPlaces); ++i)
+        {
+            const CharacterSlot& s = slots[i];
+            const CharacterPlace& p = kUnderworldPlaces[i];
+            if (!same(s.x, p.x) || !same(s.y, p.y) || !same(s.z, p.z) || !same(s.left, p.left) || !same(s.top, p.top) ||
+                !same(s.width, p.width) || !same(s.height, p.height))
+            {
+                return false;
+            }
+        }
+        for (size_t i = 0; i < std::size(kCavePlaces); ++i)
+        {
+            CharacterSlot s = slots[i];
+            const CharacterPlace& p = kCavePlaces[i];
+            s.x = p.x;
+            s.y = p.y;
+            s.z = p.z;
+            s.left = p.left;
+            s.top = p.top;
+            s.width = p.width;
+            s.height = p.height;
+            if (!Patch::value(g_characterSlots + i * sizeof(s), s))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // With the cave's places: nobody stands above the painted figures any more.
+    bool noPaintedReflection()
+    {
+        for (const uintptr_t name : g_reflectionNames)
+        {
+            if (!name || std::strcmp(*reinterpret_cast<const char* const*>(name), kPaintedReflection) != 0)
+            {
+                return false;
+            }
+        }
+        for (const uintptr_t name : g_reflectionNames)
+        {
+            Patch::value(name, reinterpret_cast<uintptr_t>(kNoReflection));
+        }
+        return true;
     }
 
     // `mov esi, [esp+74h]; mov ebx, [esp+60h]; push 40011h; push 0A0000000h` (the shadow's flags and color): 40010h
@@ -340,13 +447,15 @@ void ClassicUi::install()
     }
     Sig::resolve(kExtraSigs);
     Sig::resolve(kLoadingSigs);
-    const bool lights = sacredLights(), saveScreen = sacredSaveScreen();
+    const bool lights = sacredLights(), places = cavePlaces(), reflection = places && noPaintedReflection();
+    const bool saveScreen = sacredSaveScreen();
     const bool optionsScreen = g_optionsTileCall && g_staticImage &&
                                Patch::redirectCall(g_optionsTileCall, reinterpret_cast<const void*>(&optionsTile));
     const bool shadow = attributesShadow(), loadingBar = sacredLoadingBar();
-    LOG("Classic UI: on (character screen lights: {}, save screen background: {}, options screen background: {}, "
+    LOG("Classic UI: on (character screen lights: {}, its places: {}, its reflection: {}, save screen background: {}, options screen background: {}, "
         "attributes header shadow: {}, loading bar: {})",
-        lights ? "Sacred's" : "unchanged", saveScreen ? "Sacred's" : "unchanged", optionsScreen ? "Sacred's" : "unchanged",
+        lights ? "Sacred's" : "unchanged", places ? "the cave's" : "unchanged", reflection ? "off" : "unchanged",
+        saveScreen ? "Sacred's" : "unchanged", optionsScreen ? "Sacred's" : "unchanged",
         shadow ? "aligned" : "unchanged", loadingBar ? "Sacred's" : "unchanged");
     if (Config::ui.classicMenu)
     {

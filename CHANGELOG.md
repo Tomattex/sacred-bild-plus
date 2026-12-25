@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### SacredBild
+
+- With `[UI] Classic`, the eight characters on the character screens stand on the rocks of the cave. Before, some hung in
+  the air and three crowded at the right, because Underworld moved them for its own background when it added the Dwarf
+  and the Daemon. This goes for the class choice, the import, the multiplayer characters and the character export.
+- With `[UI] Classic`, the water in the class choice no longer mirrors characters where nobody stands. The reflection is
+  a painted picture with Sacred's six classes at their old places, so the water now stays without one, as it already was
+  on the other character screens.
+
 ## 0.6.3
 
 ### SacredBild
