@@ -165,6 +165,8 @@ HOOKS = {
     0x004D24C0: ('spell of class (called)', 2),
     0x00581D40: ('art index (called)', 1),
     0x00582A20: ('art regeneration (called)', 3),
+    # art_effects.cpp
+    0x00658400: ('format string (called, cdecl)', 0),
     # demon_illusion.cpp
     0x007A8A40: ('cParticleSystem_big_demon_illusion::start', 1),
     # wisp_lights.cpp: the call-site redirect target
