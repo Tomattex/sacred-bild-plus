@@ -90,6 +90,7 @@
 #include "game/version_label.h"
 #include "game/ui_canvas.h"
 #include "game/pets.h"
+#include "game/spawn_sides.h"
 #include "game/world_align.h"
 #include "game/world_passes.h"
 #include "net/connection.h"
@@ -250,6 +251,7 @@ void Sacred::installHooks()
     QuestItems::install();
     QuestDrops::install();
     QuestCompanions::install();
+    SpawnSides::install();
     FollowerPortraits::install();
     JumpLanding::install();
     HeldItems::install();
