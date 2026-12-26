@@ -187,7 +187,9 @@ namespace Sacred
         uint32_t waterTileCount;
         uint8_t _80e40[0x86890 - 0x80E40];
         cQuadBatcher quadBatcher;   // the ground's and the blend layers' quads
-        uint8_t _8c1b8[0x96AB8 - 0x86890 - sizeof(cQuadBatcher)];
+        uint8_t _8c1b8[0x96AB0 - 0x86890 - sizeof(cQuadBatcher)];
+        int32_t viewWidth;          // whole units of zoom * the screen's size (cWorldView_updateViewMetrics)
+        int32_t viewHeight;
         // renderTileRow draws ground from column rowEdgeLeft - 1 to rowLength - rowEdgeRight + 1 (rest: margins).
         int32_t rowEdgeLeft;        // 6
         int32_t rowEdgeRight;       // 6

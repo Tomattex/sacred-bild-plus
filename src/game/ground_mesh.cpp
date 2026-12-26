@@ -3,6 +3,7 @@
 #include "game/d3d_stats.h"
 #include "game/device_proxy.h"
 #include "game/resolution.h"
+#include "game/world_align.h"
 #include "ddraw9/ground.h"
 #include "config/ddraw.h"
 #include "config/debug.h"
@@ -13,7 +14,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <memory>
@@ -727,15 +727,8 @@ namespace
         const float invZoom = 1.0f / zoom;
         const float width = static_cast<float>(Resolution::width());
         const float height = static_cast<float>(Resolution::height());
-        // Zoomed, the game places its statics at (x - half) / zoom + half: half * zoom on from the view's corner, in
-        // units of the zoomed view. The ground's offset holds the whole units of that only (x87, so 1280 * 1.3f is
-        // 1663.9999): up to a unit apart, a line of the ground (the snow under a cliff) showed past a static's edge.
-        // The ground takes the fraction too.
-        auto fraction = [&](float half) {
-            const double shift = static_cast<double>(half) * static_cast<double>(zoom);
-            return static_cast<float>(shift - std::floor(shift));
-        };
-        const float shiftX = fraction(width * 0.5f), shiftY = fraction(height * 0.5f);
+        // The rows as WorldAlign moves them for the game's own ground: in line with the statics.
+        const float shiftX = WorldAlign::rowOffsetX(), shiftY = WorldAlign::rowOffsetY();
         int maxPass = -1;
         float slotX[9], slotY[9];
         bool visible[9] = {};

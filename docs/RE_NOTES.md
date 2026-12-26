@@ -157,6 +157,14 @@ procedure with `0x811A20` through the delay-loaded `SetWindowLongA` (`[0xA23FB4]
   range around the camera distance with `H/768` (1440: -2299..3514) and patches the sprite constants to match
   (center `200·H/768`, `-near`, `1/(far - near)`, bias `0.002·768/H`). The model visibility test `0x4057D0`
   only checks x/y.
+- Zoomed placement: the camera (`0xAD7998`/`0xAD799C`) is in whole view units, a sprite lands at
+  `(x - 512) / zoom + 512`; the 12 `fadd [512.0]` / `fadd [384.0]` that end it (`0x41EE67`, `0x62E81B`, `0x62EE84`,
+  `0x630447`, `0x630AB4`, `0x631EEE` and their y halves) read SacredBild's own floats, moved each frame (`WorldAlign`); the
+  `fsub` ones keep the center. The rows start at `camera - viewSize / 2` with viewSize = `ftol(zoom * W)`, a fraction of
+  a unit off the statics. Sprite pieces (record: texture, u0, v0, u1, v1 at `+4..+0x10`, offsets `-0xC..0`) lie on their
+  sheet without a gap; with `FSAA_FILTER` (`0x81CA30`) the game pulls them in by a whole texel (`0x89208C` = 1/256). A
+  ground cell is a diamond of 100x49 texels (row r: 4r + 4 wide); the game's corners in it are L (2.51, 24.01),
+  T (50.51, 1.01), B (50, 48.51), R (98.01, 23.5), and R lies outside.
 - `cWorldView_screenToWorld` (`0x629F30`, vtable slot 6): `(mouse - backbuffer/2) * zoom + camera`, uses
   the real back-buffer size.
 - Ground layers: `renderTileRow` draws each tile's base through the quad batcher (`+0x86890`, flush

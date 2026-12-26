@@ -53,6 +53,19 @@ and their sector is built again. The water and lava tiles, objects and character
 backend only; idea from the [SacredEngineRemake](https://github.com/Aytackydln/SacredEngineRemake), which composes
 each sector's terrain once).
 
+## Zoom without seams and shimmer
+
+The world's images lie side by side on sheets of 256x256 texels: sprites in square pieces of 64 texels and less without
+a gap, ground tiles in diamonds with one gray or black texel between them. The game samples each pixel at its corner,
+right on the edge between two texels at zoom 1. At other zooms a pixel at the edge of a piece now and then read the image
+next to it (a line between two pieces, dots along the tiles), and since the camera's steps are fractions of a pixel
+then, other texels were doubled or left out with every step. `src/game/world_align.*` moves everything the world view
+draws by the same part of a pixel each frame: half a pixel, so that pixels sample at their middle, and with
+`TextureFilter=Point` what the camera's way since the last zoom change lacks to whole pixels, so the picture moves as one
+piece. The sprite pieces' texture coordinates are pulled in by 0.05 texels and the ground tiles' put into the middle of
+their diamonds. Between two camera steps at zoom 0.86, 92,656 of 520,000 pixels changed before and 5,848 after (the
+hero's own animation); no measurable cost.
+
 ## Antialiasing (SMAA)
 
 The game has no antialiasing: its `FSAA_FILTER` option (Options, `Settings.cfg`) only pulls sprite texture coordinates

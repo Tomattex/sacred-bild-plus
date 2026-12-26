@@ -36,6 +36,9 @@ public:
     // Batching scope (see Batcher), around the world view.
     void beginBatch();
     void endBatch();
+    // The world view's 3D models moved by this many pixels (WorldAlign), through the projection the device gets; the
+    // game reads its own back. 0, 0 after the world view.
+    void setWorldShift(float x, float y);
     // Draws what is batched and applies recorded state, for code that touches the frame outside the device.
     void syncBatch();
 
@@ -164,6 +167,8 @@ private:
         D3DVIEWPORT7 viewport;
         D3DMATRIX projection;
     };
+    // The world view's projection moved by setWorldShift.
+    D3DMATRIX shiftedProjection(const D3DMATRIX& projection) const;
     bool beginOverlay3D(Overlay3D& restore);
     void endOverlay3D(const Overlay3D& restore);
     DWORD uiFilter(DWORD value) const;
@@ -173,6 +178,7 @@ private:
     LPDIRECTDRAWSURFACE7 m_texture0 = nullptr;
     DWORD m_texture0Width = 0, m_texture0Height = 0;    // 0: not looked up since the last SetTexture(0)
     std::unique_ptr<Batcher> m_batcher;
+    float m_worldShiftX = 0, m_worldShiftY = 0;     // setWorldShift, in pixels
     bool m_recording = false;               // between BeginStateBlock and EndStateBlock
 
     RecursiveSpinLock m_mutex;

@@ -152,6 +152,7 @@ set(DDRAW_SOURCES
   src/game/item_sparkles.cpp
   src/game/key_layout.cpp
   src/game/ground_mesh.cpp
+  src/game/world_align.cpp
   src/game/layout_check.cpp
   src/game/skin_check.cpp
   src/game/granny_mesh.cpp
