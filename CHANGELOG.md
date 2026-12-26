@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### SacredBild
+
+- Buildings, trees and the ground no longer show thin lines and dots at the edges of their tiles when you zoom. The
+  original game sometimes read a pixel of the neighbouring picture there, at other places with every step you took.
+- The world no longer shimmers while you walk with the camera zoomed in or out. It now moves by whole pixels, as it
+  always did at the normal zoom.
+- In caves, the ground also lines up with the walls and rocks on it when you zoom.
+
 ## 0.6.4
 
 ### SacredBild

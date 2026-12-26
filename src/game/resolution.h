@@ -15,6 +15,11 @@ namespace Resolution
     int height();
     bool active();      // false when running at the native 1024x768
 
+    // Moves the world view's sprites by a part of a pixel (WorldAlign); false: not every place that places them was
+    // found, moving some would tear them apart.
+    bool placesWorld();
+    void placeWorld(float x, float y);
+
     // Re-reads g_unzoomedProjection for the camera conversion fix (call once per frame on the render thread).
     void refresh();
 

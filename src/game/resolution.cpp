@@ -67,6 +67,12 @@ namespace
     float g_heightF = 768.0f;
     float g_halfWF = 512.0f;
     float g_halfHF = 384.0f;
+    // The center the object passes add back when they place a sprite ((x - center) / zoom + center): moved by a part of
+    // a pixel each frame (WorldAlign). The other uses of the center keep the one above.
+    float g_placeWF = 512.0f;
+    float g_placeHF = 384.0f;
+    constexpr int kPlacingSites = 12;
+    int g_placingPatched = 0;
     float g_cullHF = 818.0f;
     float g_cullH2F = 888.0f;
     // g_unzoomedProjection (its _11 and _22) is built from +-267/+-200 and never patched.
@@ -103,6 +109,12 @@ namespace
     {
         return k == Kind::ImmNear || k == Kind::ImmFar || k == Kind::MemDepthHalfH || k == Kind::MemDepthNear ||
             k == Kind::MemDepthScale || k == Kind::MemDepthBias;
+    }
+
+    // `fadd dword ptr [center]`, the end of placing a sprite.
+    bool isPlacingSite(Kind k, uintptr_t addr)
+    {
+        return (k == Kind::MemHalfW || k == Kind::MemHalfH) && Patch::verify(addr - 2, {0xD8, 0x05});
     }
 
     bool holdsExpected(const Site& s, uintptr_t addr)
@@ -973,6 +985,8 @@ namespace
         g_heightF = static_cast<float>(g_height);
         g_halfWF = static_cast<float>(g_width / 2);
         g_halfHF = static_cast<float>(g_height / 2);
+        g_placeWF = g_halfWF;
+        g_placeHF = g_halfHF;
         g_cullHF = g_heightF + 50.0f;
         g_cullH2F = g_heightF + 120.0f;
         g_unzXF = 2.0f / 534.0f * 1024.0f / g_widthF;
@@ -1000,6 +1014,14 @@ namespace
 int Resolution::width() { return g_width; }
 int Resolution::height() { return g_height; }
 bool Resolution::active() { return g_width != 1024 || g_height != 768; }
+
+bool Resolution::placesWorld() { return g_placingPatched == kPlacingSites; }
+
+void Resolution::placeWorld(float x, float y)
+{
+    g_placeWF = g_halfWF + x;
+    g_placeHF = g_halfHF + y;
+}
 
 void Resolution::refresh()
 {
@@ -1055,11 +1077,8 @@ void Resolution::install()
     }
     g_origCreateWindowExA = static_cast<CreateWindowExAFn>(
         Patch::iat("USER32.dll", "CreateWindowExA", reinterpret_cast<void*>(&hookCreateWindowExA)));
-    if (!active())
-    {
-        return;
-    }
 
+    // At 1024x768 only the ones that place the sprites (WorldAlign).
     std::vector<uintptr_t> addrs(std::size(kResolutionSites));
     std::vector<Sig::Entry> entries;
     for (size_t i = 0; i < std::size(kResolutionSites); ++i)
@@ -1080,14 +1099,28 @@ void Resolution::install()
         {
             continue;   // ReBorn keeps the game's depth range; its models vanish with ours
         }
+        const bool placing = isPlacingSite(s.kind, addrs[i]);
+        if (!active() && !placing)
+        {
+            continue;
+        }
         if (!holdsExpected(s, addrs[i]))
         {
             LOG("Resolution: site {} ({:08x}) does not hold {:08x}", i, addrs[i], s.expected);
             continue;
         }
-        patched += Patch::value(addrs[i], replacement(s.kind)) ? 1 : 0;
+        const uint32_t value = !placing ? replacement(s.kind)
+            : reinterpret_cast<uint32_t>(s.kind == Kind::MemHalfW ? &g_placeWF : &g_placeHF);
+        const bool ok = Patch::value(addrs[i], value);
+        patched += ok ? 1 : 0;
+        g_placingPatched += ok && placing ? 1 : 0;
     }
-    LOG("Resolution: patched {}/{} sites", patched, std::size(kResolutionSites));
+    LOG("Resolution: patched {}/{} sites, {}/{} of them place the sprites", patched, std::size(kResolutionSites),
+        g_placingPatched, kPlacingSites);
+    if (!active())
+    {
+        return;
+    }
 
     g_origBitBlt = static_cast<BitBltFn>(Patch::iat("GDI32.dll", "BitBlt", reinterpret_cast<void*>(&hookBitBlt)));
     g_origDrawTextA = static_cast<DrawTextAFn>(Patch::iat("USER32.dll", "DrawTextA", reinterpret_cast<void*>(&hookDrawTextA)));

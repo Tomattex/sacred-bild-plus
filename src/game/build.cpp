@@ -88,6 +88,7 @@
 #include "game/version_label.h"
 #include "game/ui_canvas.h"
 #include "game/pets.h"
+#include "game/world_align.h"
 #include "game/world_passes.h"
 #include "net/connection.h"
 #include "net/net_trace.h"
@@ -195,7 +196,8 @@ void Sacred::installHooks()
     D3DStats::setTiming(Config::debug.d3dStats);
     FileCache::install();
     GrannyAsync::install();
-    GroundMesh::install();     // its own transaction first: its renderTileRow hook runs inside Resolution's
+    WorldAlign::install();     // its own transaction first: its renderTileRow hook runs inside GroundMesh's
+    GroundMesh::install();     // its own transaction as well: its renderTileRow hook runs inside Resolution's
     FastMath::install();
     Patch::begin();
     FrameHooks::install();

@@ -21,6 +21,7 @@
 #include "game/ui_state.h"
 #include "game/ui_windows.h"
 #include "game/version_label.h"
+#include "game/world_align.h"
 #include "config/ddraw.h"
 #include "config/debug.h"
 #include "config/display.h"
@@ -361,6 +362,7 @@ namespace
                 (*Addr::g_gameSettings)[2] = 1;
             }
         }
+        WorldAlign::beginFrame(self);
         GroundMesh::beginFrame(self, device);
         g_origWorldRender(self, edx, device);
         if (proxy && device == proxy)
@@ -368,6 +370,7 @@ namespace
             proxy->endBatch();
             g_worldDrawn = true;
         }
+        WorldAlign::endFrame();
         D3DStats::addTime(D3DStats::TWorldProxy, D3DStats::total(D3DStats::TProxy) - proxyTime);
         D3DStats::mark(D3DStats::TGameAfterWorld);
     }

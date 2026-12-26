@@ -819,6 +819,35 @@ HRESULT DeviceProxy::Clear(DWORD count, LPD3DRECT rects, DWORD flags, D3DCOLOR c
     return m_real->Clear(count, rects, flags, color, z, stencil);
 }
 
+D3DMATRIX DeviceProxy::shiftedProjection(const D3DMATRIX& projection) const
+{
+    // Clip space spans the screen with 2 units, y upwards.
+    const float x = 2.0f * m_worldShiftX / static_cast<float>(Resolution::width());
+    const float y = -2.0f * m_worldShiftY / static_cast<float>(Resolution::height());
+    D3DMATRIX shifted = projection;
+    for (int r = 0; r < 4; ++r)
+    {
+        D3DVALUE* row = &shifted._11 + r * 4;
+        row[0] += row[3] * x;
+        row[1] += row[3] * y;
+    }
+    return shifted;
+}
+
+void DeviceProxy::setWorldShift(float x, float y)
+{
+    CallLock lock(*this, _ReturnAddress());
+    // The game's own projection, read before the device gets a moved one.
+    D3DMATRIX projection;
+    if ((x == m_worldShiftX && y == m_worldShiftY) || FAILED(GetTransform(D3DTRANSFORMSTATE_PROJECTION, &projection)))
+    {
+        return;
+    }
+    m_worldShiftX = x;
+    m_worldShiftY = y;
+    SetTransform(D3DTRANSFORMSTATE_PROJECTION, &projection);
+}
+
 HRESULT DeviceProxy::SetTransform(D3DTRANSFORMSTATETYPE type, LPD3DMATRIX m)
 {
     Scope p{TProxy};
@@ -833,14 +862,21 @@ HRESULT DeviceProxy::SetTransform(D3DTRANSFORMSTATETYPE type, LPD3DMATRIX m)
         Pets::scaleWorld(scaled);
         m = &scaled;
     }
+    D3DMATRIX moved;
+    LPD3DMATRIX sent = m;
+    if (m && type == D3DTRANSFORMSTATE_PROJECTION && (m_worldShiftX != 0.0f || m_worldShiftY != 0.0f))
+    {
+        moved = shiftedProjection(*m);
+        sent = &moved;
+    }
     if (batching() && m)
     {
-        hr = m_batcher->setTransform(type, *m);
+        hr = m_batcher->setTransform(type, *sent);
     }
     else
     {
         Scope s{TState};
-        hr = m_real->SetTransform(type, m);
+        hr = m_real->SetTransform(type, sent);
     }
     if (static_cast<DWORD>(type) < kTransforms)
     {
