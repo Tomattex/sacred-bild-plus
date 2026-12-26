@@ -96,6 +96,7 @@ set(DDRAW_SOURCES
   src/game/portal_sound.cpp
   src/game/quest_items.cpp
   src/game/quest_item_names.cpp
+  src/game/quest_runes.cpp
   src/game/quest_scripts.cpp
   src/game/quest_spawns.cpp
   src/game/script_state.cpp

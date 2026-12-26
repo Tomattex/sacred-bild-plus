@@ -19,6 +19,8 @@
 - The Restless Pirate you have to kill in Remembrance always appears.
 - Tussock the Trader no longer disappears before you can bring him the Magical Thistle.
 - You can still take Panem et Circenses if you left Vladimir's house without accepting it.
+- Quests no longer reward you with runes of another class. The Dwarf and the Daemon no longer get a rune that nobody can
+  read.
 - The skulls of New Potions and the carapaces of Special Flavor show their names on the ground.
 - Five or more followers no longer damage the game's memory, which could crash it or silence the low health alarm.
 
