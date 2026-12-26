@@ -1,4 +1,6 @@
 #include "game/language.h"
+#include "config/language.h"
+#include "language_files.h"
 #include "log.h"
 #include "patch.h"
 #include "sacred/text.h"
@@ -71,40 +73,6 @@ namespace
         return error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND;
     }
 
-    uint32_t u32(const std::vector<uint8_t>& data, size_t offset)
-    {
-        uint32_t v;
-        std::memcpy(&v, data.data() + offset, sizeof(v));
-        return v;
-    }
-
-    // global.res as the game reads it (Sacred::cTextTable): every string inside the file, ids ascending.
-    bool isTextTable(const std::vector<uint8_t>& data, uint32_t& count)
-    {
-        if (data.size() < 4)
-        {
-            return false;
-        }
-        count = u32(data, 0);
-        if (count == 0 || count > (data.size() - 4) / 16)
-        {
-            return false;
-        }
-        uint32_t previous = 0;
-        for (uint32_t i = 0; i < count; ++i)
-        {
-            const size_t entry = 4 + static_cast<size_t>(i) * 16;
-            const uint32_t id = u32(data, entry);
-            const uint64_t end = 4ull + u32(data, entry + 4) + u32(data, entry + 12);
-            if ((i > 0 && id <= previous) || end > data.size())
-            {
-                return false;
-            }
-            previous = id;
-        }
-        return true;
-    }
-
     // The sound pak: "SND" and a version byte, then the number of sounds; the game addresses sounds by slot.
     bool soundCount(const char* path, uint32_t& count)
     {
@@ -113,7 +81,7 @@ namespace
         {
             return false;
         }
-        count = u32(header, 4);
+        std::memcpy(&count, header.data() + 4, sizeof(count));
         return true;
     }
 
@@ -184,6 +152,9 @@ namespace
     // The text table (g_textTable), once loaded.
     std::atomic<cTextTable*> g_textTable{nullptr};
 
+    // The letters the language's own text uses, empty with the exe's.
+    std::wstring g_letters;
+
     // `path` is ".\SCRIPTS\<code>\global.res", which the exe would ignore.
     int __fastcall hookLoadText(cTextTable* table, void* edx, const char* path)
     {
@@ -192,14 +163,17 @@ namespace
         std::vector<uint8_t> file;
         const DWORD error = path ? readFile(path, file, kMaxTextBytes) : ERROR_INVALID_PARAMETER;
         uint32_t count = 0;
-        if (error == ERROR_SUCCESS && isTextTable(file, count))
+        if (error == ERROR_SUCCESS && LanguageFiles::isTextTable(file, count))
         {
-            if (void* data = g_operatorNew(file.size()))
+            const LanguageFiles::Merged merged = LanguageFiles::merge(file, LanguageFiles::textsOfExe(GetModuleHandleW(nullptr)));
+            if (void* data = g_operatorNew(merged.texts.size()))
             {
-                std::memcpy(data, file.data(), file.size());
+                std::memcpy(data, merged.texts.data(), merged.texts.size());
                 table->data = static_cast<uint8_t*>(data);
-                table->size = static_cast<uint32_t>(file.size());
-                LOG("Language: text from {} ({} strings)", path, count);
+                table->size = static_cast<uint32_t>(merged.texts.size());
+                g_letters = LanguageFiles::letters(file);
+                LOG("Language: text from {} ({} strings; {} it lacks and {} with other arguments are the exe's own)", path, count,
+                    merged.fromOwn, merged.otherArguments);
                 return 1;
             }
         }
@@ -226,8 +200,20 @@ namespace
         char* path = *Addr::g_soundPakPath;
         const std::string original(path, strnlen(path, kPakPathSize - 1));
         const size_t dot = original.find_last_of('.');
-        const std::string_view language = currentCode();
-        if (!language.empty() && dot != std::string::npos && original.find_first_of("\\/", dot) == std::string::npos)
+        // [Language] Speech: another language's voices than the texts'.
+        std::string chosen;
+        for (const wchar_t c : Config::language.speech)
+        {
+            chosen += c < 0x80 ? static_cast<char>(c) : '?';
+        }
+        const std::string_view language = _stricmp(chosen.c_str(), "own") == 0 ? std::string_view()
+            : chosen.empty()                                                  ? currentCode()
+                                                                              : std::string_view(chosen);
+        if (language.empty())
+        {
+            LOG("Language: speech from {}", original);
+        }
+        else if (dot != std::string::npos && original.find_first_of("\\/", dot) == std::string::npos)
         {
             const std::string localized = original.substr(0, dot) + "." + std::string(language) + original.substr(dot);
             uint32_t count = 0;
@@ -290,6 +276,11 @@ void Language::install()
 std::string_view Language::current()
 {
     return currentCode();
+}
+
+std::wstring Language::letters()
+{
+    return g_letters;
 }
 
 std::wstring Language::text(const char* key)

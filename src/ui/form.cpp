@@ -4,6 +4,7 @@
 #include "log.h"
 
 #include <commctrl.h>
+#include <shellapi.h>
 #include <algorithm>
 #include <climits>
 #include <cmath>
@@ -1363,6 +1364,14 @@ void Ui::Form::init(HWND dlg)
     }
     addTooltips();
     updateEnabled();
+    if (m_drop)
+    {
+        DragAcceptFiles(dlg, TRUE);
+        for (const Page& page : m_pages)
+        {
+            DragAcceptFiles(page.hwnd, TRUE);
+        }
+    }
     // The dialog is not shown yet: it takes the foreground once it is (kShownMessage).
     PostMessageW(dlg, kShownMessage, 0, 0);
     SetTimer(dlg, kGamepadTimer, kGamepadMs, nullptr);
@@ -2143,6 +2152,33 @@ void Ui::Form::set(const wchar_t* section, const wchar_t* name, const std::wstri
     }
 }
 
+void Ui::Form::choices(const wchar_t* section, const wchar_t* name, std::vector<Choice> choices, const std::wstring& value)
+{
+    for (const Control* boundControl : bound(section, name))
+    {
+        Control& c = const_cast<Control&>(*boundControl);
+        if (c.m_type != Control::Type::Combo)
+        {
+            continue;
+        }
+        c.m_choices = choices;
+        if (c.m_hwnd)
+        {
+            SendMessageW(c.m_hwnd, CB_RESETCONTENT, 0, 0);
+            for (const Choice& choice : c.m_choices)
+            {
+                SendMessageW(c.m_hwnd, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(choice.text.c_str()));
+            }
+        }
+    }
+    set(section, name, value);
+}
+
+void Ui::Form::dropped(std::function<void(Form&, const std::wstring& path)> drop)
+{
+    m_drop = std::move(drop);
+}
+
 std::vector<Ui::Change> Ui::Form::changes() const
 {
     std::vector<Change> changes;
@@ -2237,6 +2273,25 @@ INT_PTR CALLBACK Ui::Form::dialogProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
         break;
     case WM_ERASEBKGND:
         return TRUE;    // WM_PAINT fills it
+    case WM_DROPFILES:
+    {
+        const auto drop = reinterpret_cast<HDROP>(wp);
+        std::vector<std::wstring> paths(DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0));
+        for (UINT i = 0; i < paths.size(); ++i)
+        {
+            paths[i].resize(DragQueryFileW(drop, i, nullptr, 0));
+            DragQueryFileW(drop, i, paths[i].data(), static_cast<UINT>(paths[i].size()) + 1);
+        }
+        DragFinish(drop);
+        for (const std::wstring& path : paths)
+        {
+            if (form->m_drop)
+            {
+                form->m_drop(*form, path);
+            }
+        }
+        return TRUE;
+    }
     case WM_PAINT:
     {
         PAINTSTRUCT ps;

@@ -77,6 +77,7 @@ set(DDRAW_SOURCES
   src/config.cpp
   src/crash_dump.cpp
   src/profiler.cpp
+  src/language_files.cpp
   src/settings_cfg.cpp
   src/settings_window.cpp
   src/system_ddraw.cpp
@@ -92,6 +93,7 @@ set(DDRAW_SOURCES
   src/game/granny_async.cpp
   src/game/granny_parallel.cpp
   src/game/language.cpp
+  src/game/language_fonts.cpp
   src/game/map_cache.cpp
   src/game/portal_sound.cpp
   src/game/quest_items.cpp
