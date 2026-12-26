@@ -3,6 +3,7 @@
 #include "game/auto_sort.h"
 #include "game/classic_ui.h"
 #include "game/click_walk.h"
+#include "game/footsteps.h"
 #include "game/texture_repairs.h"
 #include "game/tree_fade.h"
 #include "game/underworld_portals.h"
@@ -283,6 +284,7 @@ void Sacred::installHooks()
     TextureRepairs::install();
     UnderworldPortals::install();
     TreeFade::install();
+    Footsteps::install();
     LoadedEffects::install();
     ArtKeys::install();
     CriticalFlash::install();

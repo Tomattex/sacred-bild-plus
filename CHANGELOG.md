@@ -29,6 +29,8 @@
   gate that leads there.
 - Footprints in sand and snow stay for eight seconds, as they did at 60 FPS. At 200 FPS they were gone after two or three.
 - The ghosts of the Dwarf's War Cry have the right size above 60 FPS. At 200 FPS they grew more than twice as large.
+- The Wood Elf walks with a woman's footsteps, like the other heroines.
+- Walking over a bridge no longer makes ripples in the water below it.
 - Lava no longer shows short streaks of purple, gray or blue.
 - The lower right corner of the picture behind Underworld's main menu is no longer see-through.
 
