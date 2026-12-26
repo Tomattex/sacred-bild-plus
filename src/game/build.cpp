@@ -5,6 +5,7 @@
 #include "game/click_walk.h"
 #include "game/log_portraits.h"
 #include "game/tree_fade.h"
+#include "game/underworld_portals.h"
 #include "game/zoom.h"
 #include "game/controller.h"
 #include "game/d3d_stats.h"
@@ -280,6 +281,7 @@ void Sacred::installHooks()
     WispLights::install();
     MapFog::install();
     LogPortraits::install();
+    UnderworldPortals::install();
     TreeFade::install();
     LoadedEffects::install();
     ArtKeys::install();

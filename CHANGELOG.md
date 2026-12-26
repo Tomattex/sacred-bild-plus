@@ -25,6 +25,8 @@
 - Five or more followers no longer damage the game's memory, which could crash it or silence the low health alarm.
 - Trees no longer cover your hero when somebody fights near them. The game made the leaves see-through for the one and
   then nearly solid again for the other.
+- The world map shows the portals of Underworld that you have visited, and Alt no longer shows an empty label over the
+  gate that leads there.
 - Footprints in sand and snow stay for eight seconds, as they did at 60 FPS. At 200 FPS they were gone after two or three.
 - The ghosts of the Dwarf's War Cry have the right size above 60 FPS. At 200 FPS they grew more than twice as large.
 
