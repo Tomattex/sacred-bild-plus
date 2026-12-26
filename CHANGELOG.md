@@ -13,6 +13,13 @@
   jump never ended, and from then on combat arts did nothing and items stayed on the ground, even after loading. A hero
   who is already stuck is freed when you load the savegame.
 - Thieves, brigands and cutthroats no longer turn friendly together with the soldiers after the great battles.
+- The dying soldier in the desert takes the water even if you found it before you met him. This blocked the main quest.
+- The dungeon gate in the quest for the scroll of Mhic'Dar-Mon and the cellar of the Spider Monster of Moorbrook open for
+  you even if you went there before you had the quest.
+- The Restless Pirate you have to kill in Remembrance always appears.
+- Tussock the Trader no longer disappears before you can bring him the Magical Thistle.
+- You can still take Panem et Circenses if you left Vladimir's house without accepting it.
+- The skulls of New Potions and the carapaces of Special Flavor show their names on the ground.
 - Five or more followers no longer damage the game's memory, which could crash it or silence the low health alarm.
 
 ## 0.6.4

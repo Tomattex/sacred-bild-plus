@@ -95,6 +95,10 @@ set(DDRAW_SOURCES
   src/game/map_cache.cpp
   src/game/portal_sound.cpp
   src/game/quest_items.cpp
+  src/game/quest_item_names.cpp
+  src/game/quest_scripts.cpp
+  src/game/quest_spawns.cpp
+  src/game/script_state.cpp
   src/game/spawn_sides.cpp
   src/game/follower_portraits.cpp
   src/game/jump_landing.cpp

@@ -1,5 +1,6 @@
 #include "game/quest_items.h"
 
+#include "game/script_state.h"
 #include "log.h"
 #include "patch.h"
 #include "sacred/address.h"
@@ -7,7 +8,6 @@
 #include "sig.h"
 
 #include <cstdint>
-#include <cstring>
 
 // The list is a vector of (item, key) at the start of a cInventoryEntry, one per player (the 32 entries of the
 // inventory manager *0x00AD4448, 0x1180 bytes each). Its search (ENG 005D8490, thiscall (item, key), ret 8) is true
@@ -62,44 +62,11 @@ namespace
         {601, "601", (1u << 1) | (1u << 2), 1u << 3, 6033, 6033},
     };
 
-    // The script variables (a vector at ENG 00AB44D0, the interpreter's +0x7550): 0x24 bytes each, the name in lower
-    // case and the value.
-    struct ScriptVar
-    {
-        char name[0x20];
-        int32_t value;
-    };
-    static_assert(sizeof(ScriptVar) == 0x24);
-    struct ScriptVarList
-    {
-        ScriptVar* begin;
-        ScriptVar* end;
-    };
-
-    // The quests (a vector at ENG 00AABF18): 0x124 bytes each, the id first, the state at +0x120 (1 set up, 4 taken,
-    // 2 ended: won or lost).
-    struct Quest
-    {
-        uint32_t id;
-        uint8_t _04[0x120 - 4];
-        uint32_t state;
-    };
-    static_assert(sizeof(Quest) == 0x124);
-    struct QuestList
-    {
-        Quest* begin;
-        Quest* end;
-    };
-    constexpr uint32_t kQuestTaken = 4, kQuestEnded = 2;
-
     constexpr uintptr_t kPlayerSize = 0x1180;
     constexpr uint32_t kPlayers = 32;
 
     Sacred::Thiscall<void(QuestItemList* list, uint32_t item, uint32_t key, uint32_t announce)> g_add{};
     Sacred::Global<uint8_t*> g_players{};
-    Sacred::Global<ScriptVarList> g_vars{};
-    Sacred::Global<QuestList> g_quests{};
-    Sacred::Global<uint8_t> g_network{};
     // The savegame's loader (ENG 0061B6F0, thiscall (engine, "./SAVE/GAME%.2d.PAK", a) -> loaded, ret 8).
     Sacred::Thiscall<uint8_t(void* engine, const char* path, uint32_t a)> g_load{};
     decltype(g_load)::Ptr g_origLoad = nullptr;
@@ -117,10 +84,6 @@ namespace
             "33 DB 57 66 83 BE 60 11 00 00 11",
             0, Sig::Take::Match, &g_add},
         {"questItemPlayers", "A1 ?? ?? ?? ?? 85 C0 75 ?? 56 68 08 30 02 00 E8", 1, Sig::Take::Abs32, &g_players},
-        {"scriptVars", "8B 0D ?? ?? ?? ?? 8D 3C F6 C1 E7 02 8D 44 24 1C", 2, Sig::Take::Abs32, &g_vars},
-        {"scriptQuests", "A1 ?? ?? ?? ?? 8B 8C 24 44 02 00 00 3B 08 74 10", 1, Sig::Take::Abs32, &g_quests},
-        {"questItemNetworkGame", "38 1D ?? ?? ?? ?? 74 0A E8 ?? ?? ?? ?? 38 58 01 74 63 8B 4E 38", 2, Sig::Take::Abs32,
-            &g_network},
         // Through the render thread's call to it (`lea eax, [esp+4]; push 0; push eax; mov ecx, esi; call load`): region
         // kills and spell zones hook the loader too, and a hooked function's first bytes no longer match.
         {"questItemSavegameLoad", "8D 44 24 04 6A 00 50 8B CE E8 ?? ?? ?? ?? 8B 4E 54 80 E5 FD", 10, Sig::Take::Rel32,
@@ -142,29 +105,7 @@ namespace
     // The quest is taken and has not ended.
     bool questRunning(uint32_t id)
     {
-        const QuestList& quests = *g_quests;
-        for (const Quest* quest = quests.begin; quest && quest < quests.end; ++quest)
-        {
-            if (quest->id == id)
-            {
-                return (quest->state & (kQuestTaken | kQuestEnded)) == kQuestTaken;
-            }
-        }
-        return false;
-    }
-
-    bool scriptVar(const char* name, int32_t& value)
-    {
-        const ScriptVarList& vars = *g_vars;
-        for (const ScriptVar* var = vars.begin; var && var < vars.end; ++var)
-        {
-            if (_strnicmp(var->name, name, sizeof(var->name)) == 0)
-            {
-                value = var->value;
-                return true;
-            }
-        }
-        return false;
+        return (ScriptState::quest(id) & (ScriptState::kQuestTaken | ScriptState::kQuestEnded)) == ScriptState::kQuestTaken;
     }
 
     void repair()
@@ -188,9 +129,9 @@ namespace
         }
         for (const Repair& r : kRepairs)
         {
-            int32_t bits = 0;
-            if (!questRunning(r.quest) || !scriptVar(r.var, bits) || (bits & r.taken) != r.taken ||
-                (bits & r.handedIn) != 0 || has(list, nullptr, r.item, r.key))
+            const int32_t* bits = ScriptState::var(r.var);
+            if (!questRunning(r.quest) || !bits || (*bits & r.taken) != r.taken || (*bits & r.handedIn) != 0 ||
+                has(list, nullptr, r.item, r.key))
             {
                 continue;
             }
@@ -202,7 +143,7 @@ namespace
     uint8_t __fastcall load(void* engine, void* edx, const char* path, uint32_t a)
     {
         const uint8_t loaded = g_origLoad(engine, edx, path, a);
-        if ((loaded & 0xFF) && !*g_network)
+        if ((loaded & 0xFF) && !ScriptState::networkGame())
         {
             repair();
         }
@@ -232,7 +173,7 @@ void QuestItems::install()
     }
     LOG("Quest items: a quest item without a key no longer blocks the ones after it");
 
-    if (Sig::resolve(kRepairSigs) != 0)
+    if (Sig::resolve(kRepairSigs) != 0 || !ScriptState::resolve())
     {
         LOG("Quest items: the savegame's or the scripts' code is not there, a savegame keeps the quest items it lost");
         return;
