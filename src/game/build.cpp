@@ -72,6 +72,7 @@
 #include "game/chat_history.h"
 #include "game/hero_sets.h"
 #include "game/effects_bar.h"
+#include "game/follower_portraits.h"
 #include "game/resolution.h"
 #include "game/screenshot.h"
 #include "game/skin_check.h"
@@ -82,12 +83,18 @@
 #include "game/inventory_cells.h"
 #include "game/static_placeholders.h"
 #include "game/item_sparkles.h"
+#include "game/jump_landing.h"
 #include "game/text_edit.h"
 #include "game/ui_anchor.h"
 #include "game/ui_windows.h"
 #include "game/version_label.h"
 #include "game/ui_canvas.h"
 #include "game/pets.h"
+#include "game/quest_item_names.h"
+#include "game/quest_runes.h"
+#include "game/quest_scripts.h"
+#include "game/quest_spawns.h"
+#include "game/spawn_sides.h"
 #include "game/world_align.h"
 #include "game/world_passes.h"
 #include "net/connection.h"
@@ -248,6 +255,13 @@ void Sacred::installHooks()
     QuestItems::install();
     QuestDrops::install();
     QuestCompanions::install();
+    QuestScripts::install();
+    QuestSpawns::install();
+    QuestItemNames::install();
+    QuestRunes::install();
+    SpawnSides::install();
+    FollowerPortraits::install();
+    JumpLanding::install();
     HeldItems::install();
     MountedTeleport::install();
     RegionKills::install();

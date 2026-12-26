@@ -126,6 +126,13 @@ HOOKS = {
     # quest_items.cpp: the hook and what the load's repair calls (cEngine::loadSavegame is hooked, listed below)
     0x005D8490: ('cInventoryEntry::hasMainQuestItem', 2),
     0x005D8280: ('cInventoryEntry::addMainQuestItem (called)', 3),
+    # quest_scripts.cpp: what it calls (the runner is entered by a stub inside it)
+    0x0046BA90: ('script function runner (cdecl, called)', 0),
+    0x0048AE90: ('SetObjState (called)', 2),
+    # quest_spawns.cpp: the call-site redirect target
+    0x00464BD0: ('scripts find an object by name', 2),
+    # quest_item_names.cpp: the hook
+    0x00428830: ('item type name', 1),
     # quest_drops.cpp: the hook and what it calls
     0x004B06D0: ('script drop roll', 1),
     0x00427920: ('cTypes::carriable (called)', 1),
