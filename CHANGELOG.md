@@ -23,6 +23,8 @@
   read.
 - The skulls of New Potions and the carapaces of Special Flavor show their names on the ground.
 - Five or more followers no longer damage the game's memory, which could crash it or silence the low health alarm.
+- Footprints in sand and snow stay for eight seconds, as they did at 60 FPS. At 200 FPS they were gone after two or three.
+- The ghosts of the Dwarf's War Cry have the right size above 60 FPS. At 200 FPS they grew more than twice as large.
 
 ## 0.6.4
 
