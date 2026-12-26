@@ -12,18 +12,34 @@ are there, and otherwise what the build ships with:
 - text: `scripts\<code>\global.res`, else the text built into the exe;
 - speech: `PAK\sound.<code>.pak`, else `PAK\sound.pak`.
 
-`import-language.ps1` takes the text out of another install's exe, copies its `PAK\sound.pak` and stores both
-under a code, e.g. German into the English install:
+The settings window's **Language** page sets both: the texts (`LANGUAGE`) and the voices (`[Language] Speech` in
+`SacredBild.ini`: empty = the texts' language, `own` = the game's own, or a code).
 
-```powershell
-.\import-language.ps1 -From "B:\Spiele\GOG Games\Sacred Gold" -Language DE -GameDir "B:\Spiele\GOG Games\sacred gold GOG"
-```
+## Adding a language
 
-Then set `LANGUAGE : DE`. `-HardLink` links `sound.pak` instead of copying it (400-470 MB, same drive only),
-`-NoSpeech` takes only the text. A GOG install's `scripts\us\global.res` is a copy of its built-in text, so
-`LANGUAGE : US` keeps the install's language until you import another one as `US`. To add English to the German
-install, import it as `US`; `LANGUAGE : DE` then still gives German (no `scripts\de` and no `sound.de.pak`, so the
-built-in text and `PAK\sound.pak`). `SacredBild.log` names the files in use (lines starting with `Language:`).
+On the Language page, pick the folder of another install (Sacred, Sacred Plus or Sacred Gold), or a translation you
+downloaded: a folder, a `.zip`, `.7z` or `.rar`, a `global.res` or a `sound.pak`. Dropping it onto the window does the same.
+SacredBild takes from it
+
+- the texts, from `scripts\<code>\global.res` or the exe (BINARY resource 107), as `scripts\<code>\global.res`;
+- the voices, from `PAK\sound.pak`, as `PAK\sound.<code>.pak`. The sounds they lack are added from the game's own, so that
+  the first Sacred's 5,193 sounds become Gold's 6,598;
+- the fonts that differ from the game's, as `scripts\<code>\font\*.ttf`.
+
+It tells the language from the texts, not from the folder's name, as translations often come as `us` to replace the
+English ones. A text file that was there before is kept as `global.res.sacredbild-backup`.
+
+`import-language.ps1` does the same for two GOG installs from the command line, without the fonts and without filling up
+the voices.
+
+## What the game makes of it
+
+- Texts the file lacks are the exe's own: the first Sacred has 20,480 of Gold's 23,123, the rest is mostly Underworld's.
+  So are the few whose `%` arguments differ from the game's, which the game would print with the wrong values.
+- The game writes in two typefaces, Carolingia (titles) and AntiquaSSK. If the texts often use letters one of them has no
+  picture for, it is replaced (`src/game/language_fonts.cpp`) by the first that has them all: the language's own font, Gold's
+  CyrillicChancellor for the titles, Palatino Linotype, Georgia or Times New Roman, in a size with lines as high.
+- `SacredBild.log` names the files and fonts in use (lines with `Language:`).
 
 The code also changes a few things in the game: keyboard input for `PL`, IME and line breaking for `JP` and `VC`,
 no status text on the loading screen for `SP`. Savegames store it; loading one saved under another code only logs
