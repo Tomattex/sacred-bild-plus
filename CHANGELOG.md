@@ -42,6 +42,7 @@
   about the defense, the attack or the physical resistance they add.
 - A single player game pauses while you use another window, as the original game did. You can turn this off in the
   settings window.
+- The icons of the effects on your hero blink in their last five seconds.
 
 ## 0.6.4
 

@@ -281,15 +281,30 @@ namespace
         return surface(handle);
     }
 
+    // An icon fades in and out once a second in the last seconds of its effect, by the effect's own time: it stands with
+    // the game's pause.
+    uint32_t iconAlpha(float left)
+    {
+        constexpr float kLastSeconds = 5.0f, kLowest = 0.25f;
+        if (left >= kLastSeconds)
+        {
+            return 0xFF;
+        }
+        const float wave = 0.5f + 0.5f * std::cos((kLastSeconds - std::max(left, 0.0f)) * 2.0f * 3.14159265f);
+        return static_cast<uint32_t>(255.0f * (kLowest + (1.0f - kLowest) * wave) + 0.5f);
+    }
+
     // The group's icon: its UI image or its potion button's, or the poison sign in a frame.
     void drawIcon(IDirect3DDevice7* device, const Group& g, float x, float y)
     {
+        const uint32_t alpha = iconAlpha(g.left);
+        const uint32_t tint = (alpha << 24) | 0xFFFFFF;
         float uv[4];
         if (g.button >= 0 || g.image)
         {
             if (IDirectDrawSurface7* icon = g.button >= 0 ? potionIcon(g.button, uv) : uiImage(g.image, uv))
             {
-                UiDraw::quad(device, icon, x, y, x + kIcon, y + kIcon, uv, 0xFFFFFFFF);
+                UiDraw::quad(device, icon, x, y, x + kIcon, y + kIcon, uv, tint);
             }
             return;
         }
@@ -298,14 +313,14 @@ namespace
         IDirectDrawSurface7* ring = uiImage(kRingImage, ringUv);
         if (ball && ring)
         {
-            UiDraw::quad(device, ball, x, y, x + kIcon, y + kIcon, uv, kBallTint);
-            UiDraw::quad(device, ring, x, y, x + kIcon, y + kIcon, ringUv, 0xFFFFFFFF);
+            UiDraw::quad(device, ball, x, y, x + kIcon, y + kIcon, uv, (alpha << 24) | (kBallTint & 0xFFFFFF));
+            UiDraw::quad(device, ring, x, y, x + kIcon, y + kIcon, ringUv, tint);
         }
         if (IDirectDrawSurface7* sign = surface(g.texture))
         {
             const float whole[4] = {0.0f, 0.0f, 1.0f, 1.0f};
             UiDraw::quad(device, sign, x + kSignInset, y + kSignInset, x + kIcon - kSignInset, y + kIcon - kSignInset,
-                whole, 0xFFFFFFFF);
+                whole, tint);
         }
     }
 
