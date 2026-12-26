@@ -9,6 +9,9 @@
 - The world no longer shimmers while you walk with the camera zoomed in or out. It now moves by whole pixels, as it
   always did at the normal zoom.
 - In caves, the ground also lines up with the walls and rocks on it when you zoom.
+- Your hero no longer gets stuck after a Combat Jump or Stomping Jump. When the target was about nine cells away, the
+  jump never ended, and from then on combat arts did nothing and items stayed on the ground, even after loading. A hero
+  who is already stuck is freed when you load the savegame.
 
 ## 0.6.4
 

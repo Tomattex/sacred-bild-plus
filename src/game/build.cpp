@@ -82,6 +82,7 @@
 #include "game/inventory_cells.h"
 #include "game/static_placeholders.h"
 #include "game/item_sparkles.h"
+#include "game/jump_landing.h"
 #include "game/text_edit.h"
 #include "game/ui_anchor.h"
 #include "game/ui_windows.h"
@@ -248,6 +249,7 @@ void Sacred::installHooks()
     QuestItems::install();
     QuestDrops::install();
     QuestCompanions::install();
+    JumpLanding::install();
     HeldItems::install();
     MountedTeleport::install();
     RegionKills::install();

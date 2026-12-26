@@ -1,5 +1,6 @@
 #include "game/loaded_corpses.h"
 
+#include "game/jump_landing.h"
 #include "log.h"
 #include "patch.h"
 #include "sacred/address.h"
@@ -112,6 +113,7 @@ namespace
         {
             lieDown(creature);
         }
+        JumpLanding::creatureLoaded(creature);
         return result;
     }
 
@@ -135,7 +137,8 @@ void LoadedCorpses::install()
         granny ? GetProcAddress(granny, "_GrannySetAnimationParameter@24") : nullptr);
     if (Sig::resolve(kSigs) != 0 || !g_getParameter || !g_setParameter)
     {
-        LOG("Loaded corpses: the creatures' code is not there, corpses may stand up again or vanish at once at a load");
+        LOG("Loaded corpses: the creatures' code is not there, corpses may stand up again or vanish at once at a load, and a "
+            "hero saved in an endless jump stays in it");
         return;
     }
     Patch::begin();
