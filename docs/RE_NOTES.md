@@ -1069,3 +1069,9 @@ One module each; the addresses are the English build's, the reasons stand in the
   sector's place in units (`+0x34`) to its place in cells (`+0x44`).
 - **Portals on the world map** (`underworld_portals`): the cells of 21 numbers are in a switch at `0x6C8F5A`; the loop
   drew 13. Number 13 has the cell of no portal.
+- **Runes and art times** (`rune_preview`): the hero's arts are 22-byte entries in its stats (creature `+0x3A8`), a vector at
+  `+0x102`: the table, the id at `+4`, level and bonus bytes at `+6` and `+7`, the regeneration time at `+0xA`. The stats'
+  making writes the record's time (`0x571080`), then each skill divides those of a list of arts (`0x565DC0`). What is shown
+  is the time over the speed at `+0xEE` (spells) or `+0xF2` (weapon arts). An item's hint line is added at `0x5C6D25`.
+- **Art tooltips** (`art_effects`): `0x5893B0` runs a switch over the arts once per shown level; its cases end at `0x58FF3C`.
+- **The game's pause** (`background_pause`): the first byte of the clock object (`0x6413E0`), set by `0x641720`.

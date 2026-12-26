@@ -156,6 +156,20 @@ HOOKS = {
     0x00424A60: ('statistics frame', 2),
     0x0041E520: ('cFloatingText::update', 1),
     0x007B7F10: ('war cry ghosts frame', 1),
+    # rune_preview.cpp: the hook and what the preview calls
+    0x00565DC0: ('skill shortens arts', 8),
+    0x0043AF10: ('rune art (called)', 1),
+    0x004D1AF0: ('weapon art record (called, cdecl)', 0),
+    0x004D2310: ('spell record (called, cdecl)', 0),
+    0x004D1B20: ('weapon art of class (called)', 2),
+    0x004D24C0: ('spell of class (called)', 2),
+    0x00581D40: ('art index (called)', 1),
+    0x00582A20: ('art regeneration (called)', 3),
+    # art_effects.cpp
+    0x00658400: ('format string (called, cdecl)', 0),
+    # background_pause.cpp
+    0x006413E0: ('clock (called, cdecl)', 0),
+    0x00641720: ('clock set paused (called)', 1),
     # demon_illusion.cpp
     0x007A8A40: ('cParticleSystem_big_demon_illusion::start', 1),
     # wisp_lights.cpp: the call-site redirect target

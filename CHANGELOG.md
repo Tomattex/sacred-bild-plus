@@ -36,6 +36,14 @@
 - Lava no longer shows short streaks of purple, gray or blue.
 - A Dwarf with Forge Lore reads what a blacksmith costs him as a correct percentage, for example 125% instead of 1.25%.
 - The lower right corner of the picture behind Underworld's main menu is no longer see-through.
+- The tooltip of a combat art rune shows the art's level and regeneration time now and after you read it. Every rune makes
+  its art slower for good, and the game told you only afterwards.
+- The tooltips of Flameskin, Cataract of Agility, Quick as a Flash and Shield Wall show all their effects. They kept quiet
+  about the defense, the attack or the physical resistance they add.
+- A single player game pauses while you use another window, as the original game did. You can turn this off in the
+  settings window.
+- The icons of the effects on your hero blink in their last five seconds.
+- The chat history shows when each message came, and long messages stay whole in it.
 
 ## 0.6.4
 

@@ -8,7 +8,8 @@ namespace Sacred
 }
 
 // The effects on the local hero (buffs, auras, potions, debuffs) as a row of the game's icons on the HUD, with the
-// time each has left and, under the cursor, its name in the game's own tooltip.
+// time each has left and, under the cursor, its name in the game's own tooltip. An icon fades in and out for the last five
+// seconds of its effect.
 namespace EffectsBar
 {
     void install();

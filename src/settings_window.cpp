@@ -430,6 +430,10 @@ namespace
                  L"first ones yourself.");
         ui.text(L"These are the game's own settings, which its Options window doesn't show. They are kept in its "
                 L"Settings.cfg.");
+        ui.group(L"Single player (SacredBild)");
+        ui.check(L"Pause while another window is in front", {L"Game", L"PauseInBackground"}, Config::game.pauseInBackground)
+            .tip(L"A single player game waits while you use another program, as the original game did. Off: it goes on in "
+                 L"the background. Network games always go on.");
         ui.group(L"Fights (SacredBild)");
         ui.check(L"Items' chance of open wounds wounds the foe", {L"Game", L"OpenWounds"}, Config::game.openWounds)
             .tip(L"An item's \"Chance of open wounds\" wounds the foe its wearer strikes. The game counted the struck "
