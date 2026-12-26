@@ -36,6 +36,8 @@
 - Lava no longer shows short streaks of purple, gray or blue.
 - A Dwarf with Forge Lore reads what a blacksmith costs him as a correct percentage, for example 125% instead of 1.25%.
 - The lower right corner of the picture behind Underworld's main menu is no longer see-through.
+- The tooltip of a combat art rune shows the art's level and regeneration time now and after you read it. Every rune makes
+  its art slower for good, and the game told you only afterwards.
 
 ## 0.6.4
 
