@@ -23,6 +23,19 @@
   read.
 - The skulls of New Potions and the carapaces of Special Flavor show their names on the ground.
 - Five or more followers no longer damage the game's memory, which could crash it or silence the low health alarm.
+- Trees no longer cover your hero when somebody fights near them. The game made the leaves see-through for the one and
+  then nearly solid again for the other.
+- The world map shows the portals of Underworld that you have visited, and Alt no longer shows an empty label over the
+  gate that leads there.
+- Footprints in sand and snow stay for eight seconds, as they did at 60 FPS. At 200 FPS they were gone after two or three.
+- The ghosts of the Dwarf's War Cry have the right size above 60 FPS. At 200 FPS they grew more than twice as large.
+- The sound of water comes from where the water is. The game played it from the wrong side about half the time, and not at
+  all at the lower detail levels.
+- The Wood Elf walks with a woman's footsteps, like the other heroines.
+- Walking over a bridge no longer makes ripples in the water below it.
+- Lava no longer shows short streaks of purple, gray or blue.
+- A Dwarf with Forge Lore reads what a blacksmith costs him as a correct percentage, for example 125% instead of 1.25%.
+- The lower right corner of the picture behind Underworld's main menu is no longer see-through.
 
 ## 0.6.4
 

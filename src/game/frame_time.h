@@ -8,6 +8,8 @@
 // - the texts floating over the world (damage, gold, experience) faded by a whole step of alpha per frame at least, so
 //   they went in 1.8 s at 144 instead of 4.25 s, and one at no alpha kept its slot until a frame slower than 1/60 s.
 //   The fraction is carried, so they fade over the same 4.25 s at any frame rate.
+// - footprints in sand and snow stayed for 500 frames: 8 s at 60, 2.5 s at 200. They count 60ths of a second now.
+// - the ghosts of the Dwarf's war cry grew by a fixed step per frame, over twice as large at 200. They grow by time.
 namespace FrameTime
 {
     // Its own Detours transaction.

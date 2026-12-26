@@ -155,13 +155,14 @@ HOOKS = {
     # frame_time.cpp
     0x00424A60: ('statistics frame', 2),
     0x0041E520: ('cFloatingText::update', 1),
+    0x007B7F10: ('war cry ghosts frame', 1),
     # demon_illusion.cpp
     0x007A8A40: ('cParticleSystem_big_demon_illusion::start', 1),
     # wisp_lights.cpp: the call-site redirect target
     0x0044CBB0: ('cCreature body place', 2),
     # map_fog.cpp: the call-site redirect target
     0x00622B80: ('cSector explored mask', 1),
-    # log_portraits.cpp: the call-site redirect target
+    # texture_repairs.cpp: the call-site redirect target
     0x00656DD0: ('texture load', 1),
     # potion_counts.cpp: the call-site redirect target and what the counts call
     0x006E3C30: ('cUI_Taskbar2 potions render', 1),

@@ -3,6 +3,11 @@
 #include "game/auto_sort.h"
 #include "game/classic_ui.h"
 #include "game/click_walk.h"
+#include "game/footsteps.h"
+#include "game/smith_price.h"
+#include "game/texture_repairs.h"
+#include "game/tree_fade.h"
+#include "game/underworld_portals.h"
 #include "game/zoom.h"
 #include "game/controller.h"
 #include "game/d3d_stats.h"
@@ -28,7 +33,6 @@
 #include "game/language.h"
 #include "game/layout_check.h"
 #include "game/lobby_select.h"
-#include "game/log_portraits.h"
 #include "game/map_cache.h"
 #include "game/map_fog.h"
 #include "game/portal_sound.h"
@@ -278,7 +282,11 @@ void Sacred::installHooks()
     DemonIllusion::install();
     WispLights::install();
     MapFog::install();
-    LogPortraits::install();
+    TextureRepairs::install();
+    UnderworldPortals::install();
+    TreeFade::install();
+    Footsteps::install();
+    SmithPrice::install();
     LoadedEffects::install();
     ArtKeys::install();
     CriticalFlash::install();

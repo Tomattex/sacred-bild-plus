@@ -27,6 +27,19 @@ namespace
     decltype(g_statistics)::Ptr g_origStatistics = nullptr;
     double g_msCarry = 0;
 
+    // Footprints keep the engine's count of frames of their making and go 500 later (ENG 0041EC49). The six places that read
+    // the count read this one, 60 a second.
+    uint32_t g_ticks = 0;
+    double g_tickTime = 0;
+    std::array<uintptr_t, 6> g_footprints{};
+
+    // The war cry's ghosts (ENG 007B7F10, a particle system's frame update): thiscall (seconds), ret 4. Each call adds
+    // 0.013 times their phase to their sizes: the constant becomes the one of this frame's time.
+    Sacred::Thiscall<void(void* system, float seconds)> g_warCry{};
+    decltype(g_warCry)::Ptr g_origWarCry = nullptr;
+    uintptr_t g_warCryGrowth = 0;   // the operand
+    float g_growthAt60 = 0, g_growth = 0;
+
     // cFloatingText's frame update (ENG 0041E520): thiscall (seconds), ret 4: age += seconds; alpha (the color's top
     // byte) = trunc(alpha - seconds * fade); freed once that is negative. Replaced.
     Sacred::Thiscall<void(cFloatingText* text, float seconds)> g_floatingUpdate{};
@@ -48,6 +61,29 @@ namespace
             Sig::Take::Match, &g_statistics},
         {"cFloatingText_update", "83 EC 08 53 56 8B F1 66 8B 5E 08 F6 C3 01 74 52 D9 44 24 14 D8 46 2C 57 8B 7E 28", 0,
             Sig::Take::Match, &g_floatingUpdate},
+    };
+    const Sig::Entry kFootprintSigs[] = {
+        {"footprintMade (ENG 0041E930)", "88 41 02 88 41 01 A1 ?? ?? ?? ?? 89 51 04 89 41 44 C2 10 00", 7, Sig::Take::Match,
+            &g_footprints[0]},
+        {"footprintMade (ENG 0041EA02)",
+            "D9 44 24 18 D8 64 24 2C 89 46 2C E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 89 46 30 32 C0 89 56 44", 18, Sig::Take::Match,
+            &g_footprints[1]},
+        {"footprintMade (ENG 0041EABE)",
+            "D9 44 24 1C D8 64 24 2C 89 46 2C E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 89 46 30 32 C0 89 56 44", 18, Sig::Take::Match,
+            &g_footprints[2]},
+        {"footprintMade (ENG 0041EBB1)", "89 45 2C E8 ?? ?? ?? ?? 8B 15 ?? ?? ?? ?? 5F 89 45 30 88 5D 02", 10,
+            Sig::Take::Match, &g_footprints[3]},
+        {"footprintAge (ENG 0041EC4C)", "8B 4B 44 8B 15 ?? ?? ?? ?? 81 C1 F4 01 00 00 3B CA", 5, Sig::Take::Match,
+            &g_footprints[4]},
+        {"footprintLoaded (ENG 0041F10D)", "FF 52 04 A1 ?? ?? ?? ?? 8A 0F 89 03 F6 C1 01 74 02 89 03", 4, Sig::Take::Match,
+            &g_footprints[5]},
+    };
+    const Sig::Entry kWarCrySigs[] = {
+        {"warCryUpdate (ENG 007B7F10)",
+            "51 D9 44 24 08 53 57 8B F9 33 C0 D8 8F A8 20 00 00 8A 87 D8 20 00 00 83 E8 00 D9 54 24 08", 0, Sig::Take::Match,
+            &g_warCry},
+        {"warCryGrowth (ENG 007B7FA6)", "D9 06 D8 0D ?? ?? ?? ?? D8 46 E8 D9 5E E8 DB 44 24 10", 4, Sig::Take::Match,
+            &g_warCryGrowth},
     };
 
     // In place of the ftol: the reach (st0) held at the one at 60 frames a second.
@@ -74,6 +110,41 @@ namespace
         const double whole = std::floor(ms);
         g_msCarry = ms - whole;
         g_origStatistics(statistics, edx, static_cast<float>((whole + 0.5) / 1000.0), inFight);
+        g_tickTime += static_cast<double>(seconds) * 60.0;
+        g_ticks = static_cast<uint32_t>(g_tickTime);
+    }
+
+    void __fastcall warCryUpdate(void* system, void* edx, float seconds)
+    {
+        g_growth = g_growthAt60 * seconds * 60.0f;
+        g_origWarCry(system, edx, seconds);
+    }
+
+    uint32_t address(const void* data)
+    {
+        return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(data));
+    }
+
+    // All six or none: a print made by one count and aged by the other would go at once or never.
+    bool patchFootprints()
+    {
+        if (Sig::resolve(kFootprintSigs) != 0)
+        {
+            return false;
+        }
+        const uint32_t count = *reinterpret_cast<const uint32_t*>(g_footprints[0]);
+        for (const uintptr_t operand : g_footprints)
+        {
+            if (*reinterpret_cast<const uint32_t*>(operand) != count)
+            {
+                return false;
+            }
+        }
+        for (const uintptr_t operand : g_footprints)
+        {
+            Patch::imm32(operand, count, address(&g_ticks));
+        }
+        return true;
     }
 
     float& carryOf(const cFloatingText* text)
@@ -127,11 +198,25 @@ void FrameTime::install()
         LOG("Frame time: not all of the game's code is there, some counts still go by the frame rate");
         return;
     }
+    const bool warCry = Sig::resolve(kWarCrySigs) == 0;
     Patch::begin();
+    if (warCry)
+    {
+        Patch::hook(g_origWarCry, g_warCry, &warCryUpdate, "war cry's ghosts");
+    }
     Patch::hook(g_origStatistics, g_statistics, &statisticsFrame, "statistics frame (survival counter)");
     Patch::hook(g_origFloatingUpdate, g_floatingUpdate, &floatingUpdate, "cFloatingText::update");
     const bool hooks = Patch::commit();
     const bool reach = Patch::redirectCall(g_reachFtol, reinterpret_cast<const void*>(&lookReach));
     LOG("Frame time: survival counter and floating texts {}, the hero's look at most {} {}", hooks ? "on" : "off",
         kReachAt60, reach ? "on" : "off");
+    bool growth = false;
+    if (hooks && warCry)
+    {
+        const uint32_t constant = *reinterpret_cast<const uint32_t*>(g_warCryGrowth);
+        g_growthAt60 = g_growth = *reinterpret_cast<const float*>(constant);
+        growth = Patch::imm32(g_warCryGrowth, constant, address(&g_growth));
+    }
+    LOG("Frame time: footprints {}, the war cry's ghosts {}", hooks && patchFootprints() ? "on" : "off",
+        growth ? "on" : "off");
 }

@@ -1047,3 +1047,25 @@ looks for its gameserver's window class (`SACREDGAMESERVERCLASS`, LAN games).
 - Spell overlay: creature +0x60 the overlay the hero is drawn with (6 Lichtschild, 7 Steinhaut stone, 10 Flammenhaut), +0x68 the seconds left (float, the engine counts it down and clears it). Writing it onto any hero shows the look; it changes no values.
 - Mode-2 spells (target_mode 2: heals, Steinhaut ...) cast only on the caster: an ability order onto another creature is accepted, then dropped within ~0.1 s; the game's own AI (0x5481F0) also aims them at itself. Spells report ready (regen 0) while they regenerate.
 - Weapon slots (keys 1-5, taskbar 0x6E1690 (taskbar, slot, 1)): kept in the hero's container (inventory manager *0xAD4448 + id * 0x1180, as its backpack) at +0xC18 + slot * 0x18 (+0 main hand, +0xC off hand: item ids), the active slot u16 at +0xD58, +0x1162 bit 0 locked. The switch: order 0x114 (+0x10 1, +0x14 slot, +0x18 off, +0x1C main) to the hero, unequip 12 / 13 (0x556A30 thiscall (creature, slot, 1)), select (0x5D9860 thiscall (container, slot, 0, 0, 1)), equip (0x555E00 thiscall (creature, slot, item, 1)); a two-weapon hero (+0x1D8) takes the off-hand weapon in 12 too. Works for companions (gear creature:use_weapon_slot).
+
+## Defects of the game mended in December 2026
+
+One module each; the addresses are the English build's, the reasons stand in the modules' headers.
+
+- **Jumps** (`jump_landing`): the clip's rate is `5 - d / 99`, 0 for a distance of 495 to 500; its flight never ends.
+- **Quest scripts** (`quest_scripts`, `script_state`): a script function runs at `0x46BA90`. Its names, variables and
+  quests are at `0xAAB708` (0x54 bytes each), `0xAB44D0` (0x24) and `0xAABF18` (0x124). Objects named by a script get
+  numbers `0x2076` to `0x20CE` (`0x465070`) that are used again, so `SetObjState` (`0x48AE90`) can reach another object.
+- **Exchanged creatures** (`spawn_sides`): `FillSector` (`0x47C610`) gave the entry's side to the whole group.
+- **Fade points** (`tree_fade`): the world view's `+0x96B3C` holds 12 bytes each (x, y on the screen, a counter, k), their
+  number at `+0x96FEC`: the hero, its mount and followers, enemies that fight or hold a ranged weapon, in the order they
+  are drawn. Each wrote its alpha over the last one's. The size and the alpha are `0xAD4DF0` and `0xAD4DF4`.
+- **Footprints** (`frame_time`): 64 slots of 0xCC bytes at the world's (`*0xAD3560`) `+0x842C`, bit 0 in use, bit 4 a
+  ripple, the frame of their making at `+0x44`. They go after 500 frames, or sooner when 64 newer steps need the slots:
+  many creatures walking near still make them short-lived, as at 60 frames a second.
+- **Steps** (`footsteps`): `0x639080` lays the prints, `0x68ECD3` picks a hero's sound (0x66 the men's, 0x67 the women's).
+- **Water's sound** (`resolution`): cMSS (`0x6770E0`) keeps the number of cells at `+0xAF4C` and the place at `+0xAF50`,
+  the listener's at `+0xAF2C`, in the world's pixels at zoom 1: `48 (cx - cy)`, `24 (cx + cy)`. The game added the
+  sector's place in units (`+0x34`) to its place in cells (`+0x44`).
+- **Portals on the world map** (`underworld_portals`): the cells of 21 numbers are in a switch at `0x6C8F5A`; the loop
+  drew 13. Number 13 has the cell of no portal.
