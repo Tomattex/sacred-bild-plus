@@ -81,6 +81,7 @@ Start is Play. Text fields need the keyboard.
 | Game | OpenWounds | 0 | An item's "Chance of open wounds" wounds the foe its wearer strikes. The game sums the struck creature's own items' chance instead (a monster wears none), so the hero's items never wounded anything (also in the original game); the sets' chance of open wounds always counted the striker's pieces. Changes the balance: off by default. |
 | Game | PauseInBackground | 1 | A single player game waits (the pause of the key P) while another window has the focus. The original game stopped drawing then and so stood still; SacredBild draws on in the background, and the world went on with it. 0 = it goes on. |
 | Game | AreaSectors | 1 | The game's area collector (Multi-Hit, area attacks) always searches the eight neighbour sectors; the game only does when the spot is within 80 units of them, so areas next to a sector border missed creatures next door. |
+| Language | Speech | | The voices: empty = the language of the texts (`LANGUAGE` in `Settings.cfg`), `own` = the game's own `PAK\sound.pak`, or a code (`US DE FR SP IT PL HU CZ RU JP VC`) for `PAK\sound.<code>.pak`. See [Languages](Languages.md). |
 | Net | Relay | 1 | Hosted games: the gameserver announces on every adapter and answers `Hosts` subscriptions. |
 | Net | Port | 2105 | Host side: UDP port of the relay, the UDP game connection and the matchmaker. |
 | Net | Hosts | | Hosts whose games are listed even without broadcasts: IPv4 addresses or names, comma-separated, optional `:port`. |

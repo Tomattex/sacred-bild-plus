@@ -148,6 +148,12 @@ namespace Ui
         // A check box bound to the key is checked, or the value is something other than empty or "0".
         bool on(const wchar_t* section, const wchar_t* name) const;
         void set(const wchar_t* section, const wchar_t* name, const std::wstring& value);
+        // Other choices for a combo box, while the form shows too; `value` is chosen.
+        void choices(const wchar_t* section, const wchar_t* name, std::vector<Choice> choices, const std::wstring& value);
+        // Files and folders dropped onto the window.
+        void dropped(std::function<void(Form&, const std::wstring& path)> drop);
+        // The window, while the form shows.
+        HWND window() const { return m_dlg; }
         // Keys whose value differs from the declared one.
         std::vector<Change> changes() const;
 
@@ -221,6 +227,7 @@ namespace Ui
         std::wstring m_body = L"Palatino Linotype";
         int m_bannerHeight = 0;
         std::function<void(HDC, const RECT&)> m_bannerPaint;
+        std::function<void(Form&, const std::wstring&)> m_drop;
 
         HMODULE m_module = nullptr;
         Size m_page = {};    // page size, dialog units

@@ -35,6 +35,7 @@
 #include "game/ground_mesh.h"
 #include "game/ground_quads.h"
 #include "game/language.h"
+#include "game/language_fonts.h"
 #include "game/layout_check.h"
 #include "game/lobby_select.h"
 #include "game/map_cache.h"
@@ -250,6 +251,7 @@ void Sacred::installHooks()
     GrannyParallel::install();
     SkinCheck::install();
     Language::install();
+    LanguageFonts::install();
     if (Patch::commit())
     {
         LOG("Game hooks installed");

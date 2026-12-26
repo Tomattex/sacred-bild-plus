@@ -46,6 +46,11 @@
   settings window.
 - The icons of the effects on your hero blink in their last five seconds.
 - The chat history shows when each message came, and long messages stay whole in it.
+- You can choose the game's language in the settings window, with the texts and the voices each in a language of their own.
+- You can add a language in the settings window, from another install of Sacred or from a translation you downloaded. The
+  first Sacred's texts and voices work too, and what they lack stays in the game's own language.
+- The game shows the letters of every language. The titles had no Spanish accents before, and Polish, Czech, Hungarian and
+  Russian letters came out blank.
 
 ## 0.6.4
 

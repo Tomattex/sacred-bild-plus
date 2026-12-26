@@ -7,20 +7,25 @@
 #include "config/discord.h"
 #include "config/display.h"
 #include "config/game.h"
+#include "config/language.h"
 #include "config/launcher.h"
 #include "config/net.h"
 #include "config/render.h"
 #include "config/screenshot.h"
 #include "config/ui.h"
+#include "language_files.h"
 #include "log.h"
 #include "settings_cfg.h"
 #include "ui/banner.h"
 #include "ui/form.h"
 #include "version_info.h"
 
+#include <shobjidl.h>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <filesystem>
 #include <initializer_list>
 #include <string>
 #include <vector>
@@ -157,6 +162,155 @@ namespace
         return found != game.end() && !found->second.empty() ? _wtoi(found->second.c_str()) : fallback;
     }
 
+    std::wstring code(const LanguageFiles::Installed& language)
+    {
+        return {language.code.begin(), language.code.end()};
+    }
+
+    // What the game can speak and write: the files of LanguageFiles and what is built in.
+    struct Languages
+    {
+        std::vector<Choice> texts, voices;
+        std::wstring own;       // the code that gives the exe's own texts
+    };
+
+    // The code LANGUAGE has now: with it the exe's own texts have a code too if no file has them.
+    Languages languages(const std::wstring& gameDir, const std::wstring& current)
+    {
+        static const std::string ownLanguage = LanguageFiles::detect(LanguageFiles::textsOfExe(GetModuleHandleW(nullptr)));
+        const std::wstring ownName = LanguageFiles::name(ownLanguage.empty() ? "US" : ownLanguage);
+        const std::vector<LanguageFiles::Installed> installed = LanguageFiles::installed(gameDir);
+        Languages out;
+        // GOG installs have a copy of the exe's texts as "us": the same language, so the game's own.
+        const auto file = [&](const std::wstring& c)
+        {
+            return std::ranges::find_if(installed, [&](const auto& i) { return i.texts && code(i) == c; });
+        };
+        for (const LanguageFiles::Installed& i : installed)
+        {
+            if (i.texts && i.language == ownLanguage && out.own.empty())
+            {
+                out.own = code(i);
+            }
+        }
+        for (const LanguageFiles::Language& l : LanguageFiles::kLanguages)
+        {
+            const std::wstring c(l.code, l.code + 2);
+            if (out.own.empty() && file(c) == installed.end() && (c == current || l.code == ownLanguage))
+            {
+                out.own = c;
+            }
+        }
+        out.texts.push_back({Fmt::format(L"{} (the game's own)", ownName), out.own});
+        out.voices.push_back({L"As the texts", L""});
+        out.voices.push_back({L"The game's own", L"own"});
+        for (const LanguageFiles::Installed& i : installed)
+        {
+            const std::wstring name = LanguageFiles::name(i.language.empty() ? i.code : i.language);
+            if (i.texts && code(i) != out.own)
+            {
+                out.texts.push_back({name, code(i)});
+            }
+            if (i.speech)
+            {
+                out.voices.push_back({i.texts ? name : LanguageFiles::name(i.code), code(i)});
+            }
+        }
+        return out;
+    }
+
+    // Takes a language from another install, a folder, an archive or a file.
+    void addLanguage(Form& form, const std::wstring& gameDir, const std::wstring& path)
+    {
+        std::wstring error;
+        LanguageFiles::Pack pack;
+        const auto say = [&](const std::wstring& text, UINT icon)
+        {
+            return MessageBoxW(form.window(), text.c_str(), L"SacredBild", icon);
+        };
+        std::error_code failed;
+        if (std::filesystem::equivalent(path, gameDir, failed))
+        {
+            say(L"That is this game's own folder. Pick another install of Sacred, or the files of a translation.", MB_OK | MB_ICONINFORMATION);
+            return;
+        }
+        {
+            const HCURSOR old = SetCursor(LoadCursorW(nullptr, reinterpret_cast<LPCWSTR>(IDC_WAIT)));
+            const bool found = LanguageFiles::find(path, pack, error);
+            SetCursor(old);
+            if (!found)
+            {
+                say(error, MB_OK | MB_ICONWARNING);
+                return;
+            }
+        }
+        // Voices alone say nothing about their language: they go with the texts chosen now.
+        const bool guessed = pack.code.empty();
+        if (guessed)
+        {
+            pack.code = ascii(form.value(kGameCfg, L"LANGUAGE"));
+        }
+        const std::wstring name = LanguageFiles::name(pack.code);
+        const std::wstring what = pack.speech.empty() ? L"texts" : pack.texts.empty() ? L"voices" : L"texts and voices";
+        const std::wstring question = Fmt::format(L"Add the {} found in\n{}\nas {}?{}{}", what, path, name,
+            guessed ? L"\n\nThe files don't say which language they are: they are taken for the one chosen in the list." : L"",
+            pack.speech.empty() ? L"" : L"\n\nThe voices take up to 500 MB and a minute.");
+        if (say(question, MB_OKCANCEL | MB_ICONQUESTION) == IDOK)
+        {
+            if (LanguageFiles::install(pack, gameDir, pack.code, form.window(), error))
+            {
+                const std::wstring added(pack.code.begin(), pack.code.end());
+                const std::wstring voices = form.value(L"Language", L"Speech");
+                const Languages now = languages(gameDir, added);
+                form.choices(kGameCfg, L"LANGUAGE", now.texts, pack.texts.empty() ? form.value(kGameCfg, L"LANGUAGE") : added);
+                form.choices(L"Language", L"Speech", now.voices, pack.speech.empty() ? voices : L"");
+            }
+            else if (!error.empty())
+            {
+                say(error, MB_OK | MB_ICONWARNING);
+            }
+        }
+        LanguageFiles::discard(pack);
+    }
+
+    // Windows' dialog for a folder, or for a file of a language; empty if the user closed it.
+    std::wstring pick(HWND owner, bool folder)
+    {
+        std::wstring path;
+        const bool com = SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED));
+        IFileOpenDialog* dialog = nullptr;
+        if (SUCCEEDED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog))))
+        {
+            if (folder)
+            {
+                dialog->SetOptions(FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM);
+                dialog->SetTitle(L"The folder of another install of Sacred, or of a translation");
+            }
+            else
+            {
+                const COMDLG_FILTERSPEC types[] = {{L"Files of a language", L"*.zip;*.7z;*.rar;*.res;*.pak"}, {L"All files", L"*.*"}};
+                dialog->SetFileTypes(static_cast<UINT>(std::size(types)), types);
+            }
+            IShellItem* item = nullptr;
+            if (SUCCEEDED(dialog->Show(owner)) && SUCCEEDED(dialog->GetResult(&item)))
+            {
+                PWSTR name = nullptr;
+                if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &name)))
+                {
+                    path = name;
+                    CoTaskMemFree(name);
+                }
+                item->Release();
+            }
+            dialog->Release();
+        }
+        if (com)
+        {
+            CoUninitialize();
+        }
+        return path;
+    }
+
     bool d3d9(const Form& f)
     {
         return f.value(L"DDraw", L"Backend") == L"d3d9";
@@ -169,7 +323,7 @@ namespace
 
     // The window, page by page: what players change first on the first pages, the tuning and diagnostics last. Each
     // control names the ini key (or Settings.cfg key) it edits and its current value.
-    void declare(Form& ui, const std::wstring& ini, const SettingsCfg::Values& game)
+    void declare(Form& ui, const std::wstring& gameDir, const std::wstring& ini, const SettingsCfg::Values& game)
     {
         ui.page(L"Display");
         ui.group(L"Screen");
@@ -439,6 +593,37 @@ namespace
             .tip(L"An item's \"Chance of open wounds\" wounds the foe its wearer strikes. The game counted the struck "
                  L"creature's own items instead (a monster wears none), so the hero's items never wounded anything; "
                  L"the sets' chance always worked. Changes the balance. Off: as the game does.");
+
+        ui.page(L"Language");
+        ui.group(L"The game's language");
+        const auto setting = game.find(L"LANGUAGE");
+        const std::wstring current = setting != game.end() ? setting->second : L"US";
+        const Languages known = languages(gameDir, current);
+        ui.combo(L"Texts:", {kGameCfg, L"LANGUAGE"}, known.texts, current)
+            .width(200)
+            .tip(L"The language of everything you read in the game. What a language has no text for stays in the game's own: a "
+                 L"translation of the first Sacred has none of Underworld's texts.");
+        ui.combo(L"Voices:", {L"Language", L"Speech"}, known.voices, Config::language.speech)
+            .width(200)
+            .tip(L"The language of everything you hear. It may be another one than the texts'.");
+        ui.group(L"Add a language");
+        ui.text(L"From another install of Sacred or Sacred Gold, or from a translation you downloaded. SacredBild takes its "
+                L"texts, its voices and the letters it needs, and leaves the other install as it is.");
+        ui.button(L"From a folder...", [gameDir](Form& f) {
+            if (const std::wstring path = pick(f.window(), true); !path.empty())
+            {
+                addLanguage(f, gameDir, path);
+            }
+        }).tip(L"The folder of the other install, the one with Sacred.exe, or an unpacked translation.");
+        ui.sameLine();
+        ui.button(L"From a file...", [gameDir](Form& f) {
+            if (const std::wstring path = pick(f.window(), false); !path.empty())
+            {
+                addLanguage(f, gameDir, path);
+            }
+        }).tip(L"A .zip, .7z or .rar with a translation, a global.res (texts) or a sound.pak (voices).");
+        ui.text(L"You can also drop a folder or a file on this window.");
+        ui.dropped([gameDir](Form& f, const std::wstring& path) { addLanguage(f, gameDir, path); });
 
         ui.page(L"Network");
         ui.group(L"LAN games");
@@ -767,7 +952,7 @@ bool SettingsWindow::show(HMODULE module, const std::wstring& gameDir)
     const GameFonts fonts(gameDir);
     Form form;
     form.typefaces(fonts.display, fonts.body);
-    declare(form, ini, SettingsCfg::read(cfg));
+    declare(form, gameDir, ini, SettingsCfg::read(cfg));
     const ExeIcons icons;
     form.icons(icons.big, icons.small);
     Ui::Banner banner(gameDir, L"SacredBild+ " SB_VER_STR, fonts.display);
