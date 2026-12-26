@@ -1,4 +1,5 @@
 #include "game/frame_hooks.h"
+#include "game/background_pause.h"
 #include "game/build.h"
 #include "game/controller.h"
 #include "game/d3d_stats.h"
@@ -274,6 +275,7 @@ namespace
         GrannyParallel::onFrame();
         GpuSkin::onFrame();
         Focus::onFrame();
+        BackgroundPause::onFrame();
         Controller::onFrame();
         DiscordPresence::onFrame();
         logGameState();
@@ -395,6 +397,7 @@ namespace
         LobbyCancel::draw(self, device);
         HeroSets::draw(self, device);
         EffectsBar::draw(self, device);
+        BackgroundPause::draw(device);
     }
 
     void __fastcall hookUiRender(cUI_Manager* self, void* edx, IDirect3DDevice7* device)

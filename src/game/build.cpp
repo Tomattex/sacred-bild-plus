@@ -1,6 +1,7 @@
 #include "game/build.h"
 #include "game/area_sectors.h"
 #include "game/art_effects.h"
+#include "game/background_pause.h"
 #include "game/rune_preview.h"
 #include "game/auto_sort.h"
 #include "game/classic_ui.h"
@@ -291,6 +292,7 @@ void Sacred::installHooks()
     SmithPrice::install();
     RunePreview::install();
     ArtEffects::install();
+    BackgroundPause::install();
     LoadedEffects::install();
     ArtKeys::install();
     CriticalFlash::install();

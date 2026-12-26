@@ -167,6 +167,9 @@ HOOKS = {
     0x00582A20: ('art regeneration (called)', 3),
     # art_effects.cpp
     0x00658400: ('format string (called, cdecl)', 0),
+    # background_pause.cpp
+    0x006413E0: ('clock (called, cdecl)', 0),
+    0x00641720: ('clock set paused (called)', 1),
     # demon_illusion.cpp
     0x007A8A40: ('cParticleSystem_big_demon_illusion::start', 1),
     # wisp_lights.cpp: the call-site redirect target
