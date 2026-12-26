@@ -3,6 +3,7 @@
 #include "game/art_effects.h"
 #include "game/background_pause.h"
 #include "game/rune_preview.h"
+#include "game/smith_sockets.h"
 #include "game/auto_sort.h"
 #include "game/classic_ui.h"
 #include "game/click_walk.h"
@@ -290,6 +291,7 @@ void Sacred::installHooks()
     TreeFade::install();
     Footsteps::install();
     SmithPrice::install();
+    SmithSockets::install();
     RunePreview::install();
     ArtEffects::install();
     BackgroundPause::install();

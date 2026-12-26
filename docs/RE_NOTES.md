@@ -1074,4 +1074,7 @@ One module each; the addresses are the English build's, the reasons stand in the
   making writes the record's time (`0x571080`), then each skill divides those of a list of arts (`0x565DC0`). What is shown
   is the time over the speed at `+0xEE` (spells) or `+0xF2` (weapon arts). An item's hint line is added at `0x5C6D25`.
 - **Art tooltips** (`art_effects`): `0x5893B0` runs a switch over the arts once per shown level; its cases end at `0x58FF3C`.
+- **The smith's window** (`smith_sockets`): four sockets at `+0x4C4`, 0x10C bytes each, start with what waits in them. Taking
+  an item out (`0x6A27B0`) cleared all four without giving anything back; the window's hide (`0x6A3080`) does give it back,
+  together with the worked item. An item's filled sockets are counted by `0x5BE990` and read by `0x5BEB30`.
 - **The game's pause** (`background_pause`): the first byte of the clock object (`0x6413E0`), set by `0x641720`.

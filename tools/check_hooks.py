@@ -165,8 +165,13 @@ HOOKS = {
     0x004D24C0: ('spell of class (called)', 2),
     0x00581D40: ('art index (called)', 1),
     0x00582A20: ('art regeneration (called)', 3),
-    # art_effects.cpp
+    # art_effects.cpp, smith_sockets.cpp
     0x00658400: ('format string (called, cdecl)', 0),
+    0x0075B390: ('tooltip (call-site redirect target)', 6),
+    0x006A27B0: ('smith takes out (call-site redirect target)', 1),
+    0x005BE990: ('item sockets filled (called)', 0),
+    0x005BEB30: ('item socketed (called)', 1),
+    0x00426220: ('item category (called)', 1),
     # background_pause.cpp
     0x006413E0: ('clock (called, cdecl)', 0),
     0x00641720: ('clock set paused (called)', 1),

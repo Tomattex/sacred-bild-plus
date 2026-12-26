@@ -287,6 +287,11 @@ void Language::install()
     Patch::hook(g_origSoundCtor, Addr::cMSS_ctor, &hookSoundCtor, "cMSS_ctor");
 }
 
+std::string_view Language::current()
+{
+    return currentCode();
+}
+
 std::wstring Language::text(const char* key)
 {
     if (!key)

@@ -123,7 +123,9 @@ set(DDRAW_SOURCES
   src/game/footsteps.cpp
   src/game/art_effects.cpp
   src/game/background_pause.cpp
+  src/game/own_text.cpp
   src/game/rune_preview.cpp
+  src/game/smith_sockets.cpp
   src/game/smith_price.cpp
   src/game/texture_repairs.cpp
   src/game/tree_fade.cpp

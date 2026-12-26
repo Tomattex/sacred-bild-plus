@@ -40,6 +40,8 @@
   its art slower for good, and the game told you only afterwards.
 - The tooltips of Flameskin, Cataract of Agility, Quick as a Flash and Shield Wall show all their effects. They kept quiet
   about the defense, the attack or the physical resistance they add.
+- Items that wait in a blacksmith's sockets are no longer lost when you take another item out of the same piece.
+- The blacksmith's window warns you in red when taking an item out of a socket would destroy the others.
 - A single player game pauses while you use another window, as the original game did. You can turn this off in the
   settings window.
 - The icons of the effects on your hero blink in their last five seconds.
