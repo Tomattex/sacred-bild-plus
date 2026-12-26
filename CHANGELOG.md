@@ -34,6 +34,7 @@
 - The Wood Elf walks with a woman's footsteps, like the other heroines.
 - Walking over a bridge no longer makes ripples in the water below it.
 - Lava no longer shows short streaks of purple, gray or blue.
+- A Dwarf with Forge Lore reads what a blacksmith costs him as a correct percentage, for example 125% instead of 1.25%.
 - The lower right corner of the picture behind Underworld's main menu is no longer see-through.
 
 ## 0.6.4
