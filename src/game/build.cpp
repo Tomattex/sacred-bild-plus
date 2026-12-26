@@ -3,7 +3,7 @@
 #include "game/auto_sort.h"
 #include "game/classic_ui.h"
 #include "game/click_walk.h"
-#include "game/log_portraits.h"
+#include "game/texture_repairs.h"
 #include "game/tree_fade.h"
 #include "game/underworld_portals.h"
 #include "game/zoom.h"
@@ -280,7 +280,7 @@ void Sacred::installHooks()
     DemonIllusion::install();
     WispLights::install();
     MapFog::install();
-    LogPortraits::install();
+    TextureRepairs::install();
     UnderworldPortals::install();
     TreeFade::install();
     LoadedEffects::install();

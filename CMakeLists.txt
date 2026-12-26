@@ -120,7 +120,7 @@ set(DDRAW_SOURCES
   src/game/demon_illusion.cpp
   src/game/wisp_lights.cpp
   src/game/map_fog.cpp
-  src/game/log_portraits.cpp
+  src/game/texture_repairs.cpp
   src/game/tree_fade.cpp
   src/game/underworld_portals.cpp
   src/game/loaded_effects.cpp
