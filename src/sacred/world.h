@@ -151,8 +151,14 @@ namespace Sacred
     // An animated (water/lava, record type 0x90/0xA0) tile as renderTileRow collects them for drawWaterTiles.
     struct WaterTile
     {
-        uint8_t _00[0x98];
+        const uint8_t* record;      // its type at +0x1F, the high half
+        uint8_t _04[0x0C - 0x04];
+        int32_t column;             // within the sector
+        int32_t row;
+        int16_t sector;             // as RowPos::sector
+        uint8_t _16[0x98 - 0x16];
     };
+    static_assert(sizeof(WaterTile) == 0x98 && offsetof(WaterTile, column) == 0xC && offsetof(WaterTile, sector) == 0x14);
 
     struct cWorldView
     {

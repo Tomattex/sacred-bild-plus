@@ -487,39 +487,58 @@ namespace
         return reinterpret_cast<WaterTile*>(reinterpret_cast<uint8_t*>(view) + g_waterOffset);
     }
 
-    // The ambience calls of the parts while they are drawn.
-    struct AmbienceSum
-    {
-        bool capturing = false;
-        void* sound = nullptr;          // set once a part called
-        uint32_t part = 0;              // tiles in the part being drawn
-        uint32_t tiles = 0;             // tiles in the parts drawn so far
-        bool drawn = false;             // a part had tiles drawn (a position)
-        int64_t x = 0, y = 0;           // their positions, weighted by their parts' sizes
-    };
-    AmbienceSum g_ambience;
+    // The sound of the liquid in view comes from the middle of its tiles, in the world's pixels. The game added the sector's
+    // place in units to its cells' and so heard it hard left or right, on the right side half the time (also in the original
+    // game), and set nothing at detail levels below 2, where the liquid was silent. Its own calls are left out.
+    bool g_waterDrawing = false;
+    Sacred::Cdecl<void*()> g_sounds{};
 
     void __fastcall hookAmbience(void* sound, void* edx, uint32_t count, int32_t x, int32_t y)
     {
-        if (!g_ambience.capturing)
+        if (!g_waterDrawing)
         {
             g_origAmbience(sound, edx, count, x, y);
+        }
+    }
+
+    void setWaterSound(const cWorldView* view, const WaterTile* tiles, uint32_t count)
+    {
+        int64_t x = 0, y = 0, liquid = 0;
+        for (uint32_t i = 0; i < count; ++i)
+        {
+            const WaterTile& tile = tiles[i];
+            const uint8_t type = tile.record[0x1F] & 0xF0;
+            const Sector* sector = tile.sector >= 0 && tile.sector < 9 ? view->sectors[tile.sector] : nullptr;
+            if ((type == 0x90 || type == 0xA0) && sector)
+            {
+                const int64_t column = sector->originX + tile.column, row = sector->originY + tile.row;
+                x += 48 * (column - row);
+                y += 24 * (column + row);
+                ++liquid;
+            }
+        }
+        void* sounds = g_sounds();
+        if (!sounds)
+        {
             return;
         }
-        g_ambience.sound = sound;
-        if (static_cast<uint16_t>(count) != 0)
+        if (liquid == 0)
         {
-            g_ambience.drawn = true;
-            g_ambience.x += static_cast<int64_t>(x) * g_ambience.part;
-            g_ambience.y += static_cast<int64_t>(y) * g_ambience.part;
+            g_origAmbience(sounds, nullptr, 0, 0, 0);
+            return;
         }
+        g_origAmbience(sounds, nullptr, std::min<uint32_t>(count, 0xFFFF), static_cast<int32_t>(x / liquid),
+            static_cast<int32_t>(y / liquid));
     }
 
     void __fastcall hookDrawWaterTiles(cWorldView* self, void* edx, IDirect3DDevice7* device)
     {
         if (self != g_water.view || g_water.entries.empty())
         {
+            setWaterSound(self, waterArray(self), self->waterTileCount);
+            g_waterDrawing = true;
             g_origDrawWaterTiles(self, edx, device);
+            g_waterDrawing = false;
             return;
         }
         uint32_t& count = self->waterTileCount;
@@ -539,32 +558,17 @@ namespace
             }
         }
 
-        g_ambience = {};
-        g_ambience.capturing = true;
+        setWaterSound(self, entries.data(), total);
+        g_waterDrawing = true;
         for (uint32_t first = 0; first < total; first += cWorldView::waterTileCapacity)
         {
             const uint32_t n = std::min(cWorldView::waterTileCapacity, total - first);
             std::copy_n(entries.data() + first, n, waterArray(self));
             count = n;
-            g_ambience.part = n;
-            g_ambience.tiles += n;
             g_origDrawWaterTiles(self, edx, device);
         }
-        g_ambience.capturing = false;
+        g_waterDrawing = false;
         entries.clear();
-        if (g_ambience.sound)
-        {
-            const AmbienceSum& a = g_ambience;
-            if (a.drawn)
-            {
-                g_origAmbience(a.sound, nullptr, std::min<uint32_t>(a.tiles, 0xFFFF),
-                    static_cast<int32_t>(a.x / a.tiles), static_cast<int32_t>(a.y / a.tiles));
-            }
-            else
-            {
-                g_origAmbience(a.sound, nullptr, 0, 0, 0);
-            }
-        }
     }
 
     uintptr_t callTarget(uintptr_t site)
@@ -621,7 +625,9 @@ namespace
             }
             target = t;
         }
-        return target;
+        // `call sounds; mov ecx, eax` before the call
+        g_sounds.address = callTarget(Addr::cWorldView_drawWaterTiles + cWorldView::drawWaterTilesAmbienceCalls[0] - 7);
+        return g_sounds.address ? target : 0;
     }
 
     // Row walk. Only the 3x3 sectors around the camera (64x64 tiles each) are loaded. cWorldView0_render walks the
