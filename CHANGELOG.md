@@ -43,6 +43,7 @@
 - A single player game pauses while you use another window, as the original game did. You can turn this off in the
   settings window.
 - The icons of the effects on your hero blink in their last five seconds.
+- The chat history shows when each message came, and long messages stay whole in it.
 
 ## 0.6.4
 

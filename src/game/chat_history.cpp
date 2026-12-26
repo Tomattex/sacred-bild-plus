@@ -1,4 +1,5 @@
 #include "game/chat_history.h"
+#include "fmt.h"
 #include "game/ui_state.h"
 #include "log.h"
 #include "patch.h"
@@ -84,17 +85,28 @@ namespace
         return UiState::chatLine() || UiState::shown(UiState::Window::console);
     }
 
+    // "17:05  "
+    std::wstring timeNow()
+    {
+        SYSTEMTIME time;
+        GetLocalTime(&time);
+        return Fmt::format(L"{:02}:{:02}  ", time.wHour, time.wMinute);
+    }
+
     uint32_t __fastcall hookAdd(TextLines* self, void*, uint32_t kind, uint32_t font, const void* text, uint32_t color)
     {
         AcquireSRWLockExclusive(&g_lock);
+        const size_t before = self->lines.size();
         const uint32_t result = g_add(self, kind, font, text, color);
         const uint16_t k = static_cast<uint16_t>(kind);
-        if (k >= 1 && k <= 4 && self->lines.size())
+        // A long message comes as several lines.
+        const size_t after = self->lines.size();
+        for (size_t i = after > before ? before : after; k >= 1 && k <= 4 && i < after; ++i)
         {
-            const Entry& e = self->lines.end()[-1];
+            const Entry& e = self->lines.begin()[i];
             if (e.begin && e.end > e.begin)
             {
-                g_history.push_back({std::wstring(e.begin, e.end), e.font, e.color});
+                g_history.push_back({(i == before ? timeNow() : L"") + std::wstring(e.begin, e.end), e.font, e.color});
                 if (g_history.size() > kHistory)
                 {
                     g_history.pop_front();
