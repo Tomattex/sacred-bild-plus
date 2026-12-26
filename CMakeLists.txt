@@ -121,6 +121,7 @@ set(DDRAW_SOURCES
   src/game/wisp_lights.cpp
   src/game/map_fog.cpp
   src/game/log_portraits.cpp
+  src/game/tree_fade.cpp
   src/game/loaded_effects.cpp
   src/game/art_keys.cpp
   src/game/critical_flash.cpp
