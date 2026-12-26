@@ -12,6 +12,7 @@
 - Your hero no longer gets stuck after a Combat Jump or Stomping Jump. When the target was about nine cells away, the
   jump never ended, and from then on combat arts did nothing and items stayed on the ground, even after loading. A hero
   who is already stuck is freed when you load the savegame.
+- Five or more followers no longer damage the game's memory, which could crash it or silence the low health alarm.
 
 ## 0.6.4
 

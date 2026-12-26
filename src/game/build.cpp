@@ -72,6 +72,7 @@
 #include "game/chat_history.h"
 #include "game/hero_sets.h"
 #include "game/effects_bar.h"
+#include "game/follower_portraits.h"
 #include "game/resolution.h"
 #include "game/screenshot.h"
 #include "game/skin_check.h"
@@ -249,6 +250,7 @@ void Sacred::installHooks()
     QuestItems::install();
     QuestDrops::install();
     QuestCompanions::install();
+    FollowerPortraits::install();
     JumpLanding::install();
     HeldItems::install();
     MountedTeleport::install();
