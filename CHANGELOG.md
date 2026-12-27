@@ -64,6 +64,8 @@
 - When the game freezes, SacredBild writes down what it was doing, as it does for a crash. This helps to find the cause.
 - You can choose other keys, or buttons of the mouse, for everything the game has fixed keys for. The settings window has a
   Keys page for it, where you also find the cast key now. The game's tooltips name the new keys.
+- The keys 1 to 0 choose your weapons and combat arts on French and other keyboards that type digits only with Shift. The
+  controller's buttons for them work there too.
 - The settings window opens faster.
 - The text boxes of the settings window no longer show bits of the page you came from at their edges.
 

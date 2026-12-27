@@ -2,6 +2,7 @@
 #include "game/gear_nav.h"
 #include "game/key_layout.h"
 #include "game/zoom.h"
+#include "hotkey_char.h"
 
 #include <atomic>
 #include <cstdint>
@@ -48,9 +49,14 @@ namespace
         return static_cast<LPARAM>(l);
     }
 
-    // The character TranslateMessage would send for the key, with the held modifiers.
+    // The character the game gets for the key: its hotkey's, whatever the layout and the held modifiers make of the key, else
+    // what TranslateMessage would send.
     bool translated(int vk, LPARAM lParam, char& out)
     {
+        if ((out = hotkeyChar(vk)) != 0)
+        {
+            return true;
+        }
         BYTE keys[256] = {};
         GetKeyboardState(keys);
         Inject::merge(keys);
