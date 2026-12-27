@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 ### SacredBild
 
@@ -68,6 +68,11 @@
   controller's buttons for them work there too.
 - The settings window opens faster.
 - The text boxes of the settings window no longer show bits of the page you came from at their edges.
+
+### Sacred Gear 0.32.2.3
+
+- Keys that a mod turns into the game's own reach the weapon slots and combat arts on French and other keyboards that type
+  something else than digits or Latin letters.
 
 ## 0.6.4
 

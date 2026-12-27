@@ -16,7 +16,11 @@ It's AI-assisted, as you'd expect.
 - Active effects next to the portrait, with their time left and their name on hover.
 - Right-click the character name field to add colors and icons.
 - Text boxes support selection, copy and paste.
-- Reworked launcher.
+- Reworked launcher, in English and Spanish.
+- The launcher checks your install, packs a report for bug reports and tells you about new versions.
+- Your own choice of keys for everything the game has fixed keys for.
+- A choice of the game's language, with the texts and the voices each in their own. You can add languages from another
+  install of Sacred or from a translation.
 - Optional classic interface of Sacred 1.8 (pre-Underworld).
 - Portals make their sound again when used.
 - Cooldown timers (seconds left) on the taskbar's combat arts and spells.
@@ -24,7 +28,10 @@ It's AI-assisted, as you'd expect.
 - Several game clients can run at once on the same PC.
 - Potion counts on the taskbar's potion buttons.
 - Up to nine sets of characters (hero sets), switched on the character selection screen.
-- Scroll back through the last 200 messages of the network chat.
+- Scroll back through the last 200 messages of the network chat and see when each one came.
+- Combat art runes show the art's level and regeneration time after reading them.
+- The blacksmith warns you when taking an item out of a socket destroys the others.
+- A single player game can pause while you use another window.
 - The launcher has a Game page with the game settings that the in-game Options menu doesn't show.
 - Works with more Sacred executables, including `SacredClosedNet.exe` (Closed Net on the community lobby servers).
 
@@ -71,6 +78,21 @@ It's AI-assisted, as you'd expect.
 - Doors and chests stay in their proper place after you load and save several times.
 - Your hero no longer ignores clicks on an enemy made during a strike, or a quick double click that you hold.
 - The cursor stays on the enemy you attack when the game's option for that is on.
+- The world no longer shows thin lines at the edges of tiles or shimmers while you walk with the camera zoomed.
+- Your hero no longer gets stuck after a Combat Jump or Stomping Jump.
+- Six quests no longer get stuck: the dying soldier in the desert, the scroll of Mhic'Dar-Mon, the Spider Monster of
+  Moorbrook, Remembrance, the Magical Thistle and Panem et Circenses.
+- Quests no longer reward you with runes of another class.
+- Thieves and brigands no longer turn friendly after the great battles.
+- Five or more followers no longer crash the game or silence the low health alarm.
+- Items in a blacksmith's sockets are no longer lost when you take another one out.
+- The blacksmith's prices with Forge Lore and the tooltips of four combat arts tell the right numbers.
+- Trees no longer cover your hero in a fight.
+- Above 60 FPS, footprints stay for their full time and the ghosts of the Dwarf's War Cry have the right size.
+- The world map shows the portals of Underworld that you have visited.
+- The sound of water comes from the right side, and the Wood Elf walks with a woman's footsteps.
+- Lava no longer shows colored streaks, and walking over a bridge no longer makes ripples in the water below it.
+- The game shows the accented letters of every language.
 - The Will-o'-the-Wisps in the Dryad Forest no longer turn invisible.
 - The overview map and the world map's preview no longer show gaps, bright lines or a dim diamond where the world ends.
 - The Dwarf's and the Daemon's portraits in the log book no longer have hard edges.
