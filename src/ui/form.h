@@ -61,6 +61,11 @@ namespace Ui
         Control& values(const wchar_t* on, const wchar_t* off);
         // Edit box: digits only.
         Control& digits();
+        // A paragraph not to miss: in gold.
+        Control& strong();
+        // A name for Form::say and Form::reveal; hidden() keeps it out of sight until it is revealed.
+        Control& named(const wchar_t* name);
+        Control& hidden();
 
     private:
         friend class Form;
@@ -72,10 +77,11 @@ namespace Ui
             Label,
             Text,
             Button,
+            Key,
         };
 
         Type m_type = Type::Label;
-        std::wstring m_text;     // caption, or the label in front of a combo or edit box
+        std::wstring m_text;     // caption, or the label in front of a combo box, edit box or key
         Key m_key;
         std::vector<Choice> m_choices;
         std::wstring m_initial;  // the ini value at the start
@@ -85,9 +91,13 @@ namespace Ui
         std::wstring m_tip;
         std::vector<Predicate> m_enabled;
         std::function<void(Form&)> m_click;
+        int m_ownKey = 0;        // a key: the one Backspace brings back
         int m_fixedWidth = 0;
         bool m_digits = false;
         bool m_dim = false;      // a label or paragraph whose control is grayed out
+        std::wstring m_name;
+        bool m_hidden = false;
+        bool m_strong = false;
 
         int m_page = -1;  // -1 = the footer
         int m_id = 0;     // the label in front of it: m_id + 1
@@ -105,6 +115,7 @@ namespace Ui
             Ok,
             Cancel,
             Failed,
+            Again,      // restart()
         };
 
         // Layout: a page is one of the names in the column on the left, column() starts its next column, group() a
@@ -128,6 +139,11 @@ namespace Ui
         Control& combo(const wchar_t* label, Key key, std::vector<int> numbers, int value,
             const std::function<std::wstring(int)>& text);
         Control& edit(const wchar_t* label, Key key, const std::wstring& value);
+        // A key or mouse button (KeyNames), chosen by a click and pressing it: Esc leaves the old one, Backspace takes `own`,
+        // Delete none. A key another of these controls has is swapped with it.
+        Control& key(const wchar_t* label, Key key, const std::wstring& value, int own);
+        // Every one of them back to its own.
+        void ownKeys();
         Control& label(const wchar_t* text);
         Control& text(const wchar_t* text);  // a paragraph, wrapped to the width of its column
         Control& button(const wchar_t* text, std::function<void(Form&)> click);
@@ -152,6 +168,19 @@ namespace Ui
         void choices(const wchar_t* section, const wchar_t* name, std::vector<Choice> choices, const std::wstring& value);
         // Files and folders dropped onto the window.
         void dropped(std::function<void(Form&, const std::wstring& path)> drop);
+        // The accented letters its titles, page names and buttons need of the display face: declare first, then typefaces().
+        std::wstring displayLetters() const;
+        // Another text for a named label, paragraph or button; it has the room its first text took.
+        void say(const wchar_t* name, const std::wstring& text);
+        void reveal(const wchar_t* name);
+        // Called over and over while the form shows, on its thread.
+        void whileShown(std::function<void(Form&)> tick);
+        // Ends run() with Result::Again, for a form declared anew (in another language). The new one takes over with resume(),
+        // before its run(): the values, the page, the focus and the place. The player sees the old window until it is there.
+        void restart();
+        void resume(Form& before);
+        // A list is open: what it shows may not be the player's choice yet.
+        bool choosing() const;
         // The window, while the form shows.
         HWND window() const { return m_dlg; }
         // Keys whose value differs from the declared one.
@@ -199,12 +228,22 @@ namespace Ui
         int navIndex(HWND control) const;   // -1: not a page button
         void command(WORD id);
         void updateEnabled();
-        void addTooltips();
+        void makeTooltip();
+        void addTooltip(Control& control);
+        void build(int index);
+        void prepare(int page);
         void finish(int result);
+        void shown();
         void gamepad();
         void padSideways(HWND focus, bool right);
         void padPage(int step);
         void focusOn(HWND control);
+        void waitForKey(HWND field);
+        void stopWaiting();
+        void takeKey(int vk);
+        void giveKey(Control& control, int vk);
+        std::wstring keyOf(HWND field) const;
+        static LRESULT CALLBACK keyProc(HWND field, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR form);
         void paint(HWND window, HDC dc);
         HBRUSH colors(UINT msg, HDC dc, HWND control) const;
         LRESULT customDraw(const NMCUSTOMDRAW& draw) const;
@@ -228,6 +267,7 @@ namespace Ui
         int m_bannerHeight = 0;
         std::function<void(HDC, const RECT&)> m_bannerPaint;
         std::function<void(Form&, const std::wstring&)> m_drop;
+        std::function<void(Form&)> m_tick;
 
         HMODULE m_module = nullptr;
         Size m_page = {};    // page size, dialog units
@@ -241,6 +281,8 @@ namespace Ui
         std::vector<HWND> m_nav;
         int m_shown = 0;
         HWND m_tooltip = nullptr;
+        HWND m_waiting = nullptr;  // the key control that takes the next key pressed
+        int m_taken = 0;           // the key it took, until it is up: its repeats and character are nobody's
         HFONT m_headingFont = nullptr;     // the sections' titles
         HFONT m_navFont = nullptr;         // the page names
         HFONT m_buttonFont = nullptr;
@@ -251,5 +293,11 @@ namespace Ui
         uint32_t m_padHeld = 0;    // buttons, the left stick as the D-pad
         DWORD m_padRepeat = 0;     // when a held direction moves again
         bool m_padUsed = false;
+        bool m_over = false;       // finish() was called
+        bool m_resumed = false;
+        POINT m_place = {};        // of the window before, screen pixels
+        HWND m_cover = nullptr;    // its picture, over the new window until that is drawn
+        HWND m_next = nullptr;     // this window's, for the form that follows
+        Key m_focus;               // the control that had the focus
     };
 }

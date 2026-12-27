@@ -20,6 +20,8 @@ namespace Ui
 
         // Draws it into the rect (pixels); the picture is made again when the rect's size changes (a DPI change).
         void paint(HDC dc, const RECT& rect);
+        // Another caption; the window has to be painted again.
+        void caption(std::wstring caption);
 
     private:
         void render(HDC dc, int width, int height);

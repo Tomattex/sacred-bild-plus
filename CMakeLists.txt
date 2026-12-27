@@ -77,9 +77,16 @@ set(DDRAW_SOURCES
   src/config.cpp
   src/crash_dump.cpp
   src/profiler.cpp
+  src/firewall.cpp
+  src/font_letters.cpp
+  src/install_check.cpp
   src/language_files.cpp
+  src/report.cpp
   src/settings_cfg.cpp
   src/settings_window.cpp
+  src/ui/spanish.cpp
+  src/ui/translate.cpp
+  src/update_check.cpp
   src/system_ddraw.cpp
   src/game/build.cpp
   src/game/focus.cpp
@@ -123,6 +130,7 @@ set(DDRAW_SOURCES
   src/game/wisp_lights.cpp
   src/game/map_fog.cpp
   src/game/footsteps.cpp
+  src/game/freeze_watch.cpp
   src/game/art_effects.cpp
   src/game/background_pause.cpp
   src/game/own_text.cpp
@@ -153,6 +161,7 @@ set(DDRAW_SOURCES
   src/game/multi_instance.cpp
   src/game/art_timers.cpp
   src/game/cast_key.cpp
+  src/game/game_keys.cpp
   src/game/chat_history.cpp
   src/game/hero_sets.cpp
   src/game/static_placeholders.cpp
@@ -206,6 +215,7 @@ set(DDRAW_SOURCES
   src/input/gamepad.cpp
   src/input/inject.cpp
   src/input/input_mode.cpp
+  src/input/key_names.cpp
   src/overlay/overlay.cpp
   src/overlay/prompts.cpp
   src/ddraw9/device.cpp
@@ -258,7 +268,7 @@ target_include_directories(ddraw PRIVATE ${VERSION_INFO_DIR})
 target_include_directories(ddraw PRIVATE src ${DETOURS_INCLUDE_DIRS} ${STB_INCLUDE_DIRS})
 # The resource script embeds the button prompts' atlas (tools/gen_prompts.py).
 set_source_files_properties(src/version.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/overlay/prompts.png;${VERSION_INFO_DIR}/version_info.h")
-target_link_libraries(ddraw PRIVATE sacred_core ${DETOURS_LIBRARY} imgui::imgui kcp::kcp SDL3::SDL3-static psapi dxguid gdi32 ole32 oleaut32 mfplat mfuuid ws2_32 iphlpapi comctl32 imm32 delayimp)
+target_link_libraries(ddraw PRIVATE sacred_core ${DETOURS_LIBRARY} imgui::imgui kcp::kcp SDL3::SDL3-static psapi dxguid gdi32 ole32 oleaut32 mfplat mfuuid ws2_32 iphlpapi comctl32 imm32 winhttp delayimp)
 target_compile_options(ddraw PRIVATE ${COMMON_OPTIONS})
 target_precompile_headers(ddraw PRIVATE src/pch.h)
 # SAFESEH must stay off: Detours trampolines are not registered handlers.
@@ -266,7 +276,7 @@ target_precompile_headers(ddraw PRIVATE src/pch.h)
 target_link_options(ddraw PRIVATE /SAFESEH:NO /MAP)
 # Winsock and the IP helper load on first use (LAN relay), Media Foundation with the first movie, Common Controls
 # in the settings window (version 6 there, from its activation context).
-target_link_options(ddraw PRIVATE /DELAYLOAD:ws2_32.dll /DELAYLOAD:iphlpapi.dll /DELAYLOAD:mfplat.dll /DELAYLOAD:comctl32.dll)
+target_link_options(ddraw PRIVATE /DELAYLOAD:ws2_32.dll /DELAYLOAD:iphlpapi.dll /DELAYLOAD:mfplat.dll /DELAYLOAD:comctl32.dll /DELAYLOAD:winhttp.dll)
 set_target_properties(ddraw PROPERTIES OUTPUT_NAME "ddraw")
 
 # Optional: copy the DLL into the game folder after build (-DSACRED_GAME_DIR=...).

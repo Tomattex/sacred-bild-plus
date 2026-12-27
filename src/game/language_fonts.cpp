@@ -1,5 +1,6 @@
 #include "game/language_fonts.h"
 
+#include "font_letters.h"
 #include "game/language.h"
 #include "log.h"
 #include "patch.h"
@@ -123,7 +124,7 @@ namespace
         bool real = false;          // Windows has the typeface and did not take another one for it
     };
 
-    // The letters a font lacks: without a glyph, or with an empty one, as Gold's Carolingia has for some.
+    // How a font does for the letters.
     Fit measure(HDC dc, HFONT font, const std::string& face, const std::wstring& letters)
     {
         Fit fit;
@@ -134,17 +135,7 @@ namespace
         TEXTMETRICW metrics{};
         GetTextMetricsW(dc, &metrics);
         fit.height = metrics.tmHeight;
-        constexpr MAT2 kIdentity = {{0, 1}, {0, 0}, {0, 0}, {0, 1}};
-        for (const wchar_t letter : letters)
-        {
-            WORD index = 0xFFFF;
-            GetGlyphIndicesW(dc, &letter, 1, &index, GGI_MARK_NONEXISTING_GLYPHS);
-            GLYPHMETRICS glyph{};
-            if (index == 0xFFFF || GetGlyphOutlineW(dc, letter, GGO_NATIVE, &glyph, 0, nullptr, &kIdentity) == 0)
-            {
-                fit.missing += letter;
-            }
-        }
+        fit.missing = missingLetters(dc, letters);
         SelectObject(dc, old);
         return fit;
     }

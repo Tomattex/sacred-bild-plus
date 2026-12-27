@@ -4,6 +4,7 @@
 #include "game/cast_key.h"
 #include "game/chat_history.h"
 #include "game/controller.h"
+#include "game/game_keys.h"
 #include "game/gear_nav.h"
 #include "game/hero_sets.h"
 #include "game/key_layout.h"
@@ -77,13 +78,17 @@ namespace
     }
 
     // Keys and buttons the controller holds (Inject) count as pressed; while SacredBild's own screen is open the game
-    // sees nothing pressed.
+    // sees nothing pressed. A key the player gave another meaning ([Keys]) is not itself.
     SHORT WINAPI hookGetAsyncKeyState(int key)
     {
         const SHORT state = g_origGetAsyncKeyState(key);   // also consumes the "pressed since last call" bit
         if (!active() || Overlay::isOpen())
         {
             return 0;
+        }
+        if (GameKeys::hidden(key))
+        {
+            return Inject::held(key) ? static_cast<SHORT>(0x8000) : 0;
         }
         return Inject::held(key) ? static_cast<SHORT>(state | 0x8000) : state;
     }
@@ -231,7 +236,7 @@ namespace
             return 0;   // SacredBild's own screen has the keyboard and mouse
         }
         if (LobbySelect::message(message, wParam) || HeroSets::message(message, wParam) || CastKey::message(message, wParam) ||
-            TextEdit::message(message, wParam))
+            GameKeys::message(message, wParam) || TextEdit::message(message, wParam))
         {
             return 0;
         }

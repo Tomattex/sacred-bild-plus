@@ -1,6 +1,8 @@
 #include "ui/form.h"
 #include "ui/form_res.h"
+#include "ui/translate.h"
 #include "input/gamepad.h"
+#include "input/key_names.h"
 #include "log.h"
 
 #include <commctrl.h>
@@ -55,6 +57,7 @@ namespace
     constexpr int kCheckBoxWidth = 16;   // the box and the gap to its text
     constexpr int kComboArrowWidth = 20;
     constexpr int kMinInputWidth = 40;
+    constexpr int kKeyWidth = 56;
     constexpr int kButtonWidth = 68;     // Play and Exit
     constexpr int kButtonHeight = 18;
     constexpr int kButtonPadding = 2 * kButtonHeight + 6;   // a button's orbs, a height's room each, and some air
@@ -62,11 +65,13 @@ namespace
 
     constexpr UINT_PTR kGamepadTimer = 1;
     constexpr UINT kShownMessage = WM_APP + 1;     // posted by init: the main dialog is on screen
+    constexpr UINT kWaitMessage = WM_APP + 2;      // posted by a click on a key control (lParam)
     constexpr UINT kGamepadMs = 16;
     constexpr DWORD kRepeatDelayMs = 400;   // a held direction moves again after this, then every kRepeatMs
     constexpr DWORD kRepeatMs = 100;
     constexpr float kStickPush = 0.5f;      // the left stick as the D-pad past this
 
+    constexpr int kAgain = 100;          // the dialog's result after restart()
     constexpr int kNavId = 800;          // the page names: kNavId + page
     constexpr int kFirstId = 1000;       // controls: kFirstId + 2 * index, their labels one more
 
@@ -85,6 +90,12 @@ namespace
     {
         return CreateFontW(height, 0, 0, 0, weight, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
             CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, face);
+    }
+
+    // Palatino, in for the game's own hands, is too thin for them.
+    int displayWeight(const std::wstring& face)
+    {
+        return face == L"Palatino Linotype" ? FW_SEMIBOLD : FW_NORMAL;
     }
 
     // Text sizes in dialog units of the form's font (the body face at kFontSize).
@@ -125,7 +136,7 @@ namespace
         // In `face` at `percent` of the form font's size, still in the form font's dialog units.
         int width(const std::wstring& text, const std::wstring& face, int percent) const
         {
-            const HFONT font = createFont(-MulDiv(MulDiv(kFontSize, 96, 72), percent, 100), face.c_str(), FW_NORMAL);
+            const HFONT font = createFont(-MulDiv(MulDiv(kFontSize, 96, 72), percent, 100), face.c_str(), displayWeight(face));
             const HGDIOBJ old = SelectObject(m_dc, font);
             SIZE size = {};
             GetTextExtentPoint32W(m_dc, text.c_str(), static_cast<int>(text.size()), &size);
@@ -185,12 +196,30 @@ namespace
         }
     }
 
+    using DwmSetFn = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
+
+    // dwmapi.dll's DwmSetWindowAttribute.
+    DwmSetFn dwmSet()
+    {
+        const HMODULE dwm = LoadLibraryW(L"dwmapi.dll");
+        return dwm ? reinterpret_cast<DwmSetFn>(GetProcAddress(dwm, "DwmSetWindowAttribute")) : nullptr;
+    }
+
+    // Returns once what was drawn is on the screen.
+    void dwmFlush()
+    {
+        using FlushFn = HRESULT(WINAPI*)();
+        const HMODULE dwm = LoadLibraryW(L"dwmapi.dll");
+        if (const auto flush = dwm ? reinterpret_cast<FlushFn>(GetProcAddress(dwm, "DwmFlush")) : nullptr)
+        {
+            flush();
+        }
+    }
+
     // The title bar in the window's colours (dark from Windows 10 20H1, the colours themselves from Windows 11).
     void darkTitleBar(HWND window)
     {
-        using SetAttributeFn = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
-        const HMODULE dwm = LoadLibraryW(L"dwmapi.dll");
-        const auto set = dwm ? reinterpret_cast<SetAttributeFn>(GetProcAddress(dwm, "DwmSetWindowAttribute")) : nullptr;
+        const DwmSetFn set = dwmSet();
         if (!set)
         {
             return;
@@ -202,6 +231,45 @@ namespace
         set(window, kBorderColor, &border, sizeof(border));
         set(window, kCaptionColor, &caption, sizeof(caption));
         set(window, kTextColor, &text, sizeof(text));
+    }
+
+    // Whether Windows fades and scales the window as it comes and goes.
+    void animated(HWND window, bool on)
+    {
+        if (const DwmSetFn set = dwmSet())
+        {
+            constexpr DWORD kTransitionsOff = 3;
+            const BOOL off = !on;
+            set(window, kTransitionsOff, &off, sizeof(off));
+        }
+    }
+
+    // A window with a picture of this one as it is on the screen, over it, and in the foreground if it is.
+    HWND pictureOf(HWND window)
+    {
+        RECT r;
+        GetWindowRect(window, &r);
+        SIZE size = {r.right - r.left, r.bottom - r.top};
+        const HWND cover = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED, WC_STATICW, nullptr, WS_POPUP, r.left,
+            r.top, size.cx, size.cy, nullptr, nullptr, nullptr, nullptr);
+        if (!cover)
+        {
+            return nullptr;
+        }
+        const HDC screen = GetDC(nullptr);
+        const HDC mem = CreateCompatibleDC(screen);
+        const HBITMAP bitmap = CreateCompatibleBitmap(screen, size.cx, size.cy);
+        const HGDIOBJ old = SelectObject(mem, bitmap);
+        BitBlt(mem, 0, 0, size.cx, size.cy, screen, r.left, r.top, SRCCOPY);
+        POINT from = {0, 0};
+        UpdateLayeredWindow(cover, nullptr, nullptr, &size, mem, &from, 0, nullptr, ULW_OPAQUE);
+        SelectObject(mem, old);
+        DeleteObject(bitmap);
+        DeleteDC(mem);
+        ReleaseDC(nullptr, screen);
+        animated(cover, false);
+        ShowWindow(cover, GetForegroundWindow() == window ? SW_SHOW : SW_SHOWNOACTIVATE);
+        return cover;
     }
 
     // `base` in another face, `percent` of its size.
@@ -539,6 +607,25 @@ namespace
         return DefSubclassProc(combo, msg, wp, lp);
     }
 
+    std::wstring keyText(int vk)
+    {
+        switch (vk)
+        {
+        case 0:
+            return Ui::tr(L"No key");
+        case VK_MBUTTON:
+            return Ui::tr(L"Middle button");
+        case VK_XBUTTON1:
+            return Ui::tr(L"Mouse 4");
+        case VK_XBUTTON2:
+            return Ui::tr(L"Mouse 5");
+        case VK_SPACE:
+            return Ui::tr(L"Space");
+        default:
+            return KeyNames::shown(vk);
+        }
+    }
+
     // A one-pixel steel border, bright while the control has the focus: edit boxes; `always` (the reference data): an
     // open combo box's list.
     LRESULT CALLBACK borderProc(HWND edit, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR always)
@@ -552,6 +639,16 @@ namespace
             GetWindowRect(edit, &r);
             OffsetRect(&r, -r.left, -r.top);
             frame(dc, r, always ? kSteel : !IsWindowEnabled(edit) ? kSteelDeep : GetFocus() == edit ? kSteelLight : kSteelDark);
+            // Themed, the border is two pixels wide: the inner one showed what was there before.
+            RECT inside;
+            GetClientRect(edit, &inside);
+            MapWindowPoints(edit, nullptr, reinterpret_cast<POINT*>(&inside), 2);
+            RECT outside;
+            GetWindowRect(edit, &outside);
+            for (LONG in = 1; in < inside.left - outside.left; ++in)
+            {
+                frame(dc, {in, in, r.right - in, r.bottom - in}, always || IsWindowEnabled(edit) ? kInput : kPanel);
+            }
             ReleaseDC(edit, dc);
             return 0;
         }
@@ -698,7 +795,7 @@ namespace Ui
 
 Ui::Control& Ui::Control::tip(std::wstring text)
 {
-    m_tip = std::move(text);
+    m_tip = tr(text);
     return *this;
 }
 
@@ -729,9 +826,27 @@ Ui::Control& Ui::Control::digits()
     return *this;
 }
 
+Ui::Control& Ui::Control::named(const wchar_t* name)
+{
+    m_name = name;
+    return *this;
+}
+
+Ui::Control& Ui::Control::strong()
+{
+    m_strong = true;
+    return *this;
+}
+
+Ui::Control& Ui::Control::hidden()
+{
+    m_hidden = true;
+    return *this;
+}
+
 void Ui::Form::page(const wchar_t* title)
 {
-    m_pages.push_back({title});
+    m_pages.push_back({tr(title)});
     column();
 }
 
@@ -745,7 +860,7 @@ void Ui::Form::column()
 
 void Ui::Form::group(const wchar_t* title)
 {
-    m_pages.back().columns.back().blocks.push_back({title});
+    m_pages.back().columns.back().blocks.push_back({tr(title)});
     m_sameLine = false;
     m_indent = 0;
 }
@@ -811,7 +926,7 @@ Ui::Control& Ui::Form::check(const wchar_t* text, Key key, bool value)
 {
     Control control;
     control.m_type = Control::Type::Check;
-    control.m_text = text;
+    control.m_text = tr(text);
     control.m_key = key;
     control.m_initial = value ? control.m_on : control.m_off;
     return add(std::move(control));
@@ -821,12 +936,16 @@ Ui::Control& Ui::Form::combo(const wchar_t* label, Key key, std::vector<Choice> 
 {
     if (std::ranges::none_of(choices, [&](const Choice& c) { return c.value == value; }))
     {
-        choices.push_back({L"Custom (" + value + L")", value});
+        choices.push_back({trf(L"Custom ({})", value), value});
     }
     Control control;
     control.m_type = Control::Type::Combo;
-    control.m_text = label ? label : L"";
+    control.m_text = label ? tr(label) : L"";
     control.m_key = key;
+    for (Choice& choice : choices)
+    {
+        choice.text = tr(choice.text);
+    }
     control.m_choices = std::move(choices);
     control.m_initial = value;
     return add(std::move(control));
@@ -850,9 +969,20 @@ Ui::Control& Ui::Form::edit(const wchar_t* label, Key key, const std::wstring& v
 {
     Control control;
     control.m_type = Control::Type::Edit;
-    control.m_text = label ? label : L"";
+    control.m_text = label ? tr(label) : L"";
     control.m_key = key;
     control.m_initial = value;
+    return add(std::move(control));
+}
+
+Ui::Control& Ui::Form::key(const wchar_t* label, Key key, const std::wstring& value, int own)
+{
+    Control control;
+    control.m_type = Control::Type::Key;
+    control.m_text = label ? tr(label) : L"";
+    control.m_key = key;
+    control.m_initial = value;
+    control.m_ownKey = own;
     return add(std::move(control));
 }
 
@@ -860,7 +990,7 @@ Ui::Control& Ui::Form::label(const wchar_t* text)
 {
     Control control;
     control.m_type = Control::Type::Label;
-    control.m_text = text;
+    control.m_text = tr(text);
     return add(std::move(control));
 }
 
@@ -868,7 +998,7 @@ Ui::Control& Ui::Form::text(const wchar_t* text)
 {
     Control control;
     control.m_type = Control::Type::Text;
-    control.m_text = text;
+    control.m_text = tr(text);
     return add(std::move(control));
 }
 
@@ -876,15 +1006,15 @@ Ui::Control& Ui::Form::button(const wchar_t* text, std::function<void(Form&)> cl
 {
     Control control;
     control.m_type = Control::Type::Button;
-    control.m_text = text;
+    control.m_text = tr(text);
     control.m_click = std::move(click);
     return add(std::move(control));
 }
 
 void Ui::Form::buttons(const wchar_t* ok, const wchar_t* cancel)
 {
-    m_ok = ok;
-    m_cancel = cancel;
+    m_ok = tr(ok);
+    m_cancel = tr(cancel);
 }
 
 void Ui::Form::icons(HICON big, HICON small)
@@ -911,7 +1041,7 @@ void Ui::Form::layout()
     const Metrics metrics(m_body);
 
     // A combo or edit box's label goes in front of it; first in a row, in the block's label column.
-    const auto hasLabel = [](const Control& c) { return (c.m_type == Type::Combo || c.m_type == Type::Edit) && !c.m_text.empty(); };
+    const auto hasLabel = [](const Control& c) { return (c.m_type == Type::Combo || c.m_type == Type::Edit || c.m_type == Type::Key) && !c.m_text.empty(); };
     const auto natural = [&](const Control& c) {
         if (c.m_fixedWidth)
         {
@@ -932,6 +1062,8 @@ void Ui::Form::layout()
         }
         case Type::Edit:
             return kMinInputWidth;
+        case Type::Key:
+            return kKeyWidth;
         case Type::Label:
             return metrics.width(c.m_text);
         case Type::Button:
@@ -948,6 +1080,7 @@ void Ui::Form::layout()
             return kCheckHeight;
         case Type::Combo:
         case Type::Edit:
+        case Type::Key:
             return kInputHeight;
         case Type::Button:
             return kButtonHeight;
@@ -1004,7 +1137,7 @@ void Ui::Form::layout()
                     slot.label = i == 0 ? labels : metrics.width(c.m_text);
                 }
                 slot.width = natural(c);
-                slot.flex = !c.m_fixedWidth && c.m_type != Type::Check && c.m_type != Type::Button;
+                slot.flex = !c.m_fixedWidth && c.m_type != Type::Check && c.m_type != Type::Button && c.m_type != Type::Key;
             }
             out.push_back(slot);
         }
@@ -1211,6 +1344,9 @@ void Ui::Form::addControl(DialogTemplate& dialog, const Control& c) const
     case Type::Button:
         dialog.add(kButton, c.m_id, c.m_x, c.m_y, c.m_cx, c.m_cy, BS_PUSHBUTTON | WS_TABSTOP, 0, c.m_text);
         break;
+    case Type::Key:
+        dialog.add(kButton, c.m_id, c.m_x, c.m_y, c.m_cx, c.m_cy, BS_PUSHBUTTON | WS_TABSTOP, 0, L"");
+        break;
     }
 }
 
@@ -1261,7 +1397,11 @@ Ui::Form::Result Ui::Form::run(HMODULE module, const wchar_t* title)
 {
     m_module = module;
     m_dlg = nullptr;
-    m_padHeld = 0;
+    m_over = false;
+    if (!m_resumed)
+    {
+        m_padHeld = 0;
+    }
     m_padUsed = false;
     layout();
     DialogTemplate dialog = mainTemplate(title);
@@ -1270,8 +1410,15 @@ Ui::Form::Result Ui::Form::run(HMODULE module, const wchar_t* title)
         VisualStyles styles(module);
         result = DialogBoxIndirectParamW(module, dialog.get(), nullptr, dialogProc, reinterpret_cast<LPARAM>(this));
     }
+    if (m_cover)
+    {
+        DestroyWindow(std::exchange(m_cover, nullptr));
+    }
     // The game starts SDL again if it plays with the controller.
-    Gamepad::stop();
+    if (result != kAgain)
+    {
+        Gamepad::stop();
+    }
     for (Control& control : m_controls)
     {
         control.m_hwnd = control.m_label = nullptr;
@@ -1298,7 +1445,7 @@ Ui::Form::Result Ui::Form::run(HMODULE module, const wchar_t* title)
         LOG("Ui::Form: DialogBoxIndirectParam failed: {}", GetLastError());
         return Result::Failed;
     }
-    return result == IDOK ? Result::Ok : Result::Cancel;
+    return result == IDOK ? Result::Ok : result == kAgain ? Result::Again : Result::Cancel;
 }
 
 void Ui::Form::init(HWND dlg)
@@ -1313,20 +1460,60 @@ void Ui::Form::init(HWND dlg)
     {
         m_nav.push_back(GetDlgItem(dlg, kNavId + static_cast<int>(i)));
     }
-    // The pages in the frame; showPage puts the shown one after its name in the tab order.
-    RECT area = {m_pagesX, m_pagesY, m_pagesX + m_page.cx, m_pagesY + m_page.cy};
-    MapDialogRect(dlg, &area);
-    for (Page& page : m_pages)
+    makeTooltip();
+    prepare(-1);
+    showPage(m_shown);
+    for (int i = 0; i < 2; ++i)
     {
-        DialogTemplate dialog = pageTemplate(page);
-        page.hwnd = CreateDialogIndirectParamW(m_module, dialog.get(), dlg, dialogProc, reinterpret_cast<LPARAM>(this));
-        SetWindowPos(page.hwnd, nullptr, area.left, area.top, area.right - area.left, area.bottom - area.top, SWP_NOZORDER);
+        if (m_icons[i])
+        {
+            SendMessageW(dlg, WM_SETICON, i == 0 ? ICON_BIG : ICON_SMALL, reinterpret_cast<LPARAM>(m_icons[i]));
+        }
     }
-    showPage(0);
+    updateEnabled();
+    DragAcceptFiles(dlg, m_drop != nullptr);
+    if (m_resumed)
+    {
+        // Where the window before was, as far as the screen has room for this one.
+        RECT r;
+        GetWindowRect(dlg, &r);
+        MONITORINFO monitor = {sizeof(monitor)};
+        GetMonitorInfoW(MonitorFromPoint(m_place, MONITOR_DEFAULTTONEAREST), &monitor);
+        const RECT& work = monitor.rcWork;
+        const LONG x = std::max(std::min(m_place.x, work.right - (r.right - r.left)), std::min(m_place.x, work.left));
+        const LONG y = std::max(std::min(m_place.y, work.bottom - (r.bottom - r.top)), std::min(m_place.y, work.top));
+        SetWindowPos(dlg, nullptr, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        animated(dlg, false);
+    }
+    // The dialog is not shown yet: it takes the foreground once it is (kShownMessage).
+    PostMessageW(dlg, kShownMessage, 0, 0);
+    SetTimer(dlg, kGamepadTimer, kGamepadMs, nullptr);
+}
 
+// A page and its controls, made when it is first shown: all of them at once took most of the time until the window was there.
+// Until then its controls have their values in m_current.
+void Ui::Form::build(int index)
+{
+    Page& page = m_pages[index];
+    RECT area = {m_pagesX, m_pagesY, m_pagesX + m_page.cx, m_pagesY + m_page.cy};
+    MapDialogRect(m_dlg, &area);
+    DialogTemplate dialog = pageTemplate(page);
+    page.hwnd = CreateDialogIndirectParamW(m_module, dialog.get(), m_dlg, dialogProc, reinterpret_cast<LPARAM>(this));
+    SetWindowPos(page.hwnd, nullptr, area.left, area.top, area.right - area.left, area.bottom - area.top, SWP_NOZORDER);
+    prepare(index);
+    DragAcceptFiles(page.hwnd, m_drop != nullptr);
+}
+
+// The controls of a page (-1: the footer) as they are in the window.
+void Ui::Form::prepare(int page)
+{
+    const HWND parent = page < 0 ? m_dlg : m_pages[page].hwnd;
     for (Control& c : m_controls)
     {
-        const HWND parent = c.m_page < 0 ? dlg : m_pages[c.m_page].hwnd;
+        if (c.m_page != page)
+        {
+            continue;
+        }
         c.m_hwnd = GetDlgItem(parent, c.m_id);
         c.m_label = c.m_labelCx ? GetDlgItem(parent, c.m_id + 1) : nullptr;
         if (c.m_type == Control::Type::Combo)
@@ -1346,35 +1533,21 @@ void Ui::Form::init(HWND dlg)
             SendMessageW(c.m_hwnd, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, MAKELPARAM(margin, margin));
             SetWindowPos(c.m_hwnd, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
         }
-        for (size_t i = 0; i < c.m_choices.size(); ++i)
+        else if (c.m_type == Control::Type::Key)
         {
-            SendMessageW(c.m_hwnd, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(c.m_choices[i].text.c_str()));
+            SetWindowSubclass(c.m_hwnd, keyProc, 0, reinterpret_cast<DWORD_PTR>(this));
         }
-    }
-    for (Control& c : m_controls)
-    {
+        for (const Choice& choice : c.m_choices)
+        {
+            SendMessageW(c.m_hwnd, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(choice.text.c_str()));
+        }
         write(c, c.m_current);
-    }
-    for (int i = 0; i < 2; ++i)
-    {
-        if (m_icons[i])
+        if (c.m_hidden)
         {
-            SendMessageW(dlg, WM_SETICON, i == 0 ? ICON_BIG : ICON_SMALL, reinterpret_cast<LPARAM>(m_icons[i]));
+            ShowWindow(c.m_hwnd, SW_HIDE);
         }
+        addTooltip(c);
     }
-    addTooltips();
-    updateEnabled();
-    if (m_drop)
-    {
-        DragAcceptFiles(dlg, TRUE);
-        for (const Page& page : m_pages)
-        {
-            DragAcceptFiles(page.hwnd, TRUE);
-        }
-    }
-    // The dialog is not shown yet: it takes the foreground once it is (kShownMessage).
-    PostMessageW(dlg, kShownMessage, 0, 0);
-    SetTimer(dlg, kGamepadTimer, kGamepadMs, nullptr);
 }
 
 // The page names', section titles' and buttons' fonts: the display face, from the form's own font (which the dialog
@@ -1389,7 +1562,7 @@ void Ui::Form::createFonts()
         }
     }
     const auto base = reinterpret_cast<HFONT>(SendMessageW(m_dlg, WM_GETFONT, 0, 0));
-    const int weight = m_display == L"Palatino Linotype" ? FW_SEMIBOLD : FW_NORMAL;
+    const int weight = displayWeight(m_display);
     m_headingFont = scaledFont(base, m_display, kHeadingPercent, weight);
     m_navFont = scaledFont(base, m_display, kNavPercent, weight);
     m_buttonFont = scaledFont(base, m_display, kButtonPercent, weight);
@@ -1398,9 +1571,17 @@ void Ui::Form::createFonts()
 void Ui::Form::showPage(int index)
 {
     m_shown = index;
+    if (index < static_cast<int>(m_pages.size()) && !m_pages[index].hwnd)
+    {
+        build(index);
+        updateEnabled();
+    }
     for (int i = 0; i < static_cast<int>(m_pages.size()); ++i)
     {
-        ShowWindow(m_pages[i].hwnd, i == index ? SW_SHOW : SW_HIDE);
+        if (m_pages[i].hwnd)
+        {
+            ShowWindow(m_pages[i].hwnd, i == index ? SW_SHOW : SW_HIDE);
+        }
     }
     // In the tab order the page comes right after its name: up from its first control is its name.
     if (index < static_cast<int>(m_nav.size()))
@@ -1570,7 +1751,8 @@ HBRUSH Ui::Form::colors(UINT msg, HDC dc, HWND control) const
     {
         const auto at = std::ranges::find_if(m_controls, [&](const Control& c) { return c.m_hwnd == control || c.m_label == control; });
         const bool dim = at != m_controls.end() && (at->m_dim || (at->m_type == Control::Type::Text && at->m_hwnd == control));
-        SetTextColor(dc, !IsWindowEnabled(control) || dim ? kTextDim : kText);
+        const bool strong = at != m_controls.end() && at->m_strong;
+        SetTextColor(dc, strong ? kGold : !IsWindowEnabled(control) || dim ? kTextDim : kText);
         SetBkColor(dc, kPanel);
         return m_panel;
     }
@@ -1696,7 +1878,7 @@ LRESULT Ui::Form::customDraw(const NMCUSTOMDRAW& draw) const
     return CDRF_SKIPDEFAULT;
 }
 
-void Ui::Form::addTooltips()
+void Ui::Form::makeTooltip()
 {
     INITCOMMONCONTROLSEX icc = {sizeof(icc), ICC_WIN95_CLASSES};
     InitCommonControlsEx(&icc);
@@ -1712,21 +1894,22 @@ void Ui::Form::addTooltips()
     MapDialogRect(m_dlg, &wrap);
     SendMessageW(m_tooltip, TTM_SETMAXTIPWIDTH, 0, wrap.right);
     SendMessageW(m_tooltip, TTM_SETDELAYTIME, TTDT_AUTOPOP, 30000);
-    for (Control& c : m_controls)
+}
+
+void Ui::Form::addTooltip(Control& c)
+{
+    for (HWND hwnd : {c.m_hwnd, c.m_label})
     {
-        for (HWND hwnd : {c.m_hwnd, c.m_label})
+        if (!m_tooltip || !hwnd || c.m_tip.empty())
         {
-            if (!hwnd || c.m_tip.empty())
-            {
-                continue;
-            }
-            TTTOOLINFOW tool = {sizeof(tool)};
-            tool.uFlags = TTF_IDISHWND | TTF_SUBCLASS;
-            tool.hwnd = GetParent(hwnd);
-            tool.uId = reinterpret_cast<UINT_PTR>(hwnd);
-            tool.lpszText = c.m_tip.data();
-            SendMessageW(m_tooltip, TTM_ADDTOOLW, 0, reinterpret_cast<LPARAM>(&tool));
+            continue;
         }
+        TTTOOLINFOW tool = {sizeof(tool)};
+        tool.uFlags = TTF_IDISHWND | TTF_SUBCLASS;
+        tool.hwnd = GetParent(hwnd);
+        tool.uId = reinterpret_cast<UINT_PTR>(hwnd);
+        tool.lpszText = c.m_tip.data();
+        SendMessageW(m_tooltip, TTM_ADDTOOLW, 0, reinterpret_cast<LPARAM>(&tool));
     }
 }
 
@@ -1770,6 +1953,11 @@ void Ui::Form::command(WORD id)
     if (id >= kFirstId && (id - kFirstId) % 2 == 0 && index < static_cast<int>(m_controls.size()))
     {
         Control& c = m_controls[index];
+        if (c.m_type == Control::Type::Key)
+        {
+            // Once the click is over: the button lets go of the mouse at its end.
+            PostMessageW(m_dlg, kWaitMessage, 0, reinterpret_cast<LPARAM>(c.m_hwnd));
+        }
         if (c.m_click)
         {
             c.m_click(*this);
@@ -1783,12 +1971,96 @@ void Ui::Form::command(WORD id)
 
 void Ui::Form::finish(int result)
 {
+    if (std::exchange(m_over, true))
+    {
+        return;
+    }
     for (Control& c : m_controls)
     {
         c.m_current = read(c);
     }
     KillTimer(m_dlg, kGamepadTimer);
     EndDialog(m_dlg, result);
+}
+
+// The window is on the screen, not drawn yet.
+void Ui::Form::shown()
+{
+    // Taking the foreground is allowed for a program the player just started (a launcher passes that on with
+    // AllowSetForegroundWindow); if Windows refuses, the task bar button flashes until the player switches to it.
+    if ((!m_cover || GetForegroundWindow() == m_cover) && !SetForegroundWindow(m_dlg))
+    {
+        FLASHWINFO flash{sizeof(flash), m_dlg, FLASHW_ALL | FLASHW_TIMERNOFG, 0, 0};
+        FlashWindowEx(&flash);
+    }
+    if (!m_resumed)
+    {
+        return;
+    }
+    if (m_focus.name)
+    {
+        for (const Control* c : bound(m_focus.section, m_focus.name))
+        {
+            if (c->m_key.part == m_focus.part)
+            {
+                focusOn(c->m_hwnd);
+            }
+        }
+    }
+    RedrawWindow(m_dlg, nullptr, nullptr, RDW_UPDATENOW | RDW_ALLCHILDREN);
+    if (m_cover)
+    {
+        dwmFlush();
+        DestroyWindow(std::exchange(m_cover, nullptr));
+    }
+    animated(m_dlg, true);
+}
+
+void Ui::Form::restart()
+{
+    if (!m_dlg || m_over)
+    {
+        return;
+    }
+    const auto focused = std::ranges::find(m_controls, GetFocus(), &Control::m_hwnd);
+    m_focus = focused != m_controls.end() ? focused->m_key : Key{};
+    RECT r;
+    GetWindowRect(m_dlg, &r);
+    m_place = {r.left, r.top};
+    const HWND cover = IsIconic(m_dlg) ? nullptr : pictureOf(m_dlg);
+    animated(m_dlg, false);
+    finish(kAgain);
+    m_next = cover;
+}
+
+void Ui::Form::resume(Form& before)
+{
+    const auto same = [](const wchar_t* a, const wchar_t* b) { return a && b && _wcsicmp(a, b) == 0; };
+    for (Control& c : m_controls)
+    {
+        const auto old = std::ranges::find_if(before.m_controls, [&](const Control& o) {
+            return o.m_type == c.m_type && o.m_key.part == c.m_key.part && same(o.m_key.section, c.m_key.section) &&
+                same(o.m_key.name, c.m_key.name);
+        });
+        if (old != before.m_controls.end() &&
+            (c.m_type != Control::Type::Combo || std::ranges::find(c.m_choices, old->m_current, &Choice::value) != c.m_choices.end()))
+        {
+            c.m_current = old->m_current;
+        }
+    }
+    m_resumed = true;
+    m_shown = before.m_shown;
+    m_focus = before.m_focus;
+    m_place = before.m_place;
+    m_padHeld = before.m_padHeld;
+    m_cover = std::exchange(before.m_next, nullptr);
+}
+
+bool Ui::Form::choosing() const
+{
+    return std::ranges::any_of(m_controls, [](const Control& c) {
+        return c.m_type == Control::Type::Combo && c.m_hwnd && SendMessageW(c.m_hwnd, CB_GETDROPPEDSTATE, 0, 0);
+    });
 }
 
 void Ui::Form::gamepad()
@@ -1818,6 +2090,11 @@ void Ui::Form::gamepad()
     }
     if (!act)
     {
+        return;
+    }
+    if (m_waiting)
+    {
+        stopWaiting();      // a key of the keyboard is wanted
         return;
     }
     if (!m_padUsed)
@@ -2034,6 +2311,197 @@ void Ui::Form::focusOn(HWND control)
     SendMessageW(m_dlg, WM_NEXTDLGCTL, reinterpret_cast<WPARAM>(control), TRUE);
 }
 
+void Ui::Form::waitForKey(HWND field)
+{
+    stopWaiting();
+    m_waiting = field;
+    m_taken = 0;
+    SetFocus(field);
+    SetCapture(field);      // its side buttons too, wherever the mouse is
+    InvalidateRect(field, nullptr, FALSE);
+}
+
+void Ui::Form::stopWaiting()
+{
+    if (const HWND field = std::exchange(m_waiting, nullptr))
+    {
+        if (GetCapture() == field)
+        {
+            ReleaseCapture();
+        }
+        InvalidateRect(field, nullptr, FALSE);
+    }
+}
+
+// The key pressed while a control waits for one. Those the game and Windows need everywhere don't count.
+void Ui::Form::takeKey(int vk)
+{
+    const auto at = std::ranges::find(m_controls, m_waiting, &Control::m_hwnd);
+    if (at == m_controls.end() || vk == VK_SHIFT || vk == VK_CONTROL || vk == VK_MENU || vk == VK_LWIN || vk == VK_RWIN ||
+        vk == VK_RETURN || vk == VK_SNAPSHOT || vk == VK_PROCESSKEY || vk >= 0xFF)
+    {
+        return;
+    }
+    m_taken = vk;
+    if (vk != VK_ESCAPE)
+    {
+        giveKey(*at, vk == VK_BACK ? at->m_ownKey : vk == VK_DELETE ? 0 : vk);
+    }
+    stopWaiting();
+}
+
+void Ui::Form::giveKey(Control& control, int vk)
+{
+    const int before = KeyNames::parse(read(control));
+    // Ctrl and Alt are keys only for what the game itself has on them.
+    const int left = before == VK_CONTROL || before == VK_MENU || before == vk ? 0 : before;
+    for (Control& c : m_controls)
+    {
+        if (vk && before != vk && &c != &control && c.m_type == Control::Type::Key && KeyNames::parse(read(c)) == vk)
+        {
+            write(c, KeyNames::name(left));
+        }
+    }
+    write(control, KeyNames::name(vk));
+}
+
+void Ui::Form::ownKeys()
+{
+    for (Control& c : m_controls)
+    {
+        if (c.m_type == Control::Type::Key)
+        {
+            write(c, KeyNames::name(c.m_ownKey));
+        }
+    }
+}
+
+// A key's field, drawn here entirely as the lists are: the key's name in the middle, gold while it waits for another. It
+// is a button, which the keyboard and the controller press like any other.
+LRESULT CALLBACK Ui::Form::keyProc(HWND field, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR data)
+{
+    Form& form = *reinterpret_cast<Form*>(data);
+    const bool waits = form.m_waiting == field;
+    switch (msg)
+    {
+    case WM_GETDLGCODE:
+        if (waits || form.m_taken)
+        {
+            return DLGC_WANTALLKEYS | DLGC_WANTCHARS;
+        }
+        break;
+    case WM_KEYDOWN:
+    case WM_SYSKEYDOWN:
+        if (waits)
+        {
+            form.takeKey(static_cast<int>(wp));
+            return 0;
+        }
+        if (form.m_taken == static_cast<int>(wp))
+        {
+            return 0;
+        }
+        form.m_taken = 0;
+        break;
+    case WM_CHAR:
+    case WM_SYSCHAR:
+        if (waits || form.m_taken)
+        {
+            return 0;
+        }
+        break;
+    case WM_KEYUP:
+    case WM_SYSKEYUP:
+        if (waits || form.m_taken)
+        {
+            form.m_taken = 0;
+            return 0;
+        }
+        break;
+    case WM_LBUTTONDOWN:
+    case WM_LBUTTONDBLCLK:
+    case WM_RBUTTONDOWN:
+        if (waits)
+        {
+            form.stopWaiting();
+            return 0;
+        }
+        break;
+    case WM_MBUTTONDOWN:
+    case WM_XBUTTONDOWN:
+        if (waits)
+        {
+            bool down = false;
+            form.takeKey(KeyNames::input(msg, wp, down));
+            form.m_taken = 0;
+            return msg == WM_XBUTTONDOWN;
+        }
+        break;
+    case WM_XBUTTONUP:
+        return TRUE;        // not "back" for anybody
+    case WM_CAPTURECHANGED:
+        if (waits && reinterpret_cast<HWND>(lp) != field)
+        {
+            form.stopWaiting();
+        }
+        break;
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_PAINT:
+    {
+        PAINTSTRUCT ps;
+        const HDC dc = BeginPaint(field, &ps);
+        RECT r;
+        GetClientRect(field, &r);
+        fill(dc, r, waits ? kChosen : kInput);
+        frame(dc, r, waits ? kGold : GetFocus() == field ? kSteelLight : kSteelDark);
+        std::wstring text(GetWindowTextLengthW(field), L'\0');
+        GetWindowTextW(field, text.data(), static_cast<int>(text.size() + 1));
+        const bool none = KeyNames::parse(form.keyOf(field)) == 0;
+        if (waits)
+        {
+            text = r.right > 3 * r.bottom ? tr(L"Press a key...") : L"...";
+        }
+        const HGDIOBJ oldFont = SelectObject(dc, reinterpret_cast<HFONT>(SendMessageW(field, WM_GETFONT, 0, 0)));
+        SetBkMode(dc, TRANSPARENT);
+        SetTextColor(dc, waits ? kGoldBright : none ? kTextDim : kText);
+        InflateRect(&r, -2, 0);
+        DrawTextW(dc, text.c_str(), -1, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
+        SelectObject(dc, oldFont);
+        EndPaint(field, &ps);
+        return 0;
+    }
+    case WM_SETFOCUS:
+    case WM_KILLFOCUS:
+    case WM_ENABLE:
+    case BM_SETSTATE:
+    case BM_SETSTYLE:
+    {
+        const LRESULT result = DefSubclassProc(field, msg, wp, lp);
+        if (msg == WM_KILLFOCUS)
+        {
+            form.m_taken = 0;
+            if (waits)
+            {
+                form.stopWaiting();
+            }
+        }
+        InvalidateRect(field, nullptr, FALSE);
+        return result;
+    }
+    case WM_NCDESTROY:
+        RemoveWindowSubclass(field, keyProc, 0);
+        break;
+    }
+    return DefSubclassProc(field, msg, wp, lp);
+}
+
+std::wstring Ui::Form::keyOf(HWND field) const
+{
+    const auto at = std::ranges::find(m_controls, field, &Control::m_hwnd);
+    return at != m_controls.end() ? read(*at) : std::wstring();
+}
+
 std::wstring Ui::Form::read(const Control& c) const
 {
     if (!c.m_hwnd)
@@ -2056,6 +2524,8 @@ std::wstring Ui::Form::read(const Control& c) const
         const size_t first = text.find_first_not_of(L' ');
         return first == std::wstring::npos ? L"" : text.substr(first, text.find_last_not_of(L' ') - first + 1);
     }
+    case Control::Type::Key:
+        return c.m_current;
     default:
         return L"";
     }
@@ -2084,6 +2554,11 @@ void Ui::Form::write(Control& c, const std::wstring& value)
         break;
     case Control::Type::Edit:
         SetWindowTextW(c.m_hwnd, value.c_str());
+        break;
+    case Control::Type::Key:
+        c.m_current = value;
+        SetWindowTextW(c.m_hwnd, keyText(KeyNames::parse(value)).c_str());
+        InvalidateRect(c.m_hwnd, nullptr, FALSE);
         break;
     default:
         break;
@@ -2172,6 +2647,75 @@ void Ui::Form::choices(const wchar_t* section, const wchar_t* name, std::vector<
         }
     }
     set(section, name, value);
+}
+
+void Ui::Form::say(const wchar_t* name, const std::wstring& text)
+{
+    for (Control& c : m_controls)
+    {
+        if (c.m_name == name)
+        {
+            c.m_text = text;
+            if (c.m_hwnd)
+            {
+                SetWindowTextW(c.m_hwnd, text.c_str());
+                RECT area{};
+                GetWindowRect(c.m_hwnd, &area);
+                const HWND parent = GetParent(c.m_hwnd);
+                MapWindowPoints(nullptr, parent, reinterpret_cast<POINT*>(&area), 2);
+                InvalidateRect(parent, &area, TRUE);
+            }
+        }
+    }
+}
+
+std::wstring Ui::Form::displayLetters() const
+{
+    std::wstring texts = m_ok + m_cancel;
+    for (const Page& page : m_pages)
+    {
+        texts += page.title;
+        for (const Column& column : page.columns)
+        {
+            for (const Block& block : column.blocks)
+            {
+                texts += block.title;
+            }
+        }
+    }
+    for (const Control& c : m_controls)
+    {
+        texts += c.m_type == Control::Type::Button ? c.m_text : L"";
+    }
+    std::wstring out;
+    for (const wchar_t c : texts)
+    {
+        if (c > 0x7E && out.find(c) == std::wstring::npos)
+        {
+            out += c;
+        }
+    }
+    return out;
+}
+
+void Ui::Form::reveal(const wchar_t* name)
+{
+    for (Control& c : m_controls)
+    {
+        if (c.m_name == name)
+        {
+            c.m_hidden = false;
+            if (c.m_hwnd)
+            {
+                ShowWindow(c.m_hwnd, SW_SHOWNA);
+            }
+        }
+    }
+}
+
+void Ui::Form::whileShown(std::function<void(Form&)> tick)
+{
+    m_tick = std::move(tick);
 }
 
 void Ui::Form::dropped(std::function<void(Form&, const std::wstring& path)> drop)
@@ -2321,19 +2865,27 @@ INT_PTR CALLBACK Ui::Form::dialogProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
             return TRUE;
         }
         break;
-    case kShownMessage:
-        // Allowed for a program the player just started (a launcher passes that on with AllowSetForegroundWindow);
-        // if Windows refuses, the task bar button flashes until the player switches to it.
-        if (!page && !SetForegroundWindow(dlg))
+    case kWaitMessage:
+        if (!page)
         {
-            FLASHWINFO flash{sizeof(flash), dlg, FLASHW_ALL | FLASHW_TIMERNOFG, 0, 0};
-            FlashWindowEx(&flash);
+            form->waitForKey(reinterpret_cast<HWND>(lp));
+            return TRUE;
+        }
+        break;
+    case kShownMessage:
+        if (!page)
+        {
+            form->shown();
         }
         return TRUE;
     case WM_TIMER:
         if (!page && wp == kGamepadTimer)
         {
             form->gamepad();
+            if (form->m_dlg && form->m_tick)
+            {
+                form->m_tick(*form);
+            }
             return TRUE;
         }
         break;

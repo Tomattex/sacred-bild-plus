@@ -13,13 +13,22 @@
 #include "config/render.h"
 #include "config/screenshot.h"
 #include "config/ui.h"
+#include "firewall.h"
+#include "font_letters.h"
+#include "game/game_keys.h"
+#include "input/key_names.h"
+#include "install_check.h"
 #include "language_files.h"
 #include "log.h"
+#include "report.h"
 #include "settings_cfg.h"
 #include "ui/banner.h"
 #include "ui/form.h"
+#include "ui/translate.h"
+#include "update_check.h"
 #include "version_info.h"
 
+#include <shellapi.h>
 #include <shobjidl.h>
 
 #include <algorithm>
@@ -34,6 +43,8 @@ namespace
 {
     using Ui::Choice;
     using Ui::Form;
+    using Ui::tr;
+    using Ui::trf;
 
     std::string ascii(const std::wstring& s)
     {
@@ -89,10 +100,10 @@ namespace
         std::ranges::sort(sizes, std::greater{});
         sizes.erase(std::unique(sizes.begin(), sizes.end()), sizes.end());
         std::vector<Choice> choices{
-            {Fmt::format(L"Desktop ({} x {})", GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)), L"0,0"}};
+            {trf(L"Desktop ({} x {})", GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)), L"0,0"}};
         for (const auto [w, h] : sizes)
         {
-            choices.push_back({Fmt::format(L"{} x {}{}", w, h, w == 1024 && h == 768 ? L" (original)" : L""), Fmt::format(L"{},{}", w, h)});
+            choices.push_back({w == 1024 && h == 768 ? trf(L"{} x {} (original)", w, h) : Fmt::format(L"{} x {}", w, h), Fmt::format(L"{},{}", w, h)});
         }
         return choices;
     }
@@ -105,10 +116,10 @@ namespace
     // Percent in the list, the ini's factor as the value.
     std::vector<Choice> uiScales()
     {
-        std::vector<Choice> choices{{L"Fit to the screen height", L"0"}};
+        std::vector<Choice> choices{{tr(L"Fit to the screen height"), L"0"}};
         for (int percent : {100, 125, 150, 175, 200, 250, 300})
         {
-            choices.push_back({percent == 100 ? std::wstring(L"100 % (native pixels)") : Fmt::format(L"{} %", percent),
+            choices.push_back({percent == 100 ? std::wstring(tr(L"100 % (native pixels)")) : Fmt::format(L"{} %", percent),
                 Fmt::format(L"{}", percent / 100.0)});
         }
         return choices;
@@ -120,8 +131,8 @@ namespace
         std::vector<Choice> choices;
         for (double v : values)
         {
-            choices.push_back({Fmt::format(L"{} %{}", static_cast<int>(std::lround(v * 100.0)),
-                                           std::abs(v - original) < 1e-6 ? L" (original)" : L""),
+            const int percent = static_cast<int>(std::lround(v * 100.0));
+            choices.push_back({std::abs(v - original) < 1e-6 ? trf(L"{} % (original)", percent) : Fmt::format(L"{} %", percent),
                 Fmt::format(L"{}", static_cast<float>(v))});
         }
         return choices;
@@ -129,7 +140,7 @@ namespace
 
     std::wstring fps(int n)
     {
-        return n ? Fmt::format(L"{} fps", n) : L"Off";
+        return n ? Fmt::format(L"{} fps", n) : std::wstring(tr(L"Off"));
     }
 
     struct HudWindow
@@ -201,12 +212,12 @@ namespace
                 out.own = c;
             }
         }
-        out.texts.push_back({Fmt::format(L"{} (the game's own)", ownName), out.own});
-        out.voices.push_back({L"As the texts", L""});
-        out.voices.push_back({L"The game's own", L"own"});
+        out.texts.push_back({trf(L"{} (the game's own)", std::wstring(tr(ownName))), out.own});
+        out.voices.push_back({tr(L"As the texts"), L""});
+        out.voices.push_back({tr(L"The game's own"), L"own"});
         for (const LanguageFiles::Installed& i : installed)
         {
-            const std::wstring name = LanguageFiles::name(i.language.empty() ? i.code : i.language);
+            const std::wstring name = tr(LanguageFiles::name(i.language.empty() ? i.code : i.language));
             if (i.texts && code(i) != out.own)
             {
                 out.texts.push_back({name, code(i)});
@@ -231,7 +242,7 @@ namespace
         std::error_code failed;
         if (std::filesystem::equivalent(path, gameDir, failed))
         {
-            say(L"That is this game's own folder. Pick another install of Sacred, or the files of a translation.", MB_OK | MB_ICONINFORMATION);
+            say(tr(L"That is this game's own folder. Pick another install of Sacred, or the files of a translation."), MB_OK | MB_ICONINFORMATION);
             return;
         }
         {
@@ -250,11 +261,14 @@ namespace
         {
             pack.code = ascii(form.value(kGameCfg, L"LANGUAGE"));
         }
-        const std::wstring name = LanguageFiles::name(pack.code);
-        const std::wstring what = pack.speech.empty() ? L"texts" : pack.texts.empty() ? L"voices" : L"texts and voices";
-        const std::wstring question = Fmt::format(L"Add the {} found in\n{}\nas {}?{}{}", what, path, name,
-            guessed ? L"\n\nThe files don't say which language they are: they are taken for the one chosen in the list." : L"",
-            pack.speech.empty() ? L"" : L"\n\nThe voices take up to 500 MB and a minute.");
+        const std::wstring name = tr(LanguageFiles::name(pack.code));
+        const std::wstring question = trf(pack.speech.empty() ? L"Add the texts found in\n{}\nas {}?"
+                : pack.texts.empty()                                  ? L"Add the voices found in\n{}\nas {}?"
+                                                                      : L"Add the texts and voices found in\n{}\nas {}?",
+                path, name) +
+            (guessed ? std::wstring(L"\n\n") + tr(L"The files don't say which language they are: they are taken for the one chosen in "
+                                                 L"the list.") : std::wstring()) +
+            (pack.speech.empty() ? std::wstring() : std::wstring(L"\n\n") + tr(L"The voices take up to 500 MB and a minute."));
         if (say(question, MB_OKCANCEL | MB_ICONQUESTION) == IDOK)
         {
             if (LanguageFiles::install(pack, gameDir, pack.code, form.window(), error))
@@ -284,11 +298,11 @@ namespace
             if (folder)
             {
                 dialog->SetOptions(FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM);
-                dialog->SetTitle(L"The folder of another install of Sacred, or of a translation");
+                dialog->SetTitle(tr(L"The folder of another install of Sacred, or of a translation"));
             }
             else
             {
-                const COMDLG_FILTERSPEC types[] = {{L"Files of a language", L"*.zip;*.7z;*.rar;*.res;*.pak"}, {L"All files", L"*.*"}};
+                const COMDLG_FILTERSPEC types[] = {{tr(L"Files of a language"), L"*.zip;*.7z;*.rar;*.res;*.pak"}, {tr(L"All files"), L"*.*"}};
                 dialog->SetFileTypes(static_cast<UINT>(std::size(types)), types);
             }
             IShellItem* item = nullptr;
@@ -311,6 +325,8 @@ namespace
         return path;
     }
 
+    std::wstring g_newVersion;      // the release UpdateCheck found
+
     bool d3d9(const Form& f)
     {
         return f.value(L"DDraw", L"Backend") == L"d3d9";
@@ -321,9 +337,153 @@ namespace
         return f.on(L"Render", L"Batch");
     }
 
+    // What Windows' firewall says to the programs others have to reach, in one message.
+    void tellFirewall(Form& form, const std::wstring& gameDir)
+    {
+        wchar_t exe[MAX_PATH] = {};
+        GetModuleFileNameW(nullptr, exe, MAX_PATH);
+        std::wstring text;
+        bool wrong = false;
+        const HCURSOR old = SetCursor(LoadCursorW(nullptr, reinterpret_cast<LPCWSTR>(IDC_WAIT)));
+        for (const std::wstring& program : {gameDir + L"\\gameserver.exe", std::wstring(exe)})
+        {
+            const std::wstring name = program.substr(program.find_last_of(L"\\/") + 1);
+            using Firewall::Verdict;
+            const Verdict verdict = Firewall::check(program);
+            wrong |= verdict == Verdict::Blocked;
+            text += trf(verdict == Verdict::Off     ? L"{}: Windows' firewall is off, it blocks nothing."
+                    : verdict == Verdict::Allowed ? L"{}: Windows' firewall lets others reach it."
+                    : verdict == Verdict::Blocked ? L"{}: Windows' firewall BLOCKS it. Others can't join the games you host."
+                    : verdict == Verdict::NoRule  ? L"{}: Windows' firewall has no rule for it yet. Windows asks when you host the first "
+                                                    L"time: allow it."
+                                                  : L"{}: Windows doesn't say what its firewall does.", name) + L"\n\n";
+        }
+        SetCursor(old);
+        text += tr(wrong ? L"To allow a program: Windows Security, Firewall, Allow an app through the firewall, and check it for "
+                           L"private and public networks."
+                         : L"Another firewall, a router or your provider can still be in the way: those can't be asked.");
+        MessageBoxW(form.window(), text.c_str(), L"SacredBild", MB_OK | (wrong ? MB_ICONWARNING : MB_ICONINFORMATION));
+    }
+
+    void packReport(Form& form, const std::wstring& gameDir, bool known)
+    {
+        // The report is for others: in English.
+        const std::string language(Ui::language());
+        Ui::language("EN");
+        std::vector<std::wstring> findings;
+        for (const InstallCheck::Finding& f : InstallCheck::run(gameDir, known))
+        {
+            findings.push_back(f.text);
+        }
+        Ui::language(language);
+        std::wstring error;
+        const std::wstring path = Report::write(gameDir, findings, error);
+        if (path.empty())
+        {
+            MessageBoxW(form.window(), trf(L"The report couldn't be written to {}.", error).c_str(), L"SacredBild", MB_OK | MB_ICONWARNING);
+            return;
+        }
+        LOG("Settings window: a report was packed");
+        Report::show(path);
+        MessageBoxW(form.window(), trf(L"The report is on your desktop:\n{}\n\nIt was sent to nobody. Have a look into it before you give it to "
+                                       L"anyone: the account, passwords, CD keys, names and addresses are taken out of the texts, but a crash "
+                                       L"dump holds a piece of the game's memory.", path).c_str(),
+            L"SacredBild", MB_OK | MB_ICONINFORMATION);
+    }
+
+    void helpPage(Form& ui, const std::wstring& gameDir, bool known)
+    {
+        ui.page(L"Help");
+        ui.group(L"This install");
+        const std::vector<InstallCheck::Finding> findings = InstallCheck::run(gameDir, known);
+        for (const InstallCheck::Finding& f : findings)
+        {
+            Ui::Control& line = ui.text(f.text.c_str());
+            if (f.level == InstallCheck::Level::Problem)
+            {
+                line.strong();
+            }
+        }
+        ui.group(L"Something is wrong");
+        ui.text(L"A report packs the logs, your settings and the newest crash dumps into one file on your desktop, for a bug report. "
+                L"Your account, passwords, CD keys, names and addresses are taken out, and nothing is sent.");
+        ui.button(L"Pack a report...", [gameDir, known](Form& f) { packReport(f, gameDir, known); });
+        ui.sameLine();
+        ui.button(L"Known problems...", [](Form&) {
+            ShellExecuteW(nullptr, L"open", L"https://github.com/Tomattex/sacred-bild-plus/issues", nullptr, nullptr, SW_SHOWNORMAL);
+        }).tip(L"Opens the page of SacredBild+ in the browser, where you can also report a new one.");
+        ui.group(L"New versions");
+        ui.check(L"Look for a new version when this window opens", {L"Launcher", L"CheckUpdates"}, Config::launcher.checkUpdates)
+            .tip(L"Asks GitHub for the latest release of SacredBild+. Nothing about you or the game is sent.");
+        ui.text(trf(L"SacredBild+ {} is out. You have {}.", std::wstring(L"00.00.00"), std::wstring(L"00.00.00")).c_str()).named(L"news").strong().hidden();
+        ui.button(L"What is new, and download...", [](Form& f) { UpdateCheck::open(f.window() ? g_newVersion : std::wstring()); })
+            .named(L"news-button")
+            .hidden();
+    }
+
+    // The game's own keys ([Keys], see GameKeys) and SacredBild's cast key.
+    void keysPage(Form& ui)
+    {
+        const auto key = [&](const wchar_t* label, const wchar_t* action) -> Ui::Control& {
+            return ui.key(label, {L"Keys", action}, KeyNames::name(GameKeys::chosen(action)), GameKeys::original(action));
+        };
+        // Five slots in a row, the first with the label.
+        const auto slots = [&](const wchar_t* label, std::initializer_list<const wchar_t*> actions) {
+            for (const wchar_t* action : actions)
+            {
+                if (action != *actions.begin())
+                {
+                    ui.sameLine();
+                }
+                key(action == *actions.begin() ? label : nullptr, action).width(28);
+            }
+        };
+        ui.page(L"Keys");
+        ui.text(L"Click a key and press the one you want in its place, or a side button of the mouse. If something else has "
+                L"that key, the two swap. Esc changes nothing, Backspace brings the game's own key back, Delete takes the key away.");
+        ui.group(L"Fighting");
+        ui.key(L"Use the combat art:", {L"Game", L"CastKey"}, KeyNames::name(KeyNames::parse(Config::game.castKey)), 0)
+            .tip(L"Uses the selected combat art or spell where the cursor is, as the right mouse button does; held, it goes on.");
+        key(L"Attack without moving:", L"StandStill").tip(L"While it is held. Ctrl goes on doing this too.");
+        slots(L"Combat arts:", {L"Art1", L"Art2", L"Art3", L"Art4", L"Art5"});
+        slots(L"Weapons:", {L"Weapon1", L"Weapon2", L"Weapon3", L"Weapon4", L"Weapon5"});
+        ui.group(L"Potions");
+        key(L"Healing potion:", L"Heal");
+        key(L"Undead Death:", L"UndeadDeath");
+        key(L"Mentor:", L"Mentor");
+        key(L"Viper's Antidote:", L"Antidote");
+        key(L"Concentration:", L"Concentration");
+        key(L"Heal hirelings:", L"HealHirelings");
+        ui.button(L"The game's own keys", [](Form& f) { f.ownKeys(); }).tip(L"Every key back to the one it is in the original game.");
+        ui.column();
+        ui.group(L"Windows");
+        key(L"Inventory:", L"Inventory");
+        key(L"Combat arts, combos:", L"CombatArts");
+        ui.sameLine();
+        key(nullptr, L"Combos");
+        key(L"Log book:", L"LogBook");
+        key(L"World map:", L"WorldMap");
+        key(L"Overview map:", L"Minimap").tip(L"Over the game, while the key is held.");
+        key(L"Party information:", L"Network");
+        key(L"Save, options:", L"SaveMenu");
+        ui.sameLine();
+        key(nullptr, L"Options");
+        key(L"Help screen:", L"Help");
+        ui.group(L"In the world");
+        key(L"Names on the ground:", L"ShowItems").tip(L"While it is held. Alt goes on doing this too.");
+        key(L"Collect everything:", L"PickUpAll");
+        key(L"Pause:", L"Pause");
+        key(L"Quick save, quick load:", L"QuickSave");
+        ui.sameLine();
+        key(nullptr, L"QuickLoad");
+        key(L"Zoom in, zoom out:", L"ZoomIn");
+        ui.sameLine();
+        key(nullptr, L"ZoomOut");
+    }
+
     // The window, page by page: what players change first on the first pages, the tuning and diagnostics last. Each
     // control names the ini key (or Settings.cfg key) it edits and its current value.
-    void declare(Form& ui, const std::wstring& gameDir, const std::wstring& ini, const SettingsCfg::Values& game)
+    void declare(Form& ui, const std::wstring& gameDir, const std::wstring& ini, const SettingsCfg::Values& game, bool known)
     {
         ui.page(L"Display");
         ui.group(L"Screen");
@@ -354,8 +514,8 @@ namespace
         }
         ui.combo(L"Frame limit:", {L"Display", L"FpsLimit"}, limits, std::max(Config::display.fpsLimit, 0),
               [&](int n) {
-                  return n == 60     ? Fmt::format(L"60 fps (original{})", n == refresh ? L", display refresh" : L"")
-                      : n == refresh ? Fmt::format(L"{} fps (display refresh)", n)
+                  return n == 60     ? std::wstring(n == refresh ? L"60 fps (original, display refresh)" : L"60 fps (original)")
+                      : n == refresh ? trf(L"{} fps (display refresh)", n)
                                      : fps(n);
               })
             .tip(L"The frame limit in game and in the menus (the game uses 60), e.g. 144 for a 144 Hz display.");
@@ -398,13 +558,6 @@ namespace
             .tip(L"The game's area collector (Multi-Hit, area attacks) searches a neighbouring sector only when the spot "
                  L"is within 80 units of it, so a bigger area missed the creatures next door. On: the eight neighbouring "
                  L"sectors are always searched (each creature is still tested against the area). Off: as the game does.");
-        ui.combo(L"Cast key:", {L"Game", L"CastKey"},
-              {{L"None", L""}, {L"Middle mouse button", L"MouseMiddle"}, {L"Mouse button 4", L"Mouse4"},
-               {L"Mouse button 5", L"Mouse5"}, {L"D", L"D"}, {L"G", L"G"}, {L"T", L"T"}, {L"V", L"V"}, {L"Z", L"Z"}},
-              Config::game.castKey)
-            .tip(L"A key or mouse button that uses the selected combat art or spell where the cursor is, as the right "
-                 L"mouse button does; held, it goes on. In the ini also any other letter or digit, F1 to F12, Space or "
-                 L"Tab: in game the key then does only this.");
 
         ui.page(L"Graphics");
         ui.group(L"Renderer");
@@ -517,8 +670,8 @@ namespace
         ui.label(L"Vertical").width(100);
         const auto position = [](const wchar_t* low, const wchar_t* high) {
             return [=](int v) {
-                return v == 0 ? std::wstring(low) : v == 2048 ? std::wstring(L"Center") : v == 4096 ? std::wstring(high)
-                                                                                                    : Fmt::format(L"Custom ({})", v);
+                return v == 0 ? std::wstring(low) : v == 2048 ? std::wstring(tr(L"Center")) : v == 4096 ? std::wstring(high)
+                                                                                                    : trf(L"Custom ({})", v);
             };
         };
         for (const HudWindow& window : kHudWindows)
@@ -562,18 +715,29 @@ namespace
         ui.check(L"Heroes' names without Alt", {kGameCfg, L"SHOW_HEROINFO"}, gameValue(game, L"SHOW_HEROINFO", 0) != 0)
             .tip(L"In network games, the other heroes' names over them all the time, not only while Alt is held.");
         ui.combo(L"Low life warning at:", {kGameCfg, L"WARNING_LEVEL"}, {10, 15, 20, 25, 30, 40, 50},
-              gameValue(game, L"WARNING_LEVEL", 25), [](int n) { return Fmt::format(L"{} %{}", n, n == 25 ? L" (original)" : L""); })
+              gameValue(game, L"WARNING_LEVEL", 25), [](int n) { return n == 25 ? trf(L"{} % (original)", n) : Fmt::format(L"{} %", n); })
             .tip(L"The screen flashes red while the hero's life is below this share of its maximum.");
+        ui.check(L"Damage icons on the weapon slots", {kGameCfg, L"TASKBAR_ICONS"}, gameValue(game, L"TASKBAR_ICONS", 1) != 0)
+            .tip(L"Small icons under the weapon slots of the taskbar for the kinds of damage each does: physical, fire, magic, "
+                 L"poison.");
+        ui.check(L"Show who you point at", {kGameCfg, L"SHOW_ENEMYINFO"}, gameValue(game, L"SHOW_ENEMYINFO", 1) != 0)
+            .tip(L"The panel with an enemy's name, level and life while the cursor is on it.");
+        ui.check(L"Smooth letters", {kGameCfg, L"FONTAA"}, gameValue(game, L"FONTAA", 1) != 0)
+            .tip(L"Draw the game's letters with smooth edges. Off: hard ones.");
         ui.group(L"World");
         ui.check(L"Shake the screen", {kGameCfg, L"SCREEN_QUAKE"}, gameValue(game, L"SCREEN_QUAKE", 1) != 0)
             .tip(L"Let the game shake the screen where it does. Off: it never shakes.");
+        ui.combo(L"Nights:", {kGameCfg, L"NIGHT_DARKNESS"},
+              {{L"Darkest", L"0"}, {L"Darker", L"25"}, {L"Original", L"50"}, {L"Brighter", L"75"}, {L"Brightest", L"100"}},
+              std::to_wstring(gameValue(game, L"NIGHT_DARKNESS", 50)))
+            .tip(L"How dark the world gets at night.");
         ui.column();
         ui.group(L"Message lines over the world");
         ui.combo(L"Lines at once:", {kGameCfg, L"CHAT_LINES"}, {4, 6, 8, 12, 16, 20}, gameValue(game, L"CHAT_LINES", 8),
-              [](int n) { return Fmt::format(L"{}{}", n, n == 8 ? L" (original)" : L""); })
+              [](int n) { return n == 8 ? trf(L"{} (original)", n) : std::to_wstring(n); })
             .tip(L"How many chat and game message lines show over the world at once.");
         ui.combo(L"Each line for:", {kGameCfg, L"CHAT_DELAY"}, {4, 8, 15, 30, 60}, gameValue(game, L"CHAT_DELAY", 8),
-              [](int n) { return Fmt::format(L"{} s{}", n, n == 8 ? L" (original)" : L""); })
+              [](int n) { return n == 8 ? trf(L"{} s (original)", n) : Fmt::format(L"{} s", n); })
             .tip(L"How long a message line stays before it fades out.");
         ui.check(L"Half transparent", {kGameCfg, L"CHAT_ALPHA"}, gameValue(game, L"CHAT_ALPHA", 0) != 0)
             .values(L"127", L"0")
@@ -594,18 +758,24 @@ namespace
                  L"creature's own items instead (a monster wears none), so the hero's items never wounded anything; "
                  L"the sets' chance always worked. Changes the balance. Off: as the game does.");
 
+        keysPage(ui);
+
         ui.page(L"Language");
         ui.group(L"The game's language");
         const auto setting = game.find(L"LANGUAGE");
         const std::wstring current = setting != game.end() ? setting->second : L"US";
-        const Languages known = languages(gameDir, current);
-        ui.combo(L"Texts:", {kGameCfg, L"LANGUAGE"}, known.texts, current)
+        const Languages there = languages(gameDir, current);
+        ui.combo(L"Texts:", {kGameCfg, L"LANGUAGE"}, there.texts, current)
             .width(200)
             .tip(L"The language of everything you read in the game. What a language has no text for stays in the game's own: a "
                  L"translation of the first Sacred has none of Underworld's texts.");
-        ui.combo(L"Voices:", {L"Language", L"Speech"}, known.voices, Config::language.speech)
+        ui.combo(L"Voices:", {L"Language", L"Speech"}, there.voices, Config::language.speech)
             .width(200)
             .tip(L"The language of everything you hear. It may be another one than the texts'.");
+        ui.combo(L"This window:", {L"Launcher", L"Language"}, {{L"As Windows", L""}, {L"English", L"EN"}, {L"Espa\u00F1ol", L"ES"}},
+              Config::launcher.language)
+            .width(200)
+            .tip(L"The language of this window.");
         ui.group(L"Add a language");
         ui.text(L"From another install of Sacred or Sacred Gold, or from a translation you downloaded. SacredBild takes its "
                 L"texts, its voices and the letters it needs, and leaves the other install as it is.");
@@ -642,12 +812,14 @@ namespace
         ui.sameLine();
         ui.edit(L"Join timeout (s):", {L"Net", L"JoinTimeout"}, std::to_wstring(Config::net.joinTimeout))
             .digits()
-            .width(30)
+            .width(28)
             .tip(L"Hosting: seconds a joining player has to send its first message to the gameserver. The game allows "
                  L"5, which slow or distant connections can miss (\"connect timed out\"). Minimum 5.");
         ui.edit(L"Hosts:", {L"Net", L"Hosts"}, widen(Config::net.hosts))
             .tip(L"Joining: PCs whose LAN games should show up although their broadcasts don't reach you (VPNs like "
                  L"WireGuard or Tailscale). Comma-separated IP addresses or names, e.g. 10.8.0.2, 10.8.0.3:2105");
+        ui.button(L"Check the firewall...", [gameDir](Form& f) { tellFirewall(f, gameDir); })
+            .tip(L"Whether Windows' firewall lets others reach the games you host. Only looks, changes nothing.");
         ui.column();
         ui.group(L"Online games");
         ui.check(L"Game connection over UDP", {L"Net", L"Udp"}, Config::net.udp)
@@ -674,6 +846,8 @@ namespace
             .tip(L"Discord shows under your name what you do in Sacred: the menus, single player or online, your "
                  L"hero (name, class, level, difficulty) and the region. Needs the Discord app running on this PC.");
 
+        helpPage(ui, gameDir, known);
+
         ui.page(L"Advanced");
         ui.text(L"Leave these as they are unless something doesn't work or you are measuring.");
         ui.group(L"Rendering");
@@ -687,7 +861,7 @@ namespace
             .tip(L"Texture memory the game may keep loaded. A zoomed-out view at a high resolution shows far more "
                  L"different ground textures than the original 1024 x 768. Automatic = the game's own value, at least 256 MB.");
         ui.combo(L"Off-screen poses:", {L"Render", L"OffscreenPoses"}, {1, 2, 4, 8}, Config::render.offscreenPoses,
-              [](int n) { return n <= 1 ? std::wstring(L"Every frame") : n == 2 ? std::wstring(L"Every 2nd frame") : Fmt::format(L"Every {}th frame", n); })
+              [](int n) { return n <= 1 ? std::wstring(L"Every frame") : n == 2 ? std::wstring(L"Every 2nd frame") : trf(L"Every {}th frame", n); })
             .enabledIf([](const Form& f) { return d3d9(f) && f.on(L"Render", L"GpuSkinning"); })
             .tip(L"Characters not drawn in the last frames get their skeleton posed this often instead of every frame "
                  L"(most animated characters are off screen). Every frame = as the game does. Needs GPU animation.");
@@ -715,11 +889,11 @@ namespace
             .tip(L"Atlas page size in texels (clamped to what the GPU supports).");
         ui.sameLine();
         ui.combo(nullptr, {L"Render", L"AtlasPages"}, {1, 2, 3, 4}, Config::render.atlasPages,
-              [](int n) { return Fmt::format(L"{} page{}", n, n == 1 ? L"" : L"s"); })
+              [](int n) { return n == 1 ? std::wstring(L"1 page") : trf(L"{} pages", n); })
             .tip(L"Atlas pages per texture format; the least recently used one is reused when full.");
         ui.sameLine();
         ui.combo(nullptr, {L"Render", L"AtlasMaxTextureSize"}, {128, 256, 512, 1024}, Config::render.atlasMaxTextureSize,
-              [](int px) { return Fmt::format(L"up to {} px", px); })
+              [](int px) { return trf(L"up to {} px", px); })
             .tip(L"The largest texture copied into the atlas; larger ones are used directly.");
         ui.endEnabledIf();
         ui.endEnabledIf();
@@ -785,10 +959,10 @@ namespace
         ui.sameLine();
         ui.edit(nullptr, {L"Debug", L"ProfilerIntervalUs"}, std::to_wstring(Config::debug.profilerIntervalUs))
             .digits()
-            .width(30)
+            .width(28)
             .tip(kProfilerTip);
         ui.sameLine();
-        ui.label(L"µs");
+        ui.label(L"\u00B5s");
         ui.endEnabledIf();
 
         ui.footer();
@@ -851,10 +1025,22 @@ namespace
     class GameFonts
     {
     public:
-        explicit GameFonts(const std::wstring& gameDir)
+        struct File
         {
-            display = add(gameDir, {L"CAROLING.TTF"}) ? L"Carolingia" : kFallback;
-            body = add(gameDir, {L"ANTQS__.TTF", L"AntiquaSSK.TTF"}) ? L"AntiquaSSK" : kFallback;
+            std::wstring path;
+            const wchar_t* family;
+        };
+
+        // `titles`: the accented letters the display face has to have.
+        GameFonts(const std::wstring& gameDir, const std::wstring& titles)
+        {
+            // Gold's Carolingia lacks some accents. Then: the one of a language that was added (LanguageFiles), or the
+            // face of the texts. CyrillicChancellor is no help, it draws Cyrillic letters in the accents' places.
+            const std::wstring own = gameDir + L"\\font\\";
+            const File antiqua[] = {{own + L"ANTQS__.TTF", L"AntiquaSSK"}, {own + L"AntiquaSSK.TTF", L"AntiquaSSK"}};
+            body = first({antiqua[0], antiqua[1]}, Ui::letters());
+            display = first({{own + L"CAROLING.TTF", L"Carolingia"},
+                                {gameDir + L"\\scripts\\sp\\font\\CAROLING.TTF", L"Carolingia"}, antiqua[0], antiqua[1]}, titles);
         }
 
         ~GameFonts()
@@ -873,21 +1059,33 @@ namespace
     private:
         static constexpr const wchar_t* kFallback = L"Palatino Linotype";
 
-        // The first of the files the install has.
-        bool add(const std::wstring& gameDir, std::initializer_list<const wchar_t*> files)
+        // The first of the files that is there and has the letters.
+        std::wstring first(const std::vector<File>& files, const std::wstring& letters)
         {
-            for (const wchar_t* file : files)
+            for (const File& file : files)
             {
-                const std::wstring path = gameDir + L"\\font\\" + file;
-                if (GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES &&
-                    AddFontResourceExW(path.c_str(), FR_PRIVATE, nullptr) > 0)
+                if (GetFileAttributesW(file.path.c_str()) == INVALID_FILE_ATTRIBUTES ||
+                    AddFontResourceExW(file.path.c_str(), FR_PRIVATE, nullptr) <= 0)
                 {
-                    m_added.push_back(path);
-                    return true;
+                    continue;
                 }
+                const HDC dc = CreateCompatibleDC(nullptr);
+                const HFONT font = CreateFontW(-24, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_TT_ONLY_PRECIS,
+                    CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, DEFAULT_PITCH, file.family);
+                const HGDIOBJ old = SelectObject(dc, font);
+                const std::wstring missing = missingLetters(dc, letters);
+                SelectObject(dc, old);
+                DeleteObject(font);
+                DeleteDC(dc);
+                if (missing.empty())
+                {
+                    m_added.push_back(file.path);
+                    return file.family;
+                }
+                RemoveFontResourceExW(file.path.c_str(), FR_PRIVATE, nullptr);
             }
-            LOG("Settings window: no font\\{} in the game folder, Palatino Linotype instead", ascii(*files.begin()));
-            return false;
+            LOG("Settings window: no font of the game for its letters, Palatino Linotype instead");
+            return kFallback;
         }
 
         std::vector<std::wstring> m_added;
@@ -910,7 +1108,7 @@ namespace
                 const DWORD error = GetLastError();
                 LOG("Settings window: writing [{}] {} failed: {}", ascii(change.section), ascii(change.name), error);
                 MessageBoxW(nullptr,
-                    Fmt::format(L"SacredBild couldn't save the settings to {} (error {}).\n\n"
+                    trf(L"SacredBild couldn't save the settings to {} (error {}).\n\n"
                                 L"The game starts with the settings saved there before.", ini, error).c_str(),
                     L"SacredBild", MB_OK | MB_ICONWARNING);
                 break;
@@ -925,13 +1123,32 @@ namespace
         if (!game.empty() && !SettingsCfg::write(cfg, game))
         {
             LOG("Settings window: writing{} to Settings.cfg failed", ascii(gameWritten));
-            MessageBoxW(nullptr, Fmt::format(L"SacredBild couldn't save the game's settings to {}.", cfg).c_str(),
+            MessageBoxW(nullptr, trf(L"SacredBild couldn't save the game's settings to {}.", cfg).c_str(),
                 L"SacredBild", MB_OK | MB_ICONWARNING);
             gameWritten.clear();
         }
         LOG("Settings window: Play;{}{}", written.empty() && gameWritten.empty() ? " nothing changed" : ascii(written),
             gameWritten.empty() ? "" : " Settings.cfg:" + ascii(gameWritten));
         return !written.empty();
+    }
+}
+
+// The window's own language counts at once: it is saved without waiting for Play, and the window is made anew in it.
+static void followLanguage(Form& form, const std::wstring& ini)
+{
+    const std::wstring chosen = form.value(L"Launcher", L"Language");
+    if (chosen == Config::launcher.language || form.choosing())
+    {
+        return;
+    }
+    Config::launcher.language = chosen;
+    if (!WritePrivateProfileStringW(L"Launcher", L"Language", chosen.c_str(), ini.c_str()))
+    {
+        LOG("Settings window: writing its language failed: {}", GetLastError());
+    }
+    if (Ui::languageFor(ascii(chosen)) != Ui::language())
+    {
+        form.restart();
     }
 }
 
@@ -945,29 +1162,56 @@ bool SettingsWindow::wanted()
     return Config::launcher.settingsWindow || (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
 }
 
-bool SettingsWindow::show(HMODULE module, const std::wstring& gameDir)
+bool SettingsWindow::show(HMODULE module, const std::wstring& gameDir, bool known)
 {
     const std::wstring ini = gameDir + L"\\SacredBild.ini";
     const std::wstring cfg = gameDir + L"\\Settings.cfg";
-    const GameFonts fonts(gameDir);
-    Form form;
-    form.typefaces(fonts.display, fonts.body);
-    declare(form, gameDir, ini, SettingsCfg::read(cfg));
     const ExeIcons icons;
-    form.icons(icons.big, icons.small);
-    Ui::Banner banner(gameDir, L"SacredBild+ " SB_VER_STR, fonts.display);
-    form.banner(58, [&](HDC dc, const RECT& rect) { banner.paint(dc, rect); });
-    switch (form.run(module, L"SacredBild settings"))
+    const std::shared_ptr<UpdateCheck::News> news = Config::launcher.checkUpdates ? UpdateCheck::start() : nullptr;
+    std::unique_ptr<Form> form;
+    Form::Result result;
+    do
+    {
+        Ui::language(ascii(Config::launcher.language));
+        const std::unique_ptr<Form> before = std::exchange(form, std::make_unique<Form>());
+        declare(*form, gameDir, ini, SettingsCfg::read(cfg), known);
+        if (before)
+        {
+            form->resume(*before);
+        }
+        const GameFonts fonts(gameDir, form->displayLetters());
+        form->typefaces(fonts.display, fonts.body);
+        form->icons(icons.big, icons.small);
+        Ui::Banner banner(gameDir, L"SacredBild+ " SB_VER_STR, fonts.display);
+        form->banner(58, [&](HDC dc, const RECT& rect) { banner.paint(dc, rect); });
+        form->whileShown([&banner, &ini, news, told = false](Form& f) mutable {
+            followLanguage(f, ini);
+            if (told || !news || !news->ready)
+            {
+                return;
+            }
+            told = true;
+            const std::wstring own = widen(SB_VER_STR);
+            g_newVersion = news->version;
+            f.say(L"news", trf(L"SacredBild+ {} is out. You have {}.", news->version, own));
+            f.reveal(L"news");
+            f.reveal(L"news-button");
+            banner.caption(trf(L"SacredBild+ {}, {} is out (Help)", own, news->version));
+            InvalidateRect(f.window(), nullptr, TRUE);
+        });
+        result = form->run(module, tr(L"SacredBild settings"));
+    } while (result == Form::Result::Again);
+    switch (result)
     {
     case Form::Result::Failed:
         return true;
     case Form::Result::Cancel:
         LOG("Settings window: Exit");
         return false;
-    case Form::Result::Ok:
+    default:
         break;
     }
-    if (save(form.changes(), ini, cfg))
+    if (save(form->changes(), ini, cfg))
     {
         ConfigFile::load(gameDir);
     }

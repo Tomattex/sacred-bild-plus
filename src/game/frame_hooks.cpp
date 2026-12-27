@@ -1,5 +1,6 @@
 #include "game/frame_hooks.h"
 #include "game/background_pause.h"
+#include "game/freeze_watch.h"
 #include "game/build.h"
 #include "game/controller.h"
 #include "game/d3d_stats.h"
@@ -276,6 +277,7 @@ namespace
         GpuSkin::onFrame();
         Focus::onFrame();
         BackgroundPause::onFrame();
+        FreezeWatch::onFrame();
         Controller::onFrame();
         DiscordPresence::onFrame();
         logGameState();

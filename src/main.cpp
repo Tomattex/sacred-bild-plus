@@ -61,11 +61,10 @@ namespace
     }
 
     // From here on everything reads the settings (config/).
-    bool startGame(const std::wstring& gameDir)
+    bool startGame(const std::wstring& gameDir, bool supported)
     {
         // Without its hooks the Direct3D 9 backend can't play the intro movies (the game's DirectShow path needs
         // DirectDraw interfaces it lacks and crashed in amstream.dll), so an unknown build gets the chained ddraw.
-        const bool supported = Sacred::resolveAddresses();
         if (!supported)
         {
             Config::ddraw.d3d9 = false;
@@ -94,11 +93,12 @@ namespace
 
     void gameStarts()
     {
-        if (g_settingsWindow && !SettingsWindow::show(g_module, g_gameDir))
+        const bool supported = Sacred::resolveAddresses();
+        if (g_settingsWindow && !SettingsWindow::show(g_module, g_gameDir, supported))
         {
             ExitProcess(0);
         }
-        if (!startGame(g_gameDir))
+        if (!startGame(g_gameDir, supported))
         {
             ExitProcess(1);
         }
@@ -211,7 +211,7 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved)
             }
             LOG("Cannot defer the start to the game's code: starting now, without the settings window");
         }
-        if (!startGame(gameDir))
+        if (!startGame(gameDir, Sacred::resolveAddresses()))
         {
             return FALSE;
         }

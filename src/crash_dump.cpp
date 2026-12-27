@@ -50,32 +50,44 @@ namespace
         return Fmt::format("{}", address);
     }
 
+    std::wstring newPath(const std::wstring& prefix)
+    {
+        SYSTEMTIME t;
+        GetLocalTime(&t);
+        return Fmt::format(L"{}\\{}-{:04}{:02}{:02}-{:02}{:02}{:02}.dmp", g_dir, prefix, t.wYear, t.wMonth, t.wDay, t.wHour,
+            t.wMinute, t.wSecond);
+    }
+
+    constexpr DWORD kSmall = MiniDumpWithIndirectlyReferencedMemory | MiniDumpWithHandleData | MiniDumpWithThreadInfo |
+        MiniDumpWithUnloadedModules;
+
+    bool writeFile(const std::wstring& path, DWORD kind, MINIDUMP_EXCEPTION_INFORMATION* exception)
+    {
+        const HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (file == INVALID_HANDLE_VALUE)
+        {
+            return false;
+        }
+        const bool written = g_writeDump(GetCurrentProcess(), GetCurrentProcessId(), file, static_cast<MINIDUMP_TYPE>(kind),
+            exception, nullptr, nullptr);
+        CloseHandle(file);
+        if (!written)
+        {
+            DeleteFileW(path.c_str());
+        }
+        return written;
+    }
+
     // Runs on its own thread: MiniDumpWriteDump wants the crashed thread stopped, and a stack overflow leaves
     // that thread no stack to call it from.
     DWORD WINAPI writeDump(void* param)
     {
         const Crash& crash = *static_cast<Crash*>(param);
-        SYSTEMTIME t;
-        GetLocalTime(&t);
-        const std::wstring path = Fmt::format(L"{}\\{}-{:04}{:02}{:02}-{:02}{:02}{:02}.dmp", g_dir, g_prefix, t.wYear,
-            t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
+        const std::wstring path = newPath(g_prefix);
         const DWORD full = MiniDumpWithFullMemory | MiniDumpWithHandleData | MiniDumpWithThreadInfo |
             MiniDumpWithUnloadedModules;
-        const DWORD small = MiniDumpWithIndirectlyReferencedMemory | MiniDumpWithHandleData | MiniDumpWithThreadInfo |
-            MiniDumpWithUnloadedModules;
-        bool written = false;
-        HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-        if (file != INVALID_HANDLE_VALUE)
-        {
-            MINIDUMP_EXCEPTION_INFORMATION exception = {crash.threadId, crash.info, FALSE};
-            written = g_writeDump(GetCurrentProcess(), GetCurrentProcessId(), file,
-                static_cast<MINIDUMP_TYPE>(Config::debug.crashDump >= 2 ? full : small), &exception, nullptr, nullptr);
-            CloseHandle(file);
-            if (!written)
-            {
-                DeleteFileW(path.c_str());
-            }
-        }
+        MINIDUMP_EXCEPTION_INFORMATION exception = {crash.threadId, crash.info, FALSE};
+        const bool written = writeFile(path, Config::debug.crashDump >= 2 ? full : kSmall, &exception);
         // After the dump: the crashed thread may hold the log's lock.
         const EXCEPTION_RECORD& record = *crash.info->ExceptionRecord;
         LOG("CRASH: exception {:08x} at {} (thread {}); {} {}", record.ExceptionCode, where(record.ExceptionAddress),
@@ -128,4 +140,14 @@ void CrashDump::install(const std::wstring& dir, const wchar_t* prefix)
     Patch::hook(g_origSetFilter, &hookSetFilter, "SetUnhandledExceptionFilter");
     Patch::commit();
     LOG("Crash dumps: {} dumps to {}\\{}-*.dmp", Config::debug.crashDump >= 2 ? "full" : "small", narrow(dir), narrow(prefix));
+}
+
+std::wstring CrashDump::writeNow(const wchar_t* what)
+{
+    if (!g_writeDump)
+    {
+        return {};
+    }
+    const std::wstring path = newPath(Fmt::format(L"SacredBild-{}", std::wstring(what)));
+    return writeFile(path, kSmall, nullptr) ? path : std::wstring();
 }

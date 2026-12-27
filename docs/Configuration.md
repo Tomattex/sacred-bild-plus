@@ -1,18 +1,30 @@
 # Configuration (`SacredBild.ini`)
 
-Before the game starts, a settings window offers the settings below with tooltips, on six pages: Display
+Before the game starts, a settings window offers the settings below with tooltips, on nine pages: Display
 (resolution, display mode, frame rate, camera, screenshots), Graphics (renderer, antialiasing, texture filtering, GPU
-work, the DirectDraw files), Interface (UI size, mouse and controller, HUD layout `[UI.Layout]`), Game, Network and
-Advanced (tuning and diagnostics; the controller's buttons are set in game). Game has the game's own settings that its
+work, the DirectDraw files), Interface (UI size, mouse and controller, HUD layout `[UI.Layout]`), Game, Keys, Language, Network,
+Help and Advanced (tuning and diagnostics; the controller's buttons are set in game). Game has the game's own settings that its
 Options window leaves out, which live in its `Settings.cfg`: the potion buttons (`SHOWPOTIONS`), weapon and combat art
 slots together (`COMBINE_SLOTS`), item names in their kind's color (`UNIQUE_COLOR`), heroes' names without Alt
 (`SHOW_HEROINFO`), the low life warning (`WARNING_LEVEL`), screen shake (`SCREEN_QUAKE`), the message lines over the
-world (`CHAT_LINES`, `CHAT_DELAY`, `CHAT_ALPHA`) and new heroes' default skills (`DEFAULT_SKILLS`). It is drawn like the game's menus, with the game's
+world (`CHAT_LINES`, `CHAT_DELAY`, `CHAT_ALPHA`), new heroes' default skills (`DEFAULT_SKILLS`), the nights
+(`NIGHT_DARKNESS`: 0 to 100, higher is brighter), the damage icons on the weapon slots (`TASKBAR_ICONS`), the panel of the
+enemy under the cursor (`SHOW_ENEMYINFO`) and smooth letters (`FONTAA`). It is drawn like the game's menus, with the game's
 own logo (`readme\Gold.jpg`) and typefaces (`font\CAROLING.TTF`, `font\ANTQS__.TTF`, used for the window only;
 the title in type and Palatino Linotype where they are missing). Play saves the changed ones to `SacredBild.ini`
 (the Game page's to `Settings.cfg`);
 Exit quits. "Don't show this window again" sets `[Launcher] HideSettingsWindow=1`; holding Shift as the game starts
 shows it anyway.
+
+The Help page says what is wrong with the install (missing files, no right to write, Windows' compatibility mode, other DLLs
+in the folder) and packs a report: the logs, the settings and the two newest dumps in a zip on the desktop, without the
+network settings of `Settings.cfg`, and with the account, passwords, CD keys, the names of the Windows user and the PC,
+`Hosts`, `Matchmaker` and IP addresses replaced (passwords and keys also in the dumps). The Network page's firewall button
+reads the rules of Windows' firewall for `gameserver.exe` and the game; it changes none.
+
+The Keys page changes the keys the game has fixed ones for (`[Keys]`). A click on a key waits for the new one, a key or the
+mouse's middle or side buttons; if another action has it, the two swap. Esc leaves the old key, Backspace takes the game's
+own, Delete none.
 
 A controller works the window too: the D-pad or left stick moves between the settings (left and right change a list's
 value; right from a page name goes into its page, left from a page's first column back to its name), A ticks a box,
@@ -22,6 +34,8 @@ Start is Play. Text fields need the keyboard.
 | Section | Key | Default | Meaning |
 |---|---|---|---|
 | Launcher | HideSettingsWindow | 0 | 1 = no settings window before the game starts; holding Shift as the game starts shows it anyway. |
+| Launcher | Language | | The settings window's language: `EN`, `ES`, or empty for the one Windows is in. |
+| Launcher | CheckUpdates | 1 | While the settings window shows, ask GitHub for the latest release of SacredBild+ and say so if it is newer. Nothing about you or the game is sent. |
 | Display | Width, Height | 0 | Render resolution; 0 = desktop. 1024x768 = unpatched game. |
 | Display | Mode | Borderless | `Borderless` = a frameless window over the whole monitor; a `Width` x `Height` other than the monitor's is stretched to it. `Fullscreen` = exclusive: the display switches to `Width` x `Height` (Direct3D 9 backend; a size that is no display mode falls back to `Borderless`). `Windowed` = a framed window whose client area is `Width` x `Height`. |
 | Display | Resizable | 1 | A window with a frame can be resized and "maximized" (the largest window of the picture's proportions in the work area). The game keeps its resolution; the picture is stretched to the window. See [Display](Display.md#resizable-window). Only with `Mode=Windowed`, not in automation runs. |
@@ -76,10 +90,11 @@ Start is Play. Text fields need the keyboard.
 | Render | AtlasPages | 2 | Pages per texture format; the least recently used one is reused when full. |
 | Render | AtlasMaxTextureSize | 512 | Larger textures are used directly. |
 | Screenshot | Format | png | Print Screen and Ctrl+B save `Capture\shotNNNN.png`; `jpg` = JPEG (quality 95) instead. |
-| Game | CastKey | | A key or mouse button that uses the selected combat art or spell at the cursor, as the right mouse button does (held, it goes on): a letter, a digit, `F1`..`F12`, `Space`, `Tab`, `MouseMiddle`, `Mouse4` or `Mouse5`. In game, while nobody types and no menu is open, the key does only this; elsewhere it is an ordinary key. Empty = none. |
+| Game | CastKey | | A key or mouse button that uses the selected combat art or spell at the cursor, as the right mouse button does (held, it goes on), by its name as in `[Keys]`. In game, while nobody types and no menu is open, the key does only this; elsewhere it is an ordinary key. Empty = none. |
 | Game | HeroSet | 1 | The set of pedestal heroes (`Save\HeroNN.pax`, the heroes of LAN and Open Internet games, of a new campaign's Import and of the character export), chosen with the arrows on the character screens of those games and of a new campaign (where Import is enabled while the set has a hero). 1 = the game's own files; 2..9 = `Save\Sets\N`, where every hero file the game reads or writes goes instead while that set is chosen, so set 1 stays as it was. The character export in game shows the set but can't switch it (leaving a LAN game exports the hero again, into the set chosen then). Written by the game, not the settings window. |
 | Game | OpenWounds | 0 | An item's "Chance of open wounds" wounds the foe its wearer strikes. The game sums the struck creature's own items' chance instead (a monster wears none), so the hero's items never wounded anything (also in the original game); the sets' chance of open wounds always counted the striker's pieces. Changes the balance: off by default. |
 | Game | PauseInBackground | 1 | A single player game waits (the pause of the key P) while another window has the focus. The original game stopped drawing then and so stood still; SacredBild draws on in the background, and the world went on with it. 0 = it goes on. |
+| Keys | *action* | the game's own | Another key for something the game has a fixed one for, e.g. `Inventory=Tab`. Actions: `Art1`..`Art5` (6 to 0), `Weapon1`..`Weapon5` (1 to 5), `Heal` (Space), `UndeadDeath` (Q), `Mentor` (W), `Antidote` (E), `Concentration` (R), `HealHirelings` (B), `StandStill` (Ctrl), `ShowItems` (Alt), `PickUpAll` (A), `Inventory` (I), `CombatArts` (F), `Combos` (C), `LogBook` (L), `WorldMap` (M), `Minimap` (Tab), `Options` (O), `SaveMenu` (S), `Help` (H), `Network` (N), `QuickSave` (F9), `QuickLoad` (F8), `Pause` (P), `ZoomIn` (NumAdd), `ZoomOut` (NumSubtract). Keys: a letter, a digit, `F1`..`F24`, `Space`, `Tab`, `Insert`, `Delete`, `Home`, `End`, `PageUp`, `PageDown`, `Left`, `Right`, `Up`, `Down`, `CapsLock`, `Num0`..`Num9`, `NumAdd`, `NumSubtract`, `NumMultiply`, `NumDivide`, `NumDecimal`, `MouseMiddle`, `Mouse4`, `Mouse5`, any other by its virtual key number (`0xBA`), or `None`. The game's own key then does nothing unless another action has it; Ctrl and Alt go on working. Only in game: menus and text fields keep the ordinary keys. The game's texts that name a key (`Inventory [I]`) name the new one. |
 | Game | AreaSectors | 1 | The game's area collector (Multi-Hit, area attacks) always searches the eight neighbour sectors; the game only does when the spot is within 80 units of them, so areas next to a sector border missed creatures next door. |
 | Language | Speech | | The voices: empty = the language of the texts (`LANGUAGE` in `Settings.cfg`), `own` = the game's own `PAK\sound.pak`, or a code (`US DE FR SP IT PL HU CZ RU JP VC`) for `PAK\sound.<code>.pak`. See [Languages](Languages.md). |
 | Net | Relay | 1 | Hosted games: the gameserver announces on every adapter and answers `Hosts` subscriptions. |
@@ -101,7 +116,7 @@ Start is Play. Text fields need the keyboard.
 | Debug | ProfilerIntervalUs | 500 | Sampling interval. |
 | Debug | NetTrace | 0 | A timeline of connecting to the lobby or a gameserver in `SacredBild.log` (`NetTrace:` lines): each connection's connect, sends and receives (size, TinCat's message header) and close, for a minute after each connect the messages the game handles (type, size) and the flags it starts a joined game on, and the game's loops that wait 100 ms or more (Sleep). With `D3DStats` every hitch is logged, not only the first five. |
 | Debug | UiTrace | 0 | Scroll Lock logs one UI frame's draws (`UiTrace:` lines: position, UI frame, calling game code) and popups set during the next 5 s. |
-| Debug | CrashDump | 1 | Minidump next to the exe on a crash: 0 = off, 1 = stacks and the memory they point to (small), 2 = all memory (for the game's globals; hundreds of MB). |
+| Debug | CrashDump | 1 | Minidump next to the exe on a crash, and a small one (`SacredBild-freeze-*.dmp`) when no frame came for 30 seconds or the window answered nothing for 60: 0 = off, 1 = stacks and the memory they point to (small), 2 = all memory (for the game's globals; hundreds of MB). |
 | Debug | SkinCheck | 0 | Compares Granny's CPU skinning of characters with per-vertex bone weights rebuilt from its meshes (`Skin check:` lines every 10 s): groundwork for skinning on the GPU. |
 | Debug | AnimationCheck | 0 | With `AnimationThreads`: every 2 s the controls are sampled and the skeletons posed on one thread and on the threads from the same state and compared (`Animation threads:` lines); a difference keeps that walk on one thread. |
 | Debug | MovieFallback | 0 | Movies always through the fallback (DirectShow into a system memory surface), as without the Media Engine. |
