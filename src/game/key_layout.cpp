@@ -39,14 +39,20 @@ void KeyLayout::windowCreated(HWND window)
 void KeyLayout::message(UINT message, WPARAM& wParam, LPARAM lParam)
 {
     // Ctrl makes the control characters (Ctrl+B, Ctrl+Z), AltGr (Ctrl+Alt) a layout's third letters.
-    if (message != WM_CHAR || latinLetter(wParam) || wParam < 0x20 || held(VK_CONTROL) || held(VK_MENU) ||
-        UiState::typing())
+    if (message != WM_CHAR || latinLetter(wParam) || (wParam >= '0' && wParam <= '9') || wParam < 0x20 || held(VK_CONTROL) ||
+        held(VK_MENU) || UiState::typing())
     {
         return;
     }
     // TranslateMessage keeps the key's scan code; non-Latin layouts give the letter keys the US virtual keys.
     const UINT scan = (static_cast<UINT>(lParam) >> 16) & 0xFF;
     const UINT vk = scan ? MapVirtualKeyA(scan, MAPVK_VSC_TO_VK) : 0;
+    // The row of digits types other characters without Shift on some layouts ('&' on the French '1').
+    if (vk >= '0' && vk <= '9' && !held(VK_SHIFT))
+    {
+        wParam = vk;
+        return;
+    }
     if (vk < 'A' || vk > 'Z')
     {
         return;
