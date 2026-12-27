@@ -1,6 +1,7 @@
 #include "game/language.h"
 #include "config/language.h"
 #include "game/game_keys.h"
+#include "game/text_fixes.h"
 #include "language_files.h"
 #include "log.h"
 #include "patch.h"
@@ -170,6 +171,16 @@ namespace
         return true;
     }
 
+    bool correct(LanguageFiles::Bytes& texts, bool english)
+    {
+        const uint32_t corrected = english ? TextFixes::apply(texts) : 0;
+        if (corrected)
+        {
+            LOG("Language: {} English texts with misspelt names and words corrected", corrected);
+        }
+        return corrected != 0;
+    }
+
     // `path` is ".\SCRIPTS\<code>\global.res", which the exe would ignore.
     int __fastcall hookLoadText(cTextTable* table, void* edx, const char* path)
     {
@@ -182,6 +193,7 @@ namespace
         {
             LanguageFiles::Merged merged = LanguageFiles::merge(file, LanguageFiles::textsOfExe(GetModuleHandleW(nullptr)));
             GameKeys::relabel(merged.texts);
+            correct(merged.texts, currentCode() == "US");
             if (give(table, merged.texts))
             {
                 g_letters = LanguageFiles::letters(file);
@@ -203,16 +215,17 @@ namespace
             LOG("Language: can't read {} (error {}), using the exe's own text", path ? path : "(null)", error);
         }
         // The exe's own, with the names of the keys the player chose in it.
-        if (GameKeys::moved())
+        LanguageFiles::Bytes own = LanguageFiles::textsOfExe(GetModuleHandleW(nullptr));
+        if (LanguageFiles::isTextTable(own, count))
         {
-            LanguageFiles::Bytes own = LanguageFiles::textsOfExe(GetModuleHandleW(nullptr));
-            if (LanguageFiles::isTextTable(own, count))
+            const bool corrected = correct(own, LanguageFiles::detect(own) == "US");
+            if (GameKeys::moved())
             {
                 GameKeys::relabel(own);
-                if (give(table, own))
-                {
-                    return 1;
-                }
+            }
+            if ((corrected || GameKeys::moved()) && give(table, own))
+            {
+                return 1;
             }
         }
         return g_origLoadText(table, edx, path);
