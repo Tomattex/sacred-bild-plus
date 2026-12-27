@@ -157,17 +157,6 @@ namespace Ui
                 L"vecino solo si el lugar est\u00E1 a menos de 80 unidades, as\u00ED que un \u00E1rea m\u00E1s grande no "
                 L"alcanzaba a las criaturas de al lado. Activado: siempre se buscan los ocho sectores vecinos (y cada "
                 L"criatura se sigue comparando con el \u00E1rea). Desactivado: como en el juego."},
-            {L"Cast key:", L"Tecla para lanzar:"},
-            {L"Middle mouse button", L"Bot\u00F3n central del rat\u00F3n"},
-            {L"Mouse button 4", L"Bot\u00F3n 4 del rat\u00F3n"},
-            {L"Mouse button 5", L"Bot\u00F3n 5 del rat\u00F3n"},
-            {L"A key or mouse button that uses the selected combat art or spell where the cursor is, as the right "
-                 L"mouse button does; held, it goes on. In the ini also any other letter or digit, F1 to F12, Space or "
-                 L"Tab: in game the key then does only this.",
-                L"Una tecla o un bot\u00F3n del rat\u00F3n que usa el arte de combate o el hechizo elegido donde "
-                L"est\u00E1 el cursor, como el bot\u00F3n derecho; si la mantienes, sigue. En el ini tambi\u00E9n se "
-                L"puede poner cualquier otra letra o n\u00FAmero, F1 a F12, Space o Tab: en la partida, la tecla solo "
-                L"hace eso."},
             {L"Graphics", L"Gr\u00E1ficos"},
             {L"Renderer", L"Renderizador"},
             {L"Renderer:", L"Renderizador:"},
@@ -746,13 +735,62 @@ namespace Ui
             {L"Darkest", L"Las m\u00E1s oscuras"},
             {L"Fit to the screen height", L"Ajustar al alto de la pantalla"},
             {L"Fullscreen windowed", L"Ventana a pantalla completa"},
-            {L"None", L"Ninguna"},
             {L"Point (original, sharp)", L"Punto (original, definido)"},
             {L"SacredBild (Direct3D 9)", L"SacredBild (Direct3D 9)"},
             {L"Smooth", L"Suave"},
             {L"The game's own", L"Las del juego"},
             {L"Off", L"No"},
             {L" and {} more", L" y {} m\u00E1s"},
+            {L"Keys", L"Teclas"},
+            {L"Click a key and press the one you want in its place, or a side button of the mouse. If something "
+                 L"else has that key, the two swap. Esc changes nothing, Backspace brings the game's own key back, "
+                 L"Delete takes the key away.",
+                L"Haz clic en una tecla y pulsa la que quieras en su lugar, o un bot\u00F3n lateral del rat\u00F3n. "
+                L"Si otra acci\u00F3n ya la usa, se intercambian. Esc no cambia nada, Retroceso recupera la tecla del "
+                L"juego y Supr la deja sin tecla."},
+            {L"Fighting", L"Combate"},
+            {L"Use the combat art:", L"Usar el arte de combate:"},
+            {L"Uses the selected combat art or spell where the cursor is, as the right mouse button does; held, "
+                 L"it goes on.",
+                L"Usa el arte de combate o el hechizo elegido donde est\u00E1 el cursor, como el bot\u00F3n derecho "
+                L"del rat\u00F3n; si la mantienes, sigue."},
+            {L"Attack without moving:", L"Atacar sin moverse:"},
+            {L"While it is held. Ctrl goes on doing this too.", L"Mientras la mantienes. Ctrl tambi\u00E9n lo sigue haciendo."},
+            {L"Combat arts:", L"Artes de combate:"},
+            {L"Weapons:", L"Armas:"},
+            {L"Potions", L"Pociones"},
+            {L"Healing potion:", L"Poci\u00F3n curativa:"},
+            {L"Undead Death:", L"De los no muertos:"},
+            {L"Mentor:", L"Del mentor:"},
+            {L"Viper's Antidote:", L"Ant\u00EDdoto:"},
+            {L"Concentration:", L"De concentraci\u00F3n:"},
+            {L"Heal hirelings:", L"Curar a los mercenarios:"},
+            {L"Windows", L"Ventanas"},
+            {L"Inventory:", L"Inventario:"},
+            {L"Combat arts, combos:", L"Artes de combate, combos:"},
+            {L"Log book:", L"Diario:"},
+            {L"World map:", L"Mapa de Ancaria:"},
+            {L"Overview map:", L"Vista general del mapa:"},
+            {L"Over the game, while the key is held.", L"Sobre la partida, mientras mantienes la tecla."},
+            {L"Party information:", L"Datos del grupo:"},
+            {L"Save, options:", L"Guardar, opciones:"},
+            {L"Help screen:", L"Pantalla de ayuda:"},
+            {L"In the world", L"En el mundo"},
+            {L"Names on the ground:", L"Nombres en el suelo:"},
+            {L"While it is held. Alt goes on doing this too.", L"Mientras la mantienes. Alt tambi\u00E9n lo sigue haciendo."},
+            {L"Collect everything:", L"Recoger todo:"},
+            {L"Pause:", L"Pausa:"},
+            {L"Quick save, quick load:", L"Guardar y cargar r\u00E1pido:"},
+            {L"Zoom in, zoom out:", L"Acercar, alejar:"},
+            {L"The game's own keys", L"Las teclas del juego"},
+            {L"Every key back to the one it is in the original game.",
+                L"Todas las teclas vuelven a ser las del juego original."},
+            {L"No key", L"Ninguna"},
+            {L"Middle button", L"Rat\u00F3n central"},
+            {L"Mouse 4", L"Rat\u00F3n 4"},
+            {L"Mouse 5", L"Rat\u00F3n 5"},
+            {L"Space", L"Espacio"},
+            {L"Press a key...", L"Pulsa una tecla..."},
         };
         return kSpanish;
     }

@@ -9,6 +9,7 @@
 #include "game/click_walk.h"
 #include "game/footsteps.h"
 #include "game/freeze_watch.h"
+#include "game/game_keys.h"
 #include "game/smith_price.h"
 #include "game/texture_repairs.h"
 #include "game/tree_fade.h"
@@ -237,6 +238,7 @@ void Sacred::installHooks()
     PotionCounts::install();
     EffectsBar::install();
     CastKey::install();
+    GameKeys::install();
     InventoryCells::install();
     VersionLabel::install();
     LobbySelect::install();

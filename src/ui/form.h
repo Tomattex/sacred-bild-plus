@@ -77,10 +77,11 @@ namespace Ui
             Label,
             Text,
             Button,
+            Key,
         };
 
         Type m_type = Type::Label;
-        std::wstring m_text;     // caption, or the label in front of a combo or edit box
+        std::wstring m_text;     // caption, or the label in front of a combo box, edit box or key
         Key m_key;
         std::vector<Choice> m_choices;
         std::wstring m_initial;  // the ini value at the start
@@ -90,6 +91,7 @@ namespace Ui
         std::wstring m_tip;
         std::vector<Predicate> m_enabled;
         std::function<void(Form&)> m_click;
+        int m_ownKey = 0;        // a key: the one Backspace brings back
         int m_fixedWidth = 0;
         bool m_digits = false;
         bool m_dim = false;      // a label or paragraph whose control is grayed out
@@ -136,6 +138,11 @@ namespace Ui
         Control& combo(const wchar_t* label, Key key, std::vector<int> numbers, int value,
             const std::function<std::wstring(int)>& text);
         Control& edit(const wchar_t* label, Key key, const std::wstring& value);
+        // A key or mouse button (KeyNames), chosen by a click and pressing it: Esc leaves the old one, Backspace takes `own`,
+        // Delete none. A key another of these controls has is swapped with it.
+        Control& key(const wchar_t* label, Key key, const std::wstring& value, int own);
+        // Every one of them back to its own.
+        void ownKeys();
         Control& label(const wchar_t* text);
         Control& text(const wchar_t* text);  // a paragraph, wrapped to the width of its column
         Control& button(const wchar_t* text, std::function<void(Form&)> click);
@@ -220,6 +227,12 @@ namespace Ui
         void padSideways(HWND focus, bool right);
         void padPage(int step);
         void focusOn(HWND control);
+        void waitForKey(HWND field);
+        void stopWaiting();
+        void takeKey(int vk);
+        void giveKey(Control& control, int vk);
+        std::wstring keyOf(HWND field) const;
+        static LRESULT CALLBACK keyProc(HWND field, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR form);
         void paint(HWND window, HDC dc);
         HBRUSH colors(UINT msg, HDC dc, HWND control) const;
         LRESULT customDraw(const NMCUSTOMDRAW& draw) const;
@@ -257,6 +270,8 @@ namespace Ui
         std::vector<HWND> m_nav;
         int m_shown = 0;
         HWND m_tooltip = nullptr;
+        HWND m_waiting = nullptr;  // the key control that takes the next key pressed
+        int m_taken = 0;           // the key it took, until it is up: its repeats and character are nobody's
         HFONT m_headingFont = nullptr;     // the sections' titles
         HFONT m_navFont = nullptr;         // the page names
         HFONT m_buttonFont = nullptr;

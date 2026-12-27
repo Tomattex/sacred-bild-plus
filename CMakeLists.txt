@@ -161,6 +161,7 @@ set(DDRAW_SOURCES
   src/game/multi_instance.cpp
   src/game/art_timers.cpp
   src/game/cast_key.cpp
+  src/game/game_keys.cpp
   src/game/chat_history.cpp
   src/game/hero_sets.cpp
   src/game/static_placeholders.cpp
@@ -214,6 +215,7 @@ set(DDRAW_SOURCES
   src/input/gamepad.cpp
   src/input/inject.cpp
   src/input/input_mode.cpp
+  src/input/key_names.cpp
   src/overlay/overlay.cpp
   src/overlay/prompts.cpp
   src/ddraw9/device.cpp

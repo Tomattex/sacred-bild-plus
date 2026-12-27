@@ -15,6 +15,8 @@
 #include "config/ui.h"
 #include "firewall.h"
 #include "font_letters.h"
+#include "game/game_keys.h"
+#include "input/key_names.h"
 #include "install_check.h"
 #include "language_files.h"
 #include "log.h"
@@ -419,6 +421,66 @@ namespace
             .hidden();
     }
 
+    // The game's own keys ([Keys], see GameKeys) and SacredBild's cast key.
+    void keysPage(Form& ui)
+    {
+        const auto key = [&](const wchar_t* label, const wchar_t* action) -> Ui::Control& {
+            return ui.key(label, {L"Keys", action}, KeyNames::name(GameKeys::chosen(action)), GameKeys::original(action));
+        };
+        // Five slots in a row, the first with the label.
+        const auto slots = [&](const wchar_t* label, std::initializer_list<const wchar_t*> actions) {
+            for (const wchar_t* action : actions)
+            {
+                if (action != *actions.begin())
+                {
+                    ui.sameLine();
+                }
+                key(action == *actions.begin() ? label : nullptr, action).width(28);
+            }
+        };
+        ui.page(L"Keys");
+        ui.text(L"Click a key and press the one you want in its place, or a side button of the mouse. If something else has "
+                L"that key, the two swap. Esc changes nothing, Backspace brings the game's own key back, Delete takes the key away.");
+        ui.group(L"Fighting");
+        ui.key(L"Use the combat art:", {L"Game", L"CastKey"}, KeyNames::name(KeyNames::parse(Config::game.castKey)), 0)
+            .tip(L"Uses the selected combat art or spell where the cursor is, as the right mouse button does; held, it goes on.");
+        key(L"Attack without moving:", L"StandStill").tip(L"While it is held. Ctrl goes on doing this too.");
+        slots(L"Combat arts:", {L"Art1", L"Art2", L"Art3", L"Art4", L"Art5"});
+        slots(L"Weapons:", {L"Weapon1", L"Weapon2", L"Weapon3", L"Weapon4", L"Weapon5"});
+        ui.group(L"Potions");
+        key(L"Healing potion:", L"Heal");
+        key(L"Undead Death:", L"UndeadDeath");
+        key(L"Mentor:", L"Mentor");
+        key(L"Viper's Antidote:", L"Antidote");
+        key(L"Concentration:", L"Concentration");
+        key(L"Heal hirelings:", L"HealHirelings");
+        ui.button(L"The game's own keys", [](Form& f) { f.ownKeys(); }).tip(L"Every key back to the one it is in the original game.");
+        ui.column();
+        ui.group(L"Windows");
+        key(L"Inventory:", L"Inventory");
+        key(L"Combat arts, combos:", L"CombatArts");
+        ui.sameLine();
+        key(nullptr, L"Combos");
+        key(L"Log book:", L"LogBook");
+        key(L"World map:", L"WorldMap");
+        key(L"Overview map:", L"Minimap").tip(L"Over the game, while the key is held.");
+        key(L"Party information:", L"Network");
+        key(L"Save, options:", L"SaveMenu");
+        ui.sameLine();
+        key(nullptr, L"Options");
+        key(L"Help screen:", L"Help");
+        ui.group(L"In the world");
+        key(L"Names on the ground:", L"ShowItems").tip(L"While it is held. Alt goes on doing this too.");
+        key(L"Collect everything:", L"PickUpAll");
+        key(L"Pause:", L"Pause");
+        key(L"Quick save, quick load:", L"QuickSave");
+        ui.sameLine();
+        key(nullptr, L"QuickLoad");
+        key(L"Zoom in, zoom out:", L"ZoomIn");
+        ui.sameLine();
+        key(nullptr, L"ZoomOut");
+    }
+
     // The window, page by page: what players change first on the first pages, the tuning and diagnostics last. Each
     // control names the ini key (or Settings.cfg key) it edits and its current value.
     void declare(Form& ui, const std::wstring& gameDir, const std::wstring& ini, const SettingsCfg::Values& game, bool known)
@@ -496,13 +558,6 @@ namespace
             .tip(L"The game's area collector (Multi-Hit, area attacks) searches a neighbouring sector only when the spot "
                  L"is within 80 units of it, so a bigger area missed the creatures next door. On: the eight neighbouring "
                  L"sectors are always searched (each creature is still tested against the area). Off: as the game does.");
-        ui.combo(L"Cast key:", {L"Game", L"CastKey"},
-              {{L"None", L""}, {L"Middle mouse button", L"MouseMiddle"}, {L"Mouse button 4", L"Mouse4"},
-               {L"Mouse button 5", L"Mouse5"}, {L"D", L"D"}, {L"G", L"G"}, {L"T", L"T"}, {L"V", L"V"}, {L"Z", L"Z"}},
-              Config::game.castKey)
-            .tip(L"A key or mouse button that uses the selected combat art or spell where the cursor is, as the right "
-                 L"mouse button does; held, it goes on. In the ini also any other letter or digit, F1 to F12, Space or "
-                 L"Tab: in game the key then does only this.");
 
         ui.page(L"Graphics");
         ui.group(L"Renderer");
@@ -703,6 +758,8 @@ namespace
                  L"creature's own items instead (a monster wears none), so the hero's items never wounded anything; "
                  L"the sets' chance always worked. Changes the balance. Off: as the game does.");
 
+        keysPage(ui);
+
         ui.page(L"Language");
         ui.group(L"The game's language");
         const auto setting = game.find(L"LANGUAGE");
@@ -755,7 +812,7 @@ namespace
         ui.sameLine();
         ui.edit(L"Join timeout (s):", {L"Net", L"JoinTimeout"}, std::to_wstring(Config::net.joinTimeout))
             .digits()
-            .width(30)
+            .width(28)
             .tip(L"Hosting: seconds a joining player has to send its first message to the gameserver. The game allows "
                  L"5, which slow or distant connections can miss (\"connect timed out\"). Minimum 5.");
         ui.edit(L"Hosts:", {L"Net", L"Hosts"}, widen(Config::net.hosts))
@@ -902,7 +959,7 @@ namespace
         ui.sameLine();
         ui.edit(nullptr, {L"Debug", L"ProfilerIntervalUs"}, std::to_wstring(Config::debug.profilerIntervalUs))
             .digits()
-            .width(30)
+            .width(28)
             .tip(kProfilerTip);
         ui.sameLine();
         ui.label(L"\u00B5s");

@@ -1,5 +1,6 @@
 #include "game/language.h"
 #include "config/language.h"
+#include "game/game_keys.h"
 #include "language_files.h"
 #include "log.h"
 #include "patch.h"
@@ -155,6 +156,20 @@ namespace
     // The letters the language's own text uses, empty with the exe's.
     std::wstring g_letters;
 
+    // Gives the game the table; the game frees it at exit.
+    bool give(cTextTable* table, const LanguageFiles::Bytes& texts)
+    {
+        void* data = g_operatorNew(texts.size());
+        if (!data)
+        {
+            return false;
+        }
+        std::memcpy(data, texts.data(), texts.size());
+        table->data = static_cast<uint8_t*>(data);
+        table->size = static_cast<uint32_t>(texts.size());
+        return true;
+    }
+
     // `path` is ".\SCRIPTS\<code>\global.res", which the exe would ignore.
     int __fastcall hookLoadText(cTextTable* table, void* edx, const char* path)
     {
@@ -165,12 +180,10 @@ namespace
         uint32_t count = 0;
         if (error == ERROR_SUCCESS && LanguageFiles::isTextTable(file, count))
         {
-            const LanguageFiles::Merged merged = LanguageFiles::merge(file, LanguageFiles::textsOfExe(GetModuleHandleW(nullptr)));
-            if (void* data = g_operatorNew(merged.texts.size()))
+            LanguageFiles::Merged merged = LanguageFiles::merge(file, LanguageFiles::textsOfExe(GetModuleHandleW(nullptr)));
+            GameKeys::relabel(merged.texts);
+            if (give(table, merged.texts))
             {
-                std::memcpy(data, merged.texts.data(), merged.texts.size());
-                table->data = static_cast<uint8_t*>(data);
-                table->size = static_cast<uint32_t>(merged.texts.size());
                 g_letters = LanguageFiles::letters(file);
                 LOG("Language: text from {} ({} strings; {} it lacks and {} with other arguments are the exe's own)", path, count,
                     merged.fromOwn, merged.otherArguments);
@@ -188,6 +201,19 @@ namespace
         else
         {
             LOG("Language: can't read {} (error {}), using the exe's own text", path ? path : "(null)", error);
+        }
+        // The exe's own, with the names of the keys the player chose in it.
+        if (GameKeys::moved())
+        {
+            LanguageFiles::Bytes own = LanguageFiles::textsOfExe(GetModuleHandleW(nullptr));
+            if (LanguageFiles::isTextTable(own, count))
+            {
+                GameKeys::relabel(own);
+                if (give(table, own))
+                {
+                    return 1;
+                }
+            }
         }
         return g_origLoadText(table, edx, path);
     }

@@ -61,6 +61,8 @@
 - The Game page offers four more of the game's hidden settings: how dark the nights are, the damage icons on the weapon
   slots, the panel of the enemy you point at, and smooth letters.
 - When the game freezes, SacredBild writes down what it was doing, as it does for a crash. This helps to find the cause.
+- You can choose other keys, or buttons of the mouse, for everything the game has fixed keys for. The settings window has a
+  Keys page for it, where you also find the cast key now. The game's tooltips name the new keys.
 - The text boxes of the settings window no longer show bits of the page you came from at their edges.
 
 ## 0.6.4

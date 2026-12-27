@@ -44,7 +44,7 @@ def balanced(text, start):
 def used():
     """The English texts of the code, in order."""
     out = {}
-    calls = re.compile(r'(?:\bui\.(page|group|check|combo|edit|label|text|button|buttons)|\.(tip)|\b(trf?|position))\(')
+    calls = re.compile(r'(?:\bui\.(page|group|check|combo|edit|label|text|button|buttons)|\.(tip)|\b(trf?|position|key|slots))\(')
     for source in SOURCES:
         text = re.sub(r'//[^\n]*', '', (ROOT / source).read_text(encoding="utf-8"))
         if source == "src/ui/form.cpp":
@@ -54,6 +54,10 @@ def used():
         for call in calls_here.finditer(text):
             kind = next(g for g in call.groups() if g)
             body = text[call.end() - 1:balanced(text, call.end() - 1) + 1]
+            # Of a key's control only the label; the rest are names of actions.
+            if kind in ("key", "slots"):
+                label = re.match(r'\(\s*(?:' + TEXT.pattern + ')', body)
+                body = label.group(0) if label else ""
             # The keys {L"Section", L"Name"} and the values of the choices {L"Text", L"Value"} are no texts.
             if kind == "combo":
                 body = re.sub(r'\{(?:kGameCfg|L"[^"]*"), (?:L"[^"]*"|window\.key)(?:, \d)?\}(?=,\s*(?:\{|[a-zA-Z]))', '{}', body, count=1)

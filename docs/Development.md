@@ -65,6 +65,7 @@ What the game's code at those addresses does is in [`RE_NOTES.md`](RE_NOTES.md),
 | `src/install_check.*`, `src/report.*` | The Help page: what is wrong with the install, and the report for a bug report |
 | `src/update_check.*`, `src/firewall.*` | The latest release on GitHub; the rules of Windows' firewall |
 | `src/game/freeze_watch.*` | A dump when the game hangs |
+| `src/game/game_keys.*` | `[Keys]`: other keys for the game's fixed ones |
 | `src/game/granny_async.*` | Animation update on a worker thread (`[Render] AsyncAnimation`) |
 | `src/game/granny_parallel.*` | `[Render] AnimationThreads`: Granny's animation controls sampled and its skeletons posed on several threads, split by skeleton |
 | `src/game/granny_mesh.*` | Granny's meshes, bone bindings and influence lists as its deform routine sees them |
