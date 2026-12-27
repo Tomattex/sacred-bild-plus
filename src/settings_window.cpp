@@ -775,7 +775,7 @@ namespace
         ui.combo(L"This window:", {L"Launcher", L"Language"}, {{L"As Windows", L""}, {L"English", L"EN"}, {L"Espa\u00F1ol", L"ES"}},
               Config::launcher.language)
             .width(200)
-            .tip(L"The language of this window, from the next time it opens.");
+            .tip(L"The language of this window.");
         ui.group(L"Add a language");
         ui.text(L"From another install of Sacred or Sacred Gold, or from a translation you downloaded. SacredBild takes its "
                 L"texts, its voices and the letters it needs, and leaves the other install as it is.");
@@ -1133,6 +1133,25 @@ namespace
     }
 }
 
+// The window's own language counts at once: it is saved without waiting for Play, and the window is made anew in it.
+static void followLanguage(Form& form, const std::wstring& ini)
+{
+    const std::wstring chosen = form.value(L"Launcher", L"Language");
+    if (chosen == Config::launcher.language || form.choosing())
+    {
+        return;
+    }
+    Config::launcher.language = chosen;
+    if (!WritePrivateProfileStringW(L"Launcher", L"Language", chosen.c_str(), ini.c_str()))
+    {
+        LOG("Settings window: writing its language failed: {}", GetLastError());
+    }
+    if (Ui::languageFor(ascii(chosen)) != Ui::language())
+    {
+        form.restart();
+    }
+}
+
 bool SettingsWindow::wanted()
 {
     // Sacred Gear's automation runs (-gear-auto, SACREDGEAR_AUTO=1) never wait for a window nobody can click.
@@ -1147,22 +1166,31 @@ bool SettingsWindow::show(HMODULE module, const std::wstring& gameDir, bool know
 {
     const std::wstring ini = gameDir + L"\\SacredBild.ini";
     const std::wstring cfg = gameDir + L"\\Settings.cfg";
-    Ui::language(ascii(Config::launcher.language));
-    Form form;
-    declare(form, gameDir, ini, SettingsCfg::read(cfg), known);
-    const GameFonts fonts(gameDir, form.displayLetters());
-    form.typefaces(fonts.display, fonts.body);
     const ExeIcons icons;
-    form.icons(icons.big, icons.small);
-    Ui::Banner banner(gameDir, L"SacredBild+ " SB_VER_STR, fonts.display);
-    form.banner(58, [&](HDC dc, const RECT& rect) { banner.paint(dc, rect); });
-    if (Config::launcher.checkUpdates)
+    const std::shared_ptr<UpdateCheck::News> news = Config::launcher.checkUpdates ? UpdateCheck::start() : nullptr;
+    std::unique_ptr<Form> form;
+    Form::Result result;
+    do
     {
-        form.whileShown([&banner, news = UpdateCheck::start()](Form& f) {
-            if (!news->ready.exchange(false))
+        Ui::language(ascii(Config::launcher.language));
+        const std::unique_ptr<Form> before = std::exchange(form, std::make_unique<Form>());
+        declare(*form, gameDir, ini, SettingsCfg::read(cfg), known);
+        if (before)
+        {
+            form->resume(*before);
+        }
+        const GameFonts fonts(gameDir, form->displayLetters());
+        form->typefaces(fonts.display, fonts.body);
+        form->icons(icons.big, icons.small);
+        Ui::Banner banner(gameDir, L"SacredBild+ " SB_VER_STR, fonts.display);
+        form->banner(58, [&](HDC dc, const RECT& rect) { banner.paint(dc, rect); });
+        form->whileShown([&banner, &ini, news, told = false](Form& f) mutable {
+            followLanguage(f, ini);
+            if (told || !news || !news->ready)
             {
                 return;
             }
+            told = true;
             const std::wstring own = widen(SB_VER_STR);
             g_newVersion = news->version;
             f.say(L"news", trf(L"SacredBild+ {} is out. You have {}.", news->version, own));
@@ -1171,18 +1199,19 @@ bool SettingsWindow::show(HMODULE module, const std::wstring& gameDir, bool know
             banner.caption(trf(L"SacredBild+ {}, {} is out (Help)", own, news->version));
             InvalidateRect(f.window(), nullptr, TRUE);
         });
-    }
-    switch (form.run(module, tr(L"SacredBild settings")))
+        result = form->run(module, tr(L"SacredBild settings"));
+    } while (result == Form::Result::Again);
+    switch (result)
     {
     case Form::Result::Failed:
         return true;
     case Form::Result::Cancel:
         LOG("Settings window: Exit");
         return false;
-    case Form::Result::Ok:
+    default:
         break;
     }
-    if (save(form.changes(), ini, cfg))
+    if (save(form->changes(), ini, cfg))
     {
         ConfigFile::load(gameDir);
     }

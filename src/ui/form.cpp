@@ -71,6 +71,7 @@ namespace
     constexpr DWORD kRepeatMs = 100;
     constexpr float kStickPush = 0.5f;      // the left stick as the D-pad past this
 
+    constexpr int kAgain = 100;          // the dialog's result after restart()
     constexpr int kNavId = 800;          // the page names: kNavId + page
     constexpr int kFirstId = 1000;       // controls: kFirstId + 2 * index, their labels one more
 
@@ -195,12 +196,30 @@ namespace
         }
     }
 
+    using DwmSetFn = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
+
+    // dwmapi.dll's DwmSetWindowAttribute.
+    DwmSetFn dwmSet()
+    {
+        const HMODULE dwm = LoadLibraryW(L"dwmapi.dll");
+        return dwm ? reinterpret_cast<DwmSetFn>(GetProcAddress(dwm, "DwmSetWindowAttribute")) : nullptr;
+    }
+
+    // Returns once what was drawn is on the screen.
+    void dwmFlush()
+    {
+        using FlushFn = HRESULT(WINAPI*)();
+        const HMODULE dwm = LoadLibraryW(L"dwmapi.dll");
+        if (const auto flush = dwm ? reinterpret_cast<FlushFn>(GetProcAddress(dwm, "DwmFlush")) : nullptr)
+        {
+            flush();
+        }
+    }
+
     // The title bar in the window's colours (dark from Windows 10 20H1, the colours themselves from Windows 11).
     void darkTitleBar(HWND window)
     {
-        using SetAttributeFn = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
-        const HMODULE dwm = LoadLibraryW(L"dwmapi.dll");
-        const auto set = dwm ? reinterpret_cast<SetAttributeFn>(GetProcAddress(dwm, "DwmSetWindowAttribute")) : nullptr;
+        const DwmSetFn set = dwmSet();
         if (!set)
         {
             return;
@@ -212,6 +231,45 @@ namespace
         set(window, kBorderColor, &border, sizeof(border));
         set(window, kCaptionColor, &caption, sizeof(caption));
         set(window, kTextColor, &text, sizeof(text));
+    }
+
+    // Whether Windows fades and scales the window as it comes and goes.
+    void animated(HWND window, bool on)
+    {
+        if (const DwmSetFn set = dwmSet())
+        {
+            constexpr DWORD kTransitionsOff = 3;
+            const BOOL off = !on;
+            set(window, kTransitionsOff, &off, sizeof(off));
+        }
+    }
+
+    // A window with a picture of this one as it is on the screen, over it, and in the foreground if it is.
+    HWND pictureOf(HWND window)
+    {
+        RECT r;
+        GetWindowRect(window, &r);
+        SIZE size = {r.right - r.left, r.bottom - r.top};
+        const HWND cover = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_LAYERED, WC_STATICW, nullptr, WS_POPUP, r.left,
+            r.top, size.cx, size.cy, nullptr, nullptr, nullptr, nullptr);
+        if (!cover)
+        {
+            return nullptr;
+        }
+        const HDC screen = GetDC(nullptr);
+        const HDC mem = CreateCompatibleDC(screen);
+        const HBITMAP bitmap = CreateCompatibleBitmap(screen, size.cx, size.cy);
+        const HGDIOBJ old = SelectObject(mem, bitmap);
+        BitBlt(mem, 0, 0, size.cx, size.cy, screen, r.left, r.top, SRCCOPY);
+        POINT from = {0, 0};
+        UpdateLayeredWindow(cover, nullptr, nullptr, &size, mem, &from, 0, nullptr, ULW_OPAQUE);
+        SelectObject(mem, old);
+        DeleteObject(bitmap);
+        DeleteDC(mem);
+        ReleaseDC(nullptr, screen);
+        animated(cover, false);
+        ShowWindow(cover, GetForegroundWindow() == window ? SW_SHOW : SW_SHOWNOACTIVATE);
+        return cover;
     }
 
     // `base` in another face, `percent` of its size.
@@ -1339,7 +1397,11 @@ Ui::Form::Result Ui::Form::run(HMODULE module, const wchar_t* title)
 {
     m_module = module;
     m_dlg = nullptr;
-    m_padHeld = 0;
+    m_over = false;
+    if (!m_resumed)
+    {
+        m_padHeld = 0;
+    }
     m_padUsed = false;
     layout();
     DialogTemplate dialog = mainTemplate(title);
@@ -1348,8 +1410,15 @@ Ui::Form::Result Ui::Form::run(HMODULE module, const wchar_t* title)
         VisualStyles styles(module);
         result = DialogBoxIndirectParamW(module, dialog.get(), nullptr, dialogProc, reinterpret_cast<LPARAM>(this));
     }
+    if (m_cover)
+    {
+        DestroyWindow(std::exchange(m_cover, nullptr));
+    }
     // The game starts SDL again if it plays with the controller.
-    Gamepad::stop();
+    if (result != kAgain)
+    {
+        Gamepad::stop();
+    }
     for (Control& control : m_controls)
     {
         control.m_hwnd = control.m_label = nullptr;
@@ -1376,7 +1445,7 @@ Ui::Form::Result Ui::Form::run(HMODULE module, const wchar_t* title)
         LOG("Ui::Form: DialogBoxIndirectParam failed: {}", GetLastError());
         return Result::Failed;
     }
-    return result == IDOK ? Result::Ok : Result::Cancel;
+    return result == IDOK ? Result::Ok : result == kAgain ? Result::Again : Result::Cancel;
 }
 
 void Ui::Form::init(HWND dlg)
@@ -1391,20 +1460,60 @@ void Ui::Form::init(HWND dlg)
     {
         m_nav.push_back(GetDlgItem(dlg, kNavId + static_cast<int>(i)));
     }
-    // The pages in the frame; showPage puts the shown one after its name in the tab order.
-    RECT area = {m_pagesX, m_pagesY, m_pagesX + m_page.cx, m_pagesY + m_page.cy};
-    MapDialogRect(dlg, &area);
-    for (Page& page : m_pages)
+    makeTooltip();
+    prepare(-1);
+    showPage(m_shown);
+    for (int i = 0; i < 2; ++i)
     {
-        DialogTemplate dialog = pageTemplate(page);
-        page.hwnd = CreateDialogIndirectParamW(m_module, dialog.get(), dlg, dialogProc, reinterpret_cast<LPARAM>(this));
-        SetWindowPos(page.hwnd, nullptr, area.left, area.top, area.right - area.left, area.bottom - area.top, SWP_NOZORDER);
+        if (m_icons[i])
+        {
+            SendMessageW(dlg, WM_SETICON, i == 0 ? ICON_BIG : ICON_SMALL, reinterpret_cast<LPARAM>(m_icons[i]));
+        }
     }
-    showPage(0);
+    updateEnabled();
+    DragAcceptFiles(dlg, m_drop != nullptr);
+    if (m_resumed)
+    {
+        // Where the window before was, as far as the screen has room for this one.
+        RECT r;
+        GetWindowRect(dlg, &r);
+        MONITORINFO monitor = {sizeof(monitor)};
+        GetMonitorInfoW(MonitorFromPoint(m_place, MONITOR_DEFAULTTONEAREST), &monitor);
+        const RECT& work = monitor.rcWork;
+        const LONG x = std::max(std::min(m_place.x, work.right - (r.right - r.left)), std::min(m_place.x, work.left));
+        const LONG y = std::max(std::min(m_place.y, work.bottom - (r.bottom - r.top)), std::min(m_place.y, work.top));
+        SetWindowPos(dlg, nullptr, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        animated(dlg, false);
+    }
+    // The dialog is not shown yet: it takes the foreground once it is (kShownMessage).
+    PostMessageW(dlg, kShownMessage, 0, 0);
+    SetTimer(dlg, kGamepadTimer, kGamepadMs, nullptr);
+}
 
+// A page and its controls, made when it is first shown: all of them at once took most of the time until the window was there.
+// Until then its controls have their values in m_current.
+void Ui::Form::build(int index)
+{
+    Page& page = m_pages[index];
+    RECT area = {m_pagesX, m_pagesY, m_pagesX + m_page.cx, m_pagesY + m_page.cy};
+    MapDialogRect(m_dlg, &area);
+    DialogTemplate dialog = pageTemplate(page);
+    page.hwnd = CreateDialogIndirectParamW(m_module, dialog.get(), m_dlg, dialogProc, reinterpret_cast<LPARAM>(this));
+    SetWindowPos(page.hwnd, nullptr, area.left, area.top, area.right - area.left, area.bottom - area.top, SWP_NOZORDER);
+    prepare(index);
+    DragAcceptFiles(page.hwnd, m_drop != nullptr);
+}
+
+// The controls of a page (-1: the footer) as they are in the window.
+void Ui::Form::prepare(int page)
+{
+    const HWND parent = page < 0 ? m_dlg : m_pages[page].hwnd;
     for (Control& c : m_controls)
     {
-        const HWND parent = c.m_page < 0 ? dlg : m_pages[c.m_page].hwnd;
+        if (c.m_page != page)
+        {
+            continue;
+        }
         c.m_hwnd = GetDlgItem(parent, c.m_id);
         c.m_label = c.m_labelCx ? GetDlgItem(parent, c.m_id + 1) : nullptr;
         if (c.m_type == Control::Type::Combo)
@@ -1428,39 +1537,17 @@ void Ui::Form::init(HWND dlg)
         {
             SetWindowSubclass(c.m_hwnd, keyProc, 0, reinterpret_cast<DWORD_PTR>(this));
         }
-        for (size_t i = 0; i < c.m_choices.size(); ++i)
+        for (const Choice& choice : c.m_choices)
         {
-            SendMessageW(c.m_hwnd, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(c.m_choices[i].text.c_str()));
+            SendMessageW(c.m_hwnd, CB_ADDSTRING, 0, reinterpret_cast<LPARAM>(choice.text.c_str()));
         }
-    }
-    for (Control& c : m_controls)
-    {
         write(c, c.m_current);
         if (c.m_hidden)
         {
             ShowWindow(c.m_hwnd, SW_HIDE);
         }
+        addTooltip(c);
     }
-    for (int i = 0; i < 2; ++i)
-    {
-        if (m_icons[i])
-        {
-            SendMessageW(dlg, WM_SETICON, i == 0 ? ICON_BIG : ICON_SMALL, reinterpret_cast<LPARAM>(m_icons[i]));
-        }
-    }
-    addTooltips();
-    updateEnabled();
-    if (m_drop)
-    {
-        DragAcceptFiles(dlg, TRUE);
-        for (const Page& page : m_pages)
-        {
-            DragAcceptFiles(page.hwnd, TRUE);
-        }
-    }
-    // The dialog is not shown yet: it takes the foreground once it is (kShownMessage).
-    PostMessageW(dlg, kShownMessage, 0, 0);
-    SetTimer(dlg, kGamepadTimer, kGamepadMs, nullptr);
 }
 
 // The page names', section titles' and buttons' fonts: the display face, from the form's own font (which the dialog
@@ -1484,9 +1571,17 @@ void Ui::Form::createFonts()
 void Ui::Form::showPage(int index)
 {
     m_shown = index;
+    if (index < static_cast<int>(m_pages.size()) && !m_pages[index].hwnd)
+    {
+        build(index);
+        updateEnabled();
+    }
     for (int i = 0; i < static_cast<int>(m_pages.size()); ++i)
     {
-        ShowWindow(m_pages[i].hwnd, i == index ? SW_SHOW : SW_HIDE);
+        if (m_pages[i].hwnd)
+        {
+            ShowWindow(m_pages[i].hwnd, i == index ? SW_SHOW : SW_HIDE);
+        }
     }
     // In the tab order the page comes right after its name: up from its first control is its name.
     if (index < static_cast<int>(m_nav.size()))
@@ -1783,7 +1878,7 @@ LRESULT Ui::Form::customDraw(const NMCUSTOMDRAW& draw) const
     return CDRF_SKIPDEFAULT;
 }
 
-void Ui::Form::addTooltips()
+void Ui::Form::makeTooltip()
 {
     INITCOMMONCONTROLSEX icc = {sizeof(icc), ICC_WIN95_CLASSES};
     InitCommonControlsEx(&icc);
@@ -1799,21 +1894,22 @@ void Ui::Form::addTooltips()
     MapDialogRect(m_dlg, &wrap);
     SendMessageW(m_tooltip, TTM_SETMAXTIPWIDTH, 0, wrap.right);
     SendMessageW(m_tooltip, TTM_SETDELAYTIME, TTDT_AUTOPOP, 30000);
-    for (Control& c : m_controls)
+}
+
+void Ui::Form::addTooltip(Control& c)
+{
+    for (HWND hwnd : {c.m_hwnd, c.m_label})
     {
-        for (HWND hwnd : {c.m_hwnd, c.m_label})
+        if (!m_tooltip || !hwnd || c.m_tip.empty())
         {
-            if (!hwnd || c.m_tip.empty())
-            {
-                continue;
-            }
-            TTTOOLINFOW tool = {sizeof(tool)};
-            tool.uFlags = TTF_IDISHWND | TTF_SUBCLASS;
-            tool.hwnd = GetParent(hwnd);
-            tool.uId = reinterpret_cast<UINT_PTR>(hwnd);
-            tool.lpszText = c.m_tip.data();
-            SendMessageW(m_tooltip, TTM_ADDTOOLW, 0, reinterpret_cast<LPARAM>(&tool));
+            continue;
         }
+        TTTOOLINFOW tool = {sizeof(tool)};
+        tool.uFlags = TTF_IDISHWND | TTF_SUBCLASS;
+        tool.hwnd = GetParent(hwnd);
+        tool.uId = reinterpret_cast<UINT_PTR>(hwnd);
+        tool.lpszText = c.m_tip.data();
+        SendMessageW(m_tooltip, TTM_ADDTOOLW, 0, reinterpret_cast<LPARAM>(&tool));
     }
 }
 
@@ -1875,12 +1971,96 @@ void Ui::Form::command(WORD id)
 
 void Ui::Form::finish(int result)
 {
+    if (std::exchange(m_over, true))
+    {
+        return;
+    }
     for (Control& c : m_controls)
     {
         c.m_current = read(c);
     }
     KillTimer(m_dlg, kGamepadTimer);
     EndDialog(m_dlg, result);
+}
+
+// The window is on the screen, not drawn yet.
+void Ui::Form::shown()
+{
+    // Taking the foreground is allowed for a program the player just started (a launcher passes that on with
+    // AllowSetForegroundWindow); if Windows refuses, the task bar button flashes until the player switches to it.
+    if ((!m_cover || GetForegroundWindow() == m_cover) && !SetForegroundWindow(m_dlg))
+    {
+        FLASHWINFO flash{sizeof(flash), m_dlg, FLASHW_ALL | FLASHW_TIMERNOFG, 0, 0};
+        FlashWindowEx(&flash);
+    }
+    if (!m_resumed)
+    {
+        return;
+    }
+    if (m_focus.name)
+    {
+        for (const Control* c : bound(m_focus.section, m_focus.name))
+        {
+            if (c->m_key.part == m_focus.part)
+            {
+                focusOn(c->m_hwnd);
+            }
+        }
+    }
+    RedrawWindow(m_dlg, nullptr, nullptr, RDW_UPDATENOW | RDW_ALLCHILDREN);
+    if (m_cover)
+    {
+        dwmFlush();
+        DestroyWindow(std::exchange(m_cover, nullptr));
+    }
+    animated(m_dlg, true);
+}
+
+void Ui::Form::restart()
+{
+    if (!m_dlg || m_over)
+    {
+        return;
+    }
+    const auto focused = std::ranges::find(m_controls, GetFocus(), &Control::m_hwnd);
+    m_focus = focused != m_controls.end() ? focused->m_key : Key{};
+    RECT r;
+    GetWindowRect(m_dlg, &r);
+    m_place = {r.left, r.top};
+    const HWND cover = IsIconic(m_dlg) ? nullptr : pictureOf(m_dlg);
+    animated(m_dlg, false);
+    finish(kAgain);
+    m_next = cover;
+}
+
+void Ui::Form::resume(Form& before)
+{
+    const auto same = [](const wchar_t* a, const wchar_t* b) { return a && b && _wcsicmp(a, b) == 0; };
+    for (Control& c : m_controls)
+    {
+        const auto old = std::ranges::find_if(before.m_controls, [&](const Control& o) {
+            return o.m_type == c.m_type && o.m_key.part == c.m_key.part && same(o.m_key.section, c.m_key.section) &&
+                same(o.m_key.name, c.m_key.name);
+        });
+        if (old != before.m_controls.end() &&
+            (c.m_type != Control::Type::Combo || std::ranges::find(c.m_choices, old->m_current, &Choice::value) != c.m_choices.end()))
+        {
+            c.m_current = old->m_current;
+        }
+    }
+    m_resumed = true;
+    m_shown = before.m_shown;
+    m_focus = before.m_focus;
+    m_place = before.m_place;
+    m_padHeld = before.m_padHeld;
+    m_cover = std::exchange(before.m_next, nullptr);
+}
+
+bool Ui::Form::choosing() const
+{
+    return std::ranges::any_of(m_controls, [](const Control& c) {
+        return c.m_type == Control::Type::Combo && c.m_hwnd && SendMessageW(c.m_hwnd, CB_GETDROPPEDSTATE, 0, 0);
+    });
 }
 
 void Ui::Form::gamepad()
@@ -2693,12 +2873,9 @@ INT_PTR CALLBACK Ui::Form::dialogProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
         }
         break;
     case kShownMessage:
-        // Allowed for a program the player just started (a launcher passes that on with AllowSetForegroundWindow);
-        // if Windows refuses, the task bar button flashes until the player switches to it.
-        if (!page && !SetForegroundWindow(dlg))
+        if (!page)
         {
-            FLASHWINFO flash{sizeof(flash), dlg, FLASHW_ALL | FLASHW_TIMERNOFG, 0, 0};
-            FlashWindowEx(&flash);
+            form->shown();
         }
         return TRUE;
     case WM_TIMER:

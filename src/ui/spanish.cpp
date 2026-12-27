@@ -413,8 +413,7 @@ namespace Ui
             {L"This window:", L"Esta ventana:"},
             {L"As Windows", L"Como Windows"},
             {L"English", L"Ingl\u00E9s"},
-            {L"The language of this window, from the next time it opens.",
-                L"El idioma de esta ventana, desde la pr\u00F3xima vez que se abra."},
+            {L"The language of this window.", L"El idioma de esta ventana."},
             {L"Add a language", L"Agregar un idioma"},
             {L"From another install of Sacred or Sacred Gold, or from a translation you downloaded. SacredBild takes "
                  L"its texts, its voices and the letters it needs, and leaves the other install as it is.",

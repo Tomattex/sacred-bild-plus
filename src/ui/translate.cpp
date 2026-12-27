@@ -18,13 +18,15 @@ namespace
     std::unordered_map<std::wstring_view, const wchar_t*> g_texts;
 }
 
+std::string_view Ui::languageFor(std::string_view code)
+{
+    const bool spanish = code.empty() ? PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_SPANISH : code == "ES" || code == "es";
+    return spanish ? "ES" : "EN";
+}
+
 void Ui::language(std::string_view code)
 {
-    if (code.empty())
-    {
-        code = PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_SPANISH ? "ES" : "EN";
-    }
-    g_code = code == "ES" || code == "es" ? "ES" : "EN";
+    g_code = languageFor(code);
     g_table = g_code == "ES" ? spanish() : std::span<const Translation>();
     g_texts.clear();
     for (const Translation& t : g_table)

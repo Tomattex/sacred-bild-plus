@@ -51,7 +51,8 @@
   first Sacred's texts and voices work too, and what they lack stays in the game's own language.
 - The game shows the letters of every language. The titles had no Spanish accents before, and Polish, Czech, Hungarian and
   Russian letters came out blank.
-- The settings window speaks Spanish if your Windows does. You can choose its language on the Language page.
+- The settings window speaks Spanish if your Windows does. You can choose its language on the Language page, and the window
+  changes at once.
 - The settings window has a Help page. It tells you if files of the game are missing, if the game may not save, and if
   something else is likely to cause trouble.
 - The Help page can pack a report for a bug report: the logs, your settings and the newest crash dumps in one file on your
@@ -63,6 +64,7 @@
 - When the game freezes, SacredBild writes down what it was doing, as it does for a crash. This helps to find the cause.
 - You can choose other keys, or buttons of the mouse, for everything the game has fixed keys for. The settings window has a
   Keys page for it, where you also find the cast key now. The game's tooltips name the new keys.
+- The settings window opens faster.
 - The text boxes of the settings window no longer show bits of the page you came from at their edges.
 
 ## 0.6.4

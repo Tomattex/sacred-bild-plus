@@ -49,7 +49,8 @@ the difference.
 ## The settings window
 
 The settings window has its own texts: English in the code, and a table per language next to them (`src/ui/spanish.cpp`,
-looked up by `Ui::tr` and `Ui::trf`). It takes Windows' language, or the one set on its Language page (`[Launcher] Language`).
+looked up by `Ui::tr` and `Ui::trf`). It takes Windows' language, or the one set on its Language page (`[Launcher] Language`),
+which it takes and saves at once: the form is declared anew and goes on with the old one's values (`Ui::Form::restart`).
 
 To add one: copy `spanish.cpp`, name its function and code in `src/ui/translate.cpp`, add it to `CMakeLists.txt`, to the list
 on the Language page and to `LANGUAGES` in `tools/check_translations.py`. That script lists what is missing (`--missing`

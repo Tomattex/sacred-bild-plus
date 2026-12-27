@@ -16,6 +16,8 @@ namespace Ui
 
     // "ES", else English; "" = the language Windows is in.
     void language(std::string_view code);
+    // What language() makes of a code, without taking it.
+    std::string_view languageFor(std::string_view code);
     // The code in use: "ES" or "EN".
     std::string_view language();
 

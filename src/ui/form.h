@@ -115,6 +115,7 @@ namespace Ui
             Ok,
             Cancel,
             Failed,
+            Again,      // restart()
         };
 
         // Layout: a page is one of the names in the column on the left, column() starts its next column, group() a
@@ -174,6 +175,12 @@ namespace Ui
         void reveal(const wchar_t* name);
         // Called over and over while the form shows, on its thread.
         void whileShown(std::function<void(Form&)> tick);
+        // Ends run() with Result::Again, for a form declared anew (in another language). The new one takes over with resume(),
+        // before its run(): the values, the page, the focus and the place. The player sees the old window until it is there.
+        void restart();
+        void resume(Form& before);
+        // A list is open: what it shows may not be the player's choice yet.
+        bool choosing() const;
         // The window, while the form shows.
         HWND window() const { return m_dlg; }
         // Keys whose value differs from the declared one.
@@ -221,8 +228,12 @@ namespace Ui
         int navIndex(HWND control) const;   // -1: not a page button
         void command(WORD id);
         void updateEnabled();
-        void addTooltips();
+        void makeTooltip();
+        void addTooltip(Control& control);
+        void build(int index);
+        void prepare(int page);
         void finish(int result);
+        void shown();
         void gamepad();
         void padSideways(HWND focus, bool right);
         void padPage(int step);
@@ -282,5 +293,11 @@ namespace Ui
         uint32_t m_padHeld = 0;    // buttons, the left stick as the D-pad
         DWORD m_padRepeat = 0;     // when a held direction moves again
         bool m_padUsed = false;
+        bool m_over = false;       // finish() was called
+        bool m_resumed = false;
+        POINT m_place = {};        // of the window before, screen pixels
+        HWND m_cover = nullptr;    // its picture, over the new window until that is drawn
+        HWND m_next = nullptr;     // this window's, for the form that follows
+        Key m_focus;               // the control that had the focus
     };
 }
