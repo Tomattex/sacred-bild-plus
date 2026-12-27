@@ -8,6 +8,7 @@
 //   - Vladimir's Panem et Circenses can still be taken by a hero who left his house without a word.
 //   - The dungeon gate of Mhic'Dar-Mon's scroll and the cellar door of the Spider Monster of Moorbrook open for a hero
 //     who was there before the quest: the scripts' unlocking then reached another door.
+//   - Jacquaire comes to Braverock after his escort whichever way the hero leaves the forest.
 // Single player games only.
 namespace QuestScripts
 {

@@ -51,6 +51,7 @@
 #include "game/region_kills.h"
 #include "game/save_buffer.h"
 #include "game/save_compression.h"
+#include "game/voice_events.h"
 #include "game/voice_lines.h"
 #include "game/sound_names.h"
 #include "game/collect_button.h"
@@ -104,6 +105,8 @@
 #include "game/quest_item_names.h"
 #include "game/quest_runes.h"
 #include "game/quest_scripts.h"
+#include "game/notices.h"
+#include "game/script_edits.h"
 #include "game/quest_spawns.h"
 #include "game/spawn_sides.h"
 #include "game/world_align.h"
@@ -269,6 +272,8 @@ void Sacred::installHooks()
     QuestDrops::install();
     QuestCompanions::install();
     QuestScripts::install();
+    ScriptEdits::install();
+    Notices::install();
     QuestSpawns::install();
     QuestItemNames::install();
     QuestRunes::install();
@@ -282,6 +287,7 @@ void Sacred::installHooks()
     SaveCompression::install();
     VoiceLines::install();
     SoundNames::install();
+    VoiceEvents::install();
     CollectButton::install();
     ShownDamage::install();
     VolumeSliders::install();

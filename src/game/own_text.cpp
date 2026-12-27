@@ -17,12 +17,17 @@ namespace
     };
     // The first is for every other language too.
     constexpr Texts kAll[] = {
-        {"US", {L"Taking this out destroys the other items in the sockets!", L"This upgrade is lost when you take it out!"}},
+        {"US", {L"Taking this out destroys the other items in the sockets!", L"This upgrade is lost when you take it out!",
+                   L"An enemy is too close to talk now"}},
         {"DE", {L"Beim Herausnehmen werden die anderen Gegenst\u00E4nde in den Fassungen zerst\u00F6rt!",
-                   L"Diese Verbesserung geht beim Herausnehmen verloren!"}},
-        {"FR", {L"Le retirer d\u00E9truit les autres objets sertis !", L"Cette am\u00E9lioration est perdue si vous la retirez !"}},
-        {"SP", {L"\u00A1Al sacarlo se destruyen los dem\u00E1s objetos engarzados!", L"\u00A1Esta mejora se pierde al sacarla!"}},
-        {"IT", {L"Rimuoverlo distrugge gli altri oggetti incastonati!", L"Questo potenziamento va perso se lo rimuovi!"}},
+                   L"Diese Verbesserung geht beim Herausnehmen verloren!",
+                   L"Zum Reden ist ein Feind zu nah"}},
+        {"FR", {L"Le retirer d\u00E9truit les autres objets sertis !", L"Cette am\u00E9lioration est perdue si vous la retirez !",
+                   L"Un ennemi est trop proche pour parler"}},
+        {"SP", {L"\u00A1Al sacarlo se destruyen los dem\u00E1s objetos engarzados!", L"\u00A1Esta mejora se pierde al sacarla!",
+                   L"Hay un enemigo demasiado cerca para hablar"}},
+        {"IT", {L"Rimuoverlo distrugge gli altri oggetti incastonati!", L"Questo potenziamento va perso se lo rimuovi!",
+                   L"Un nemico \u00E8 troppo vicino per parlare"}},
     };
 }
 

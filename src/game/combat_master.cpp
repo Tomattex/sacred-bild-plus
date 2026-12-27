@@ -1,5 +1,6 @@
 #include "game/combat_master.h"
 
+#include "game/voice_events.h"
 #include "log.h"
 #include "patch.h"
 #include "sig.h"
@@ -34,6 +35,12 @@ namespace
         {"masterComboTaken", kComboFrame, 6, Sig::Take::Rel32, &g_comboTaken},
     };
 
+    // "You can't use that here!", recorded and never played.
+    void __cdecl wrongItem()
+    {
+        VoiceEvents::craftsman("CM_WRONGITEM");
+    }
+
     __declspec(naked) void exchangeSlot()
     {
         __asm
@@ -50,6 +57,9 @@ namespace
             xor ebx, ebx
             jmp dword ptr [g_exchangeSlotNext]
         keep:
+            pushad
+            call wrongItem
+            popad
             jmp dword ptr [g_exchangeTaken]
         }
     }
@@ -62,6 +72,9 @@ namespace
             jz original
             cmp word ptr [esi], 1
             jne original
+            pushad
+            call wrongItem
+            popad
             mov byte ptr [esp + 0x13], 1
             jmp dword ptr [g_comboTaken]
         original:
