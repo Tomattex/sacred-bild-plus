@@ -1,5 +1,6 @@
 #include "game/sound_names.h"
 
+#include "dice.h"
 #include "log.h"
 #include "patch.h"
 #include "sacred/address.h"
@@ -10,6 +11,7 @@
 #include <cctype>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <mutex>
 #include <optional>
@@ -76,6 +78,19 @@ namespace
         {"HQ_3_5_2_SERA_NPC_ZIEL_QSIE", "HQ_3_5_2_SERA_NPC_ZIEL_QSIEG", 0},
         {"HQ_3_5_2_VAMP_NPC_ZIEL_QOFF", "HQ_3_5_2_VAMP_NPC_ZIEL_QOFFEN", 0},
         {"HQ_3_5_2_VAMP_NPC_ZIEL_QSIE", "HQ_3_5_2_VAMP_NPC_ZIEL_QSIEG", 0},
+        // The Dwarf's and the Daemon's own first words, named after the other classes' numbers.
+        {"SCDWARF_AUDIO_3_4_1", "SCDWARF_AUDIO_1_1", 0},
+        {"SCDWARF_AUDIO_3_4_2", "SCDWARF_AUDIO_2_1", 0},
+        {"SCDEMON_AUDIO_3_4_1", "NPCDEMON_AUDIO_1_1", 0},
+        {"SCDEMON_AUDIO_3_4_2", "NPCDEMON_AUDIO_2_1", 0},
+        {"SCDEMON_AUDIO_3_4_3", "NPCDEMON_AUDIO_3_1", 0},
+        // Underworld: Ashanti, Prutuk, the ritual, the demons' ambush and the Sakkara demon.
+        {"HQ_2_2_NPC_AUFTRAG_QOFFEN", "HQ_2_2_NPC_AUFTRAG_OFFEN", 0},
+        {"HQ_2_4_NPC_AUFTRAG_QZIEL", "HQ_2_3_NPC_AUFTRAG_QZIEL", 0},
+        {"HQ_0_1_NPC_KOMMENTAR_ALCALATA2", "HQ_0_1_NPC_KOMMENTAR_ALCATATA2", 0},
+        {"HQ_0_1_NPC_KOMMENTAR_ALCALATA3", "HQ_0_1_NPC_KOMMENTAR_ALCATATA3", 0},
+        {"HQ_5_4_KOMMENTAR02", "HQ_5_4_NPC_KOMMENTAR02", 0},
+        {"SAKKARA_DEMON", "BOSS_SAKKARA_DEMON", 0},
         // Two music cues (PlayMusic) without their underscores.
         {"MUSICFIGHTGIANTSPIDER", "MUSIC_FIGHT_GIANTSPIDER", 0},
         {"MUSICENTERKHORADNUR", "MUSIC_ENTER_KHORADNUR", 0},
@@ -160,10 +175,82 @@ namespace
         return placeLine(stem, line) && _strnicmp(line.who, "SC", 2) == 0;
     }
 
+    // "SC<class>_AUDIO_6_6_2", the hero's words at the coming to Shaddar-Nur: the samples are 6_7_2.
+    bool shaddarNur(const char* stem, char (&out)[96])
+    {
+        constexpr char kWrong[] = "_AUDIO_6_6_2";
+        const size_t length = std::strlen(stem);
+        if (length <= sizeof(kWrong) - 1 || length >= 32 || _strnicmp(stem, "SC", 2) != 0 ||
+            _stricmp(stem + length - (sizeof(kWrong) - 1), kWrong) != 0)
+        {
+            return false;
+        }
+        std::snprintf(out, sizeof(out), "%s%.*s_AUDIO_6_7_2", kPrefix, static_cast<int>(length - (sizeof(kWrong) - 1)), stem);
+        return true;
+    }
+
+    // The heroes' remarks are numbered lines of a family, one of which the code rolls: "KILLENEMY_06_DELF". For some rolls the
+    // class has no sample, and nothing was heard; another number of the family plays then.
+    bool otherOfFamily(const char* stem, char (&out)[96])
+    {
+        const char* digits = stem;
+        while (*digits && !std::isdigit(static_cast<unsigned char>(*digits)))
+        {
+            ++digits;
+        }
+        if (!std::isdigit(static_cast<unsigned char>(digits[0])) || !std::isdigit(static_cast<unsigned char>(digits[1])) ||
+            digits[2] != '_' || std::strlen(stem) > 48)
+        {
+            return false;
+        }
+        constexpr const char* kFamilies[] = {"KILLENEMY_", "CANCELMYIDLE_", "REGIONTOOWEAK_", "CANTCARRYMORE", "NOTMYITEMLVL",
+            "NOTMYITEM"};
+        const size_t length = static_cast<size_t>(digits - stem);
+        bool known = false;
+        for (const char* family : kFamilies)
+        {
+            known = known || (std::strlen(family) == length && _strnicmp(stem, family, length) == 0);
+        }
+        if (!known)
+        {
+            return false;
+        }
+        constexpr int kMost = 15;
+        const int first = Dice::roll(kMost);
+        for (int i = 0; i < kMost; ++i)
+        {
+            std::snprintf(out, sizeof(out), "%s%.*s%02d%s", kPrefix, static_cast<int>(length), stem, 1 + (first + i) % kMost,
+                digits + 2);
+            if (g_origSoundId(out))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // "APPROACHQLOC0<n>_<class>": the code rolls 1 to 5 of the six recorded lines.
+    bool sixthOfPlace(const char* stem, char (&out)[96])
+    {
+        constexpr char kFamily[] = "APPROACHQLOC0";
+        constexpr size_t kLength = sizeof(kFamily) - 1;
+        if (_strnicmp(stem, kFamily, kLength) != 0 || !std::isdigit(static_cast<unsigned char>(stem[kLength])) ||
+            stem[kLength + 1] != '_' || Dice::roll(6) != 0)
+        {
+            return false;
+        }
+        std::snprintf(out, sizeof(out), "%s%s6%s", kPrefix, kFamily, stem + kLength + 1);
+        return true;
+    }
+
     // The name the game means by `name`, if it names a sound wrongly.
     bool rightName(const char* name, char (&out)[96])
     {
         const char* s = stem(name);
+        if (shaddarNur(s, out) || sixthOfPlace(s, out))
+        {
+            return true;
+        }
         if (const Rename* r = renameOf(s))
         {
             std::snprintf(out, sizeof(out), "%s%s", kPrefix, r->right);
@@ -215,7 +302,8 @@ namespace
                 return id;
             }
         }
-        return g_origSoundId(name);
+        const uint32_t id = g_origSoundId(name);
+        return id || !name || !otherOfFamily(stem(name), right) ? id : g_origSoundId(right);
     }
 
     // A companion's line at a place is followed at once by the hero's (the companion's queue runs the hero's line at
@@ -233,9 +321,47 @@ namespace
     ULONGLONG g_companionUntil = 0;     // GetTickCount64 at which the companion's line ends
     std::optional<PendingLine> g_pending;
 
+    // One line by name plays at a time, and a new one stops it: a remark or a battle cry of the hero cut off whoever was
+    // telling a quest. The words of a quest (the scripts' names begin so) are heard out now.
+    bool questWords(const char* stem)
+    {
+        return _strnicmp(stem, "HQ_", 3) == 0 || _strnicmp(stem, "NPC", 3) == 0 || _strnicmp(stem, "DQ_", 3) == 0 ||
+            (std::toupper(static_cast<unsigned char>(stem[0])) == 'R' && std::isdigit(static_cast<unsigned char>(stem[1])) &&
+                std::isdigit(static_cast<unsigned char>(stem[2])));
+    }
+    // The heroes' own remarks and cries: "<family>...<class>", and none of the scripts' lines "SC<class>_AUDIO_...".
+    bool heroRemark(const char* stem)
+    {
+        constexpr const char* kClasses[] = {"_GLAD", "_SERA", "_HELF", "_DELF", "_VAMP", "_REALVAMP", "_MAGE", "_DEMON", "_DWARF"};
+        if (_strnicmp(stem, "HQ_", 3) == 0 || _strnicmp(stem, "SC", 2) == 0 || _strnicmp(stem, "SFX_LOC", 7) == 0)
+        {
+            return false;
+        }
+        const size_t length = std::strlen(stem);
+        for (const char* c : kClasses)
+        {
+            const size_t l = std::strlen(c);
+            if (length > l && _stricmp(stem + length - l, c) == 0)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+    // The voice of the line by name that plays (cMSS +0xB7E0), -1 if none does.
+    int16_t lineVoice(void* sound)
+    {
+        return *reinterpret_cast<const int16_t*>(static_cast<const uint8_t*>(sound) + 0xB7E0);
+    }
+    bool g_questWords = false;      // the last line taken was a quest's
+
     uint32_t __fastcall playLine(void* sound, void* edx, const char* name, uint32_t a, uint32_t speaker, uint32_t b)
     {
         const char* s = name ? stem(name) : "";
+        if (g_questWords && lineVoice(sound) != -1 && heroRemark(s))
+        {
+            return 0;
+        }
         if (heroLineAtPlace(s))
         {
             std::lock_guard lock(g_lineMutex);
@@ -247,6 +373,10 @@ namespace
         }
         const uint32_t result = g_origPlayLine(sound, edx, name, a, speaker, b);
         const Rename* r = renameOf(s);
+        if (result & 0xFF)
+        {
+            g_questWords = questWords(s);
+        }
         if ((result & 0xFF) && (r ? r->hundredths != 0 : !std::strstr(s, "_SFX")))
         {
             // The companion's line, or another line that stopped it.
@@ -256,9 +386,15 @@ namespace
         return result;
     }
 
+    void (*g_afterUpdate)(void* sound) = nullptr;
+
     void __fastcall update(void* sound, void* edx, float seconds)
     {
         g_origUpdate(sound, edx, seconds);
+        if (g_afterUpdate)
+        {
+            g_afterUpdate(sound);
+        }
         std::optional<PendingLine> due;
         {
             std::lock_guard lock(g_lineMutex);
@@ -272,6 +408,39 @@ namespace
             g_origPlayLine(due->sound, nullptr, due->name.c_str(), due->a, due->speaker, due->b);
         }
     }
+}
+
+uint32_t SoundNames::id(const char* name)
+{
+    if (!g_origSoundId || !name)
+    {
+        return 0;
+    }
+    char full[96];
+    std::snprintf(full, sizeof(full), "%s%s", kPrefix, stem(name));
+    const uint32_t id = g_origSoundId(full);
+    char right[96];
+    return id || !rightName(full, right) ? id : g_origSoundId(right);
+}
+
+bool SoundNames::known(const char* name)
+{
+    return id(name) != 0;
+}
+
+bool SoundNames::lineSounds(void* sound)
+{
+    return lineVoice(sound) != -1;
+}
+
+bool SoundNames::play(void* sound, const char* name, uint32_t a, uint32_t speaker)
+{
+    return g_origPlayLine && (playLine(sound, nullptr, name, a, speaker, 0) & 0xFF) != 0;
+}
+
+void SoundNames::onUpdate(void (*callback)(void* sound))
+{
+    g_afterUpdate = callback;
 }
 
 void SoundNames::install()

@@ -2,7 +2,7 @@
 #include <windows.h>
 
 // [Game] CastKey: one key (or a mouse button) that uses the selected combat art or spell at the cursor, as the right
-// mouse button does; held, it goes on as the button does.
+// mouse button does: once for each press.
 namespace CastKey
 {
     void install();

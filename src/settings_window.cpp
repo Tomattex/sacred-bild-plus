@@ -443,7 +443,7 @@ namespace
                 L"that key, the two swap. Esc changes nothing, Backspace brings the game's own key back, Delete takes the key away.");
         ui.group(L"Fighting");
         ui.key(L"Use the combat art:", {L"Game", L"CastKey"}, KeyNames::name(KeyNames::parse(Config::game.castKey)), 0)
-            .tip(L"Uses the selected combat art or spell where the cursor is, as the right mouse button does; held, it goes on.");
+            .tip(L"Uses the selected combat art or spell where the cursor is, as the right mouse button does: once for each press.");
         key(L"Attack without moving:", L"StandStill").tip(L"While it is held. Ctrl goes on doing this too.");
         slots(L"Combat arts:", {L"Art1", L"Art2", L"Art3", L"Art4", L"Art5"});
         slots(L"Weapons:", {L"Weapon1", L"Weapon2", L"Weapon3", L"Weapon4", L"Weapon5"});
@@ -716,7 +716,7 @@ namespace
             .tip(L"In network games, the other heroes' names over them all the time, not only while Alt is held.");
         ui.combo(L"Low life warning at:", {kGameCfg, L"WARNING_LEVEL"}, {10, 15, 20, 25, 30, 40, 50},
               gameValue(game, L"WARNING_LEVEL", 25), [](int n) { return n == 25 ? trf(L"{} % (original)", n) : Fmt::format(L"{} %", n); })
-            .tip(L"The screen flashes red while the hero's life is below this share of its maximum.");
+            .tip(L"The screen flashes red once as the hero's life falls below this share of its maximum.");
         ui.check(L"Damage icons on the weapon slots", {kGameCfg, L"TASKBAR_ICONS"}, gameValue(game, L"TASKBAR_ICONS", 1) != 0)
             .tip(L"Small icons under the weapon slots of the taskbar for the kinds of damage each does: physical, fire, magic, "
                  L"poison.");

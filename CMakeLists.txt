@@ -107,6 +107,8 @@ set(DDRAW_SOURCES
   src/game/quest_item_names.cpp
   src/game/quest_runes.cpp
   src/game/quest_scripts.cpp
+  src/game/notices.cpp
+  src/game/script_edits.cpp
   src/game/quest_spawns.cpp
   src/game/script_state.cpp
   src/game/spawn_sides.cpp
@@ -118,6 +120,7 @@ set(DDRAW_SOURCES
   src/game/mounted_teleport.cpp
   src/game/region_kills.cpp
   src/game/save_buffer.cpp
+  src/game/voice_events.cpp
   src/game/voice_lines.cpp
   src/game/sound_names.cpp
   src/game/collect_button.cpp
@@ -206,6 +209,7 @@ set(DDRAW_SOURCES
   src/game/resolution.cpp
   src/game/screenshot.cpp
   src/game/text_edit.cpp
+  src/game/text_fixes.cpp
   src/game/ui_draw.cpp
   src/game/lobby_select.cpp
   src/game/version_label.cpp

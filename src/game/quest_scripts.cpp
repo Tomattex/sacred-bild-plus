@@ -1,5 +1,6 @@
 #include "game/quest_scripts.h"
 
+#include "game/script_edits.h"
 #include "game/script_state.h"
 #include "log.h"
 #include "patch.h"
@@ -186,6 +187,24 @@ namespace
             {
                 LOG("Quest scripts: Vladimir offers Panem et Circenses again");
                 *var = kOffered;
+            }
+            return kGoOn;
+        }
+
+        // Jacquaire (quest 9006): once he is escorted out of the forest, only a box of six cells there makes him come to
+        // Braverock, where he has two quests more. Any region that the hero enters does it now.
+        constexpr int32_t kEscorted = 1 << 11, kNext = 1 << 14 | 1 << 15;
+        if (_strnicmp(name, "Region", 6) == 0 && strnlen(name, sizeof(Function::name)) > 11 &&
+            _stricmp(name + strnlen(name, sizeof(Function::name)) - 5, "Enter") == 0)
+        {
+            const int32_t* goodies = ScriptState::var("goodies");
+            if (goodies && (*goodies & kEscorted) && !(*goodies & (kNext | 1 << ScriptEdits::kJacquaireCame)))
+            {
+                constexpr unsigned kCall = 22;
+                if (ScriptEdits::run(ScriptEdits::record(kCall, ScriptEdits::text("OMO9006rg6_goodie1_waldrand"))))
+                {
+                    LOG("Quest scripts: Jacquaire waits in Braverock");
+                }
             }
             return kGoOn;
         }

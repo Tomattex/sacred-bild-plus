@@ -83,6 +83,9 @@ It's AI-assisted, as you'd expect.
 - Six quests no longer get stuck: the dying soldier in the desert, the scroll of Mhic'Dar-Mon, the Spider Monster of
   Moorbrook, Remembrance, the Magical Thistle and Panem et Circenses.
 - Quests no longer reward you with runes of another class.
+- The quest log tells lost quests from completed ones, and the farmer Thomas in Underworld and Jacquaire in Braverock
+  appear, so their quests can be played.
+- Two statues of power and two chests that did nothing now work.
 - Thieves and brigands no longer turn friendly after the great battles.
 - Five or more followers no longer crash the game or silence the low health alarm.
 - Items in a blacksmith's sockets are no longer lost when you take another one out.
@@ -102,6 +105,9 @@ It's AI-assisted, as you'd expect.
 - The glow of a corpse that vanishes shows on the corpse, not on your hero or companions.
 - Hotkeys work on any keyboard layout.
 - Sounds that never played now play, and the hero's remarks about armor, weapons and regions are correct.
+- Dozens of recorded voices that the game never used can be heard, among them the Dwarf's and the Daemon's comments on
+  places, hired companions, taverns, bosses and the last fights.
+- Misspelt names and words in the English texts are corrected.
 - Claws and gloves show their full damage.
 - Volume sliders apply immediately, and Cancel reverts them.
 - The Collect button no longer stays pressed, and the quest log shows a quest's tenth line.

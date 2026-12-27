@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased
+
+### SacredBild
+
+- In Underworld, the farmer Thomas appears and offers you his quest, The Farmer's First Prank. The original game never
+  found him because of a stray quote in a name.
+- The quest log no longer calls a quest completed that you have just lost. This was so in Goods Messenger, The Plans of the
+  Brotherhood, The Gallows of Hedgenton, The Camp of the Undead and Glubba-Jar.
+- Captain Pigface is only dead in your log once you have killed him, and Ancarian Snow is no longer called completed after
+  24 hours while it still runs. The soldiers of that quest attack now, as the quest says.
+- Arachnophobia gets its "completed" line when you win it on a second try.
+- You have the full seven days to save the accused of Hedgenton from the moment you take the quest.
+- Jacquaire comes to Braverock whichever way you leave the forest after his escort, so his next two quests are not lost.
+- Two statues of power in Underworld give their own blessing, and two chests that were always empty hold something.
+- Many recorded voices that the game never played can be heard: the first talks of the Dwarf's and the Daemon's
+  campaigns, lines of the Underworld story, companions who refuse to leave their region, the last words of Shaddar and
+  Anducar, and what your hero says at the end of the story.
+- The Dwarf and the Daemon comment on fifty places of the world, refuse quests aloud, and notice fleeing foes and
+  deserters, as the other heroes do.
+- Your hero is glad about a finished quest, says something on entering a tavern, has words of its own for bosses, and
+  tells you when your weapon does little to the undead.
+- Hired companions answer when you click on them or give them a weapon, and the Combat Master says so when an item does
+  not belong where you put it.
+- A dark elf's talk with Romata and Shaddar's talk in Underworld now have the voices that match their texts.
+- Your hero no longer interrupts somebody who tells you about a quest, and no longer stays silent at some remarks whose
+  sound was missing.
+- A message tells you when an enemy is too close for your hero to talk to somebody.
+- In the English texts, places and people keep the same name everywhere, and a dozen misspelt words are corrected.
+- The launcher's tips for the cast key and the low life warning say what they really do.
+
 ## 0.7.0
 
 ### SacredBild
