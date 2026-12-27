@@ -357,6 +357,16 @@ void Ui::Banner::render(HDC dc, int width, int height)
     DeleteDC(mem);
 }
 
+void Ui::Banner::caption(std::wstring caption)
+{
+    m_caption = std::move(caption);
+    if (m_bitmap)
+    {
+        DeleteObject(m_bitmap);
+        m_bitmap = nullptr;
+    }
+}
+
 void Ui::Banner::paint(HDC dc, const RECT& rect)
 {
     const int width = rect.right - rect.left, height = rect.bottom - rect.top;

@@ -1,6 +1,7 @@
 #include "game/movie.h"
 #include "game/device_proxy.h"
 #include "game/frame_hooks.h"
+#include "game/freeze_watch.h"
 #include "game/sacred_addr.h"
 #include "game/ui_canvas.h"
 #include "config/ddraw.h"
@@ -951,6 +952,7 @@ namespace
     int __fastcall hookPlayVideo(void* self, void* edx, IDirectDraw* ddraw, IDirectDrawSurface* primary, IUnknown* stream,
         int w, int h)
     {
+        const FreezeWatch::Movie noFrames;
         if (MovieFile* file = asMovieFile(stream))
         {
             return play(self, ddraw, primary, *file);

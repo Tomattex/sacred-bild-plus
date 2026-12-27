@@ -1,5 +1,6 @@
 #include "ui/form.h"
 #include "ui/form_res.h"
+#include "ui/translate.h"
 #include "input/gamepad.h"
 #include "log.h"
 
@@ -87,6 +88,12 @@ namespace
             CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, face);
     }
 
+    // Palatino, in for the game's own hands, is too thin for them.
+    int displayWeight(const std::wstring& face)
+    {
+        return face == L"Palatino Linotype" ? FW_SEMIBOLD : FW_NORMAL;
+    }
+
     // Text sizes in dialog units of the form's font (the body face at kFontSize).
     class Metrics
     {
@@ -125,7 +132,7 @@ namespace
         // In `face` at `percent` of the form font's size, still in the form font's dialog units.
         int width(const std::wstring& text, const std::wstring& face, int percent) const
         {
-            const HFONT font = createFont(-MulDiv(MulDiv(kFontSize, 96, 72), percent, 100), face.c_str(), FW_NORMAL);
+            const HFONT font = createFont(-MulDiv(MulDiv(kFontSize, 96, 72), percent, 100), face.c_str(), displayWeight(face));
             const HGDIOBJ old = SelectObject(m_dc, font);
             SIZE size = {};
             GetTextExtentPoint32W(m_dc, text.c_str(), static_cast<int>(text.size()), &size);
@@ -552,6 +559,16 @@ namespace
             GetWindowRect(edit, &r);
             OffsetRect(&r, -r.left, -r.top);
             frame(dc, r, always ? kSteel : !IsWindowEnabled(edit) ? kSteelDeep : GetFocus() == edit ? kSteelLight : kSteelDark);
+            // Themed, the border is two pixels wide: the inner one showed what was there before.
+            RECT inside;
+            GetClientRect(edit, &inside);
+            MapWindowPoints(edit, nullptr, reinterpret_cast<POINT*>(&inside), 2);
+            RECT outside;
+            GetWindowRect(edit, &outside);
+            for (LONG in = 1; in < inside.left - outside.left; ++in)
+            {
+                frame(dc, {in, in, r.right - in, r.bottom - in}, always || IsWindowEnabled(edit) ? kInput : kPanel);
+            }
             ReleaseDC(edit, dc);
             return 0;
         }
@@ -698,7 +715,7 @@ namespace Ui
 
 Ui::Control& Ui::Control::tip(std::wstring text)
 {
-    m_tip = std::move(text);
+    m_tip = tr(text);
     return *this;
 }
 
@@ -729,9 +746,27 @@ Ui::Control& Ui::Control::digits()
     return *this;
 }
 
+Ui::Control& Ui::Control::named(const wchar_t* name)
+{
+    m_name = name;
+    return *this;
+}
+
+Ui::Control& Ui::Control::strong()
+{
+    m_strong = true;
+    return *this;
+}
+
+Ui::Control& Ui::Control::hidden()
+{
+    m_hidden = true;
+    return *this;
+}
+
 void Ui::Form::page(const wchar_t* title)
 {
-    m_pages.push_back({title});
+    m_pages.push_back({tr(title)});
     column();
 }
 
@@ -745,7 +780,7 @@ void Ui::Form::column()
 
 void Ui::Form::group(const wchar_t* title)
 {
-    m_pages.back().columns.back().blocks.push_back({title});
+    m_pages.back().columns.back().blocks.push_back({tr(title)});
     m_sameLine = false;
     m_indent = 0;
 }
@@ -811,7 +846,7 @@ Ui::Control& Ui::Form::check(const wchar_t* text, Key key, bool value)
 {
     Control control;
     control.m_type = Control::Type::Check;
-    control.m_text = text;
+    control.m_text = tr(text);
     control.m_key = key;
     control.m_initial = value ? control.m_on : control.m_off;
     return add(std::move(control));
@@ -821,12 +856,16 @@ Ui::Control& Ui::Form::combo(const wchar_t* label, Key key, std::vector<Choice> 
 {
     if (std::ranges::none_of(choices, [&](const Choice& c) { return c.value == value; }))
     {
-        choices.push_back({L"Custom (" + value + L")", value});
+        choices.push_back({trf(L"Custom ({})", value), value});
     }
     Control control;
     control.m_type = Control::Type::Combo;
-    control.m_text = label ? label : L"";
+    control.m_text = label ? tr(label) : L"";
     control.m_key = key;
+    for (Choice& choice : choices)
+    {
+        choice.text = tr(choice.text);
+    }
     control.m_choices = std::move(choices);
     control.m_initial = value;
     return add(std::move(control));
@@ -850,7 +889,7 @@ Ui::Control& Ui::Form::edit(const wchar_t* label, Key key, const std::wstring& v
 {
     Control control;
     control.m_type = Control::Type::Edit;
-    control.m_text = label ? label : L"";
+    control.m_text = label ? tr(label) : L"";
     control.m_key = key;
     control.m_initial = value;
     return add(std::move(control));
@@ -860,7 +899,7 @@ Ui::Control& Ui::Form::label(const wchar_t* text)
 {
     Control control;
     control.m_type = Control::Type::Label;
-    control.m_text = text;
+    control.m_text = tr(text);
     return add(std::move(control));
 }
 
@@ -868,7 +907,7 @@ Ui::Control& Ui::Form::text(const wchar_t* text)
 {
     Control control;
     control.m_type = Control::Type::Text;
-    control.m_text = text;
+    control.m_text = tr(text);
     return add(std::move(control));
 }
 
@@ -876,15 +915,15 @@ Ui::Control& Ui::Form::button(const wchar_t* text, std::function<void(Form&)> cl
 {
     Control control;
     control.m_type = Control::Type::Button;
-    control.m_text = text;
+    control.m_text = tr(text);
     control.m_click = std::move(click);
     return add(std::move(control));
 }
 
 void Ui::Form::buttons(const wchar_t* ok, const wchar_t* cancel)
 {
-    m_ok = ok;
-    m_cancel = cancel;
+    m_ok = tr(ok);
+    m_cancel = tr(cancel);
 }
 
 void Ui::Form::icons(HICON big, HICON small)
@@ -1354,6 +1393,10 @@ void Ui::Form::init(HWND dlg)
     for (Control& c : m_controls)
     {
         write(c, c.m_current);
+        if (c.m_hidden)
+        {
+            ShowWindow(c.m_hwnd, SW_HIDE);
+        }
     }
     for (int i = 0; i < 2; ++i)
     {
@@ -1389,7 +1432,7 @@ void Ui::Form::createFonts()
         }
     }
     const auto base = reinterpret_cast<HFONT>(SendMessageW(m_dlg, WM_GETFONT, 0, 0));
-    const int weight = m_display == L"Palatino Linotype" ? FW_SEMIBOLD : FW_NORMAL;
+    const int weight = displayWeight(m_display);
     m_headingFont = scaledFont(base, m_display, kHeadingPercent, weight);
     m_navFont = scaledFont(base, m_display, kNavPercent, weight);
     m_buttonFont = scaledFont(base, m_display, kButtonPercent, weight);
@@ -1570,7 +1613,8 @@ HBRUSH Ui::Form::colors(UINT msg, HDC dc, HWND control) const
     {
         const auto at = std::ranges::find_if(m_controls, [&](const Control& c) { return c.m_hwnd == control || c.m_label == control; });
         const bool dim = at != m_controls.end() && (at->m_dim || (at->m_type == Control::Type::Text && at->m_hwnd == control));
-        SetTextColor(dc, !IsWindowEnabled(control) || dim ? kTextDim : kText);
+        const bool strong = at != m_controls.end() && at->m_strong;
+        SetTextColor(dc, strong ? kGold : !IsWindowEnabled(control) || dim ? kTextDim : kText);
         SetBkColor(dc, kPanel);
         return m_panel;
     }
@@ -2174,6 +2218,75 @@ void Ui::Form::choices(const wchar_t* section, const wchar_t* name, std::vector<
     set(section, name, value);
 }
 
+void Ui::Form::say(const wchar_t* name, const std::wstring& text)
+{
+    for (Control& c : m_controls)
+    {
+        if (c.m_name == name)
+        {
+            c.m_text = text;
+            if (c.m_hwnd)
+            {
+                SetWindowTextW(c.m_hwnd, text.c_str());
+                RECT area{};
+                GetWindowRect(c.m_hwnd, &area);
+                const HWND parent = GetParent(c.m_hwnd);
+                MapWindowPoints(nullptr, parent, reinterpret_cast<POINT*>(&area), 2);
+                InvalidateRect(parent, &area, TRUE);
+            }
+        }
+    }
+}
+
+std::wstring Ui::Form::displayLetters() const
+{
+    std::wstring texts = m_ok + m_cancel;
+    for (const Page& page : m_pages)
+    {
+        texts += page.title;
+        for (const Column& column : page.columns)
+        {
+            for (const Block& block : column.blocks)
+            {
+                texts += block.title;
+            }
+        }
+    }
+    for (const Control& c : m_controls)
+    {
+        texts += c.m_type == Control::Type::Button ? c.m_text : L"";
+    }
+    std::wstring out;
+    for (const wchar_t c : texts)
+    {
+        if (c > 0x7E && out.find(c) == std::wstring::npos)
+        {
+            out += c;
+        }
+    }
+    return out;
+}
+
+void Ui::Form::reveal(const wchar_t* name)
+{
+    for (Control& c : m_controls)
+    {
+        if (c.m_name == name)
+        {
+            c.m_hidden = false;
+            if (c.m_hwnd)
+            {
+                ShowWindow(c.m_hwnd, SW_SHOWNA);
+            }
+        }
+    }
+}
+
+void Ui::Form::whileShown(std::function<void(Form&)> tick)
+{
+    m_tick = std::move(tick);
+}
+
 void Ui::Form::dropped(std::function<void(Form&, const std::wstring& path)> drop)
 {
     m_drop = std::move(drop);
@@ -2334,6 +2447,10 @@ INT_PTR CALLBACK Ui::Form::dialogProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
         if (!page && wp == kGamepadTimer)
         {
             form->gamepad();
+            if (form->m_dlg && form->m_tick)
+            {
+                form->m_tick(*form);
+            }
             return TRUE;
         }
         break;

@@ -94,3 +94,4 @@ profiler (`[Debug] Profiler`).
 
 When the game or its gameserver crashes, a minidump goes next to the exe (`SacredBild-crash-*.dmp`,
 `SacredBild-server-crash-*.dmp`; `[Debug] CrashDump`) and the log names the exception and where it happened.
+When it hangs instead, a small one of the hanging process goes there too (`SacredBild-freeze-*.dmp`, `freeze_watch.cpp`).

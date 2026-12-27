@@ -1,18 +1,26 @@
 # Configuration (`SacredBild.ini`)
 
-Before the game starts, a settings window offers the settings below with tooltips, on six pages: Display
+Before the game starts, a settings window offers the settings below with tooltips, on eight pages: Display
 (resolution, display mode, frame rate, camera, screenshots), Graphics (renderer, antialiasing, texture filtering, GPU
-work, the DirectDraw files), Interface (UI size, mouse and controller, HUD layout `[UI.Layout]`), Game, Network and
-Advanced (tuning and diagnostics; the controller's buttons are set in game). Game has the game's own settings that its
+work, the DirectDraw files), Interface (UI size, mouse and controller, HUD layout `[UI.Layout]`), Game, Language, Network,
+Help and Advanced (tuning and diagnostics; the controller's buttons are set in game). Game has the game's own settings that its
 Options window leaves out, which live in its `Settings.cfg`: the potion buttons (`SHOWPOTIONS`), weapon and combat art
 slots together (`COMBINE_SLOTS`), item names in their kind's color (`UNIQUE_COLOR`), heroes' names without Alt
 (`SHOW_HEROINFO`), the low life warning (`WARNING_LEVEL`), screen shake (`SCREEN_QUAKE`), the message lines over the
-world (`CHAT_LINES`, `CHAT_DELAY`, `CHAT_ALPHA`) and new heroes' default skills (`DEFAULT_SKILLS`). It is drawn like the game's menus, with the game's
+world (`CHAT_LINES`, `CHAT_DELAY`, `CHAT_ALPHA`), new heroes' default skills (`DEFAULT_SKILLS`), the nights
+(`NIGHT_DARKNESS`: 0 to 100, higher is brighter), the damage icons on the weapon slots (`TASKBAR_ICONS`), the panel of the
+enemy under the cursor (`SHOW_ENEMYINFO`) and smooth letters (`FONTAA`). It is drawn like the game's menus, with the game's
 own logo (`readme\Gold.jpg`) and typefaces (`font\CAROLING.TTF`, `font\ANTQS__.TTF`, used for the window only;
 the title in type and Palatino Linotype where they are missing). Play saves the changed ones to `SacredBild.ini`
 (the Game page's to `Settings.cfg`);
 Exit quits. "Don't show this window again" sets `[Launcher] HideSettingsWindow=1`; holding Shift as the game starts
 shows it anyway.
+
+The Help page says what is wrong with the install (missing files, no right to write, Windows' compatibility mode, other DLLs
+in the folder) and packs a report: the logs, the settings and the two newest dumps in a zip on the desktop, without the
+network settings of `Settings.cfg`, and with the account, passwords, CD keys, the names of the Windows user and the PC,
+`Hosts`, `Matchmaker` and IP addresses replaced (passwords and keys also in the dumps). The Network page's firewall button
+reads the rules of Windows' firewall for `gameserver.exe` and the game; it changes none.
 
 A controller works the window too: the D-pad or left stick moves between the settings (left and right change a list's
 value; right from a page name goes into its page, left from a page's first column back to its name), A ticks a box,
@@ -22,6 +30,8 @@ Start is Play. Text fields need the keyboard.
 | Section | Key | Default | Meaning |
 |---|---|---|---|
 | Launcher | HideSettingsWindow | 0 | 1 = no settings window before the game starts; holding Shift as the game starts shows it anyway. |
+| Launcher | Language | | The settings window's language: `EN`, `ES`, or empty for the one Windows is in. |
+| Launcher | CheckUpdates | 1 | While the settings window shows, ask GitHub for the latest release of SacredBild+ and say so if it is newer. Nothing about you or the game is sent. |
 | Display | Width, Height | 0 | Render resolution; 0 = desktop. 1024x768 = unpatched game. |
 | Display | Mode | Borderless | `Borderless` = a frameless window over the whole monitor; a `Width` x `Height` other than the monitor's is stretched to it. `Fullscreen` = exclusive: the display switches to `Width` x `Height` (Direct3D 9 backend; a size that is no display mode falls back to `Borderless`). `Windowed` = a framed window whose client area is `Width` x `Height`. |
 | Display | Resizable | 1 | A window with a frame can be resized and "maximized" (the largest window of the picture's proportions in the work area). The game keeps its resolution; the picture is stretched to the window. See [Display](Display.md#resizable-window). Only with `Mode=Windowed`, not in automation runs. |
@@ -101,7 +111,7 @@ Start is Play. Text fields need the keyboard.
 | Debug | ProfilerIntervalUs | 500 | Sampling interval. |
 | Debug | NetTrace | 0 | A timeline of connecting to the lobby or a gameserver in `SacredBild.log` (`NetTrace:` lines): each connection's connect, sends and receives (size, TinCat's message header) and close, for a minute after each connect the messages the game handles (type, size) and the flags it starts a joined game on, and the game's loops that wait 100 ms or more (Sleep). With `D3DStats` every hitch is logged, not only the first five. |
 | Debug | UiTrace | 0 | Scroll Lock logs one UI frame's draws (`UiTrace:` lines: position, UI frame, calling game code) and popups set during the next 5 s. |
-| Debug | CrashDump | 1 | Minidump next to the exe on a crash: 0 = off, 1 = stacks and the memory they point to (small), 2 = all memory (for the game's globals; hundreds of MB). |
+| Debug | CrashDump | 1 | Minidump next to the exe on a crash, and a small one (`SacredBild-freeze-*.dmp`) when no frame came for 30 seconds or the window answered nothing for 60: 0 = off, 1 = stacks and the memory they point to (small), 2 = all memory (for the game's globals; hundreds of MB). |
 | Debug | SkinCheck | 0 | Compares Granny's CPU skinning of characters with per-vertex bone weights rebuilt from its meshes (`Skin check:` lines every 10 s): groundwork for skinning on the GPU. |
 | Debug | AnimationCheck | 0 | With `AnimationThreads`: every 2 s the controls are sampled and the skeletons posed on one thread and on the threads from the same state and compared (`Animation threads:` lines); a difference keeps that walk on one thread. |
 | Debug | MovieFallback | 0 | Movies always through the fallback (DirectShow into a system memory surface), as without the Media Engine. |

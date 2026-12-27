@@ -3,6 +3,7 @@
 #include "fmt.h"
 #include "log.h"
 #include "settings_cfg.h"
+#include "ui/translate.h"
 
 #include <shlobj.h>
 
@@ -16,6 +17,7 @@
 #include <string_view>
 
 namespace fs = std::filesystem;
+using namespace std::string_view_literals;
 
 namespace
 {
@@ -258,7 +260,7 @@ namespace
             if (SUCCEEDED(CoCreateInstance(CLSID_ProgressDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&m_dialog))))
             {
                 m_dialog->SetTitle(L"SacredBild");
-                m_dialog->SetLine(1, L"Copying the voices...", FALSE, nullptr);
+                m_dialog->SetLine(1, Ui::tr(L"Copying the voices..."), FALSE, nullptr);
                 m_dialog->StartProgressDialog(owner, nullptr, PROGDLG_MODAL | PROGDLG_NOMINIMIZE, nullptr);
             }
         }
@@ -299,12 +301,12 @@ namespace
         const uint32_t count = soundCount(language), ownCount = soundCount(own);
         if (!count)
         {
-            error = Fmt::format(L"{} is not a sound file of Sacred.", language.wstring());
+            error = Ui::trf(L"{} is not a sound file of Sacred.", language.wstring());
             return false;
         }
         if (count != ownCount)
         {
-            error = Fmt::format(L"{} has {} sounds, the game's own has {}: they don't belong together.", language.wstring(), count,
+            error = Ui::trf(L"{} has {} sounds, the game's own has {}: they don't belong together.", language.wstring(), count,
                 ownCount);
             return false;
         }
@@ -316,7 +318,7 @@ namespace
         if (!in.read(reinterpret_cast<char*>(index.data()), static_cast<std::streamsize>(indexSize)) ||
             !ownIn.read(reinterpret_cast<char*>(ownIndex.data()), static_cast<std::streamsize>(indexSize)))
         {
-            error = L"The sound files end too early.";
+            error = Ui::tr(L"The sound files end too early.");
             return false;
         }
         std::error_code failed;
@@ -329,7 +331,7 @@ namespace
         const auto space = fs::space(target.parent_path(), failed);
         if (!failed && space.available < total + (64u << 20))
         {
-            error = Fmt::format(L"The voices need {} MB on the game's drive, and there are {} MB left.", total >> 20,
+            error = Ui::trf(L"The voices need {} MB on the game's drive, and there are {} MB left.", total >> 20,
                 space.available >> 20);
             return false;
         }
@@ -346,7 +348,7 @@ namespace
                 const auto part = static_cast<std::streamsize>(std::min<uint64_t>(bytes, buffer.size()));
                 if (!from.read(buffer.data(), part) || !out.write(buffer.data(), part))
                 {
-                    error = Fmt::format(L"The voices couldn't be written to {}.", target.wstring());
+                    error = Ui::trf(L"The voices couldn't be written to {}.", target.wstring());
                     return false;
                 }
                 bytes -= static_cast<uint64_t>(part);
@@ -383,7 +385,7 @@ namespace
         out.close();
         if (!out)
         {
-            error = Fmt::format(L"The voices couldn't be written to {}.", target.wstring());
+            error = Ui::trf(L"The voices couldn't be written to {}.", target.wstring());
             return false;
         }
         return true;
@@ -488,9 +490,13 @@ LanguageFiles::Merged LanguageFiles::merge(const Bytes& language, const Bytes& o
         }
         else
         {
+            // Texts nobody had written yet when the file was made are marked "+++EMPTY+++" (1.x has some of Underworld's).
+            const auto empty = [](std::wstring_view text) { return text.starts_with(L"+++EMPTY+++") || text.find_first_not_of(L" \0"sv) == text.npos; };
+            const bool unwritten = empty(a[i].text) && !empty(b[j].text);
             const bool fits = conversions(a[i].text) == conversions(b[j].text);
-            all.push_back(fits ? a[i] : b[j]);
-            merged.otherArguments += fits ? 0 : 1;
+            all.push_back(fits && !unwritten ? a[i] : b[j]);
+            merged.fromOwn += unwritten ? 1 : 0;
+            merged.otherArguments += fits || unwritten ? 0 : 1;
             ++i;
             ++j;
         }
@@ -622,7 +628,7 @@ bool LanguageFiles::find(const std::wstring& path, Pack& pack, std::wstring& err
         {
             if (!unpack(path, pack.temporary))
             {
-                error = Fmt::format(L"{} couldn't be unpacked. Unpack it yourself and pick its folder.", path);
+                error = Ui::trf(L"{} couldn't be unpacked. Unpack it yourself and pick its folder.", path);
                 discard(pack);
                 return false;
             }
@@ -657,7 +663,7 @@ bool LanguageFiles::find(const std::wstring& path, Pack& pack, std::wstring& err
     }
     if (pack.texts.empty() && pack.speech.empty())
     {
-        error = Fmt::format(L"There are no texts (global.res) and no voices (sound.pak) of Sacred in {}.", path);
+        error = Ui::trf(L"There are no texts (global.res) and no voices (sound.pak) of Sacred in {}.", path);
         discard(pack);
         return false;
     }
@@ -693,7 +699,7 @@ bool LanguageFiles::install(const Pack& pack, const std::wstring& gameDir, const
         if (failed)
         {
             fs::remove(part, failed);
-            error = Fmt::format(L"{} couldn't be replaced. Is the game running?", speech.wstring());
+            error = Ui::trf(L"{} couldn't be replaced. Is the game running?", speech.wstring());
             return false;
         }
         LOG("Language files: voices for {} written", code);
@@ -711,7 +717,7 @@ bool LanguageFiles::install(const Pack& pack, const std::wstring& gameDir, const
         out.close();
         if (!out)
         {
-            error = Fmt::format(L"The texts couldn't be written to {}.", target.wstring());
+            error = Ui::trf(L"The texts couldn't be written to {}.", target.wstring());
             return false;
         }
         for (const std::wstring& font : pack.fonts)

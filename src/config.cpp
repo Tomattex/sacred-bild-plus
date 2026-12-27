@@ -165,6 +165,8 @@ void ConfigFile::load(const std::wstring& gameDir)
     const std::wstring ini = gameDir + L"\\SacredBild.ini";
     g_iniPath = ini;
     Config::launcher.settingsWindow = !readBool(ini, L"Launcher", L"HideSettingsWindow", false);
+    Config::launcher.language = readString(ini, L"Launcher", L"Language", L"");
+    Config::launcher.checkUpdates = readBool(ini, L"Launcher", L"CheckUpdates", Config::launcher.checkUpdates);
     Config::ddraw.d3d9 = _wcsicmp(readString(ini, L"DDraw", L"Backend", L"d3d9").c_str(), L"chain") != 0;
     Config::ddraw.chain = readString(ini, L"DDraw", L"Chain", Config::ddraw.chain);
     Config::ddraw.d3d9Path = readString(ini, L"DDraw", L"D3D9", L"");

@@ -60,6 +60,11 @@ What the game's code at those addresses does is in [`RE_NOTES.md`](RE_NOTES.md),
 | `src/language_files.*` | Finding, merging and installing a language's files (settings window and game) |
 | `src/game/language.*` | Text and speech files of the game's language |
 | `src/game/language_fonts.*` | A typeface that has the language's letters |
+| `src/font_letters.*` | Which letters a font lacks |
+| `src/ui/translate.*`, `src/ui/spanish.cpp` | The settings window's texts in other languages |
+| `src/install_check.*`, `src/report.*` | The Help page: what is wrong with the install, and the report for a bug report |
+| `src/update_check.*`, `src/firewall.*` | The latest release on GitHub; the rules of Windows' firewall |
+| `src/game/freeze_watch.*` | A dump when the game hangs |
 | `src/game/granny_async.*` | Animation update on a worker thread (`[Render] AsyncAnimation`) |
 | `src/game/granny_parallel.*` | `[Render] AnimationThreads`: Granny's animation controls sampled and its skeletons posed on several threads, split by skeleton |
 | `src/game/granny_mesh.*` | Granny's meshes, bone bindings and influence lists as its deform routine sees them |
@@ -113,6 +118,7 @@ Generated files in the repository, and the checks:
 | `tools/gen_sigs.py` | Writes `src/game/sacred_sigs.inc`, `gameserver_sigs.inc` and `tools/data/addresses.json`: a signature for every address, taken from the English build and accepted only if it matches exactly once in it and in the German one |
 | `tools/gen_res_sites.py` | Writes `src/game/resolution_sites.inc`: the 1024x768 constants to patch, each verified and with a signature |
 | `tools/check_hooks.py` | Checks that every hook declares as many stack arguments as the hooked function pops |
+| `tools/check_translations.py` | Compares the settings window's texts with its translations |
 | `tools/gen_prompts.py` | Writes `src/overlay/prompts.png`: the button prompt atlas, from the [Input Prompts](https://github.com/meritite-union/input-prompts) images (needs Pillow; see the script's header) |
 | `tools/gen_shaders.py` | Writes `src/ddraw9/skin_shaders.inc`, `ground_shaders.inc` and `smaa_shaders.inc`: `skin.hlsl` and `ground.hlsl` compiled to vs_2_0, `smaa.hlsl` to vs_3_0 / ps_3_0 per preset, with `fxc` from the Windows SDK |
 | `tools/sigs.py`, `funcs.py`, `eng.py` | Shared code: signature search, function boundaries and names (`tools/data/functions_eng.tsv`, exported from Ghidra), the English exe |
@@ -156,6 +162,7 @@ Requires Visual Studio 2026 (MSVC, Win32 toolset), CMake 3.25+ and vcpkg with `V
 cmake --preset msvc-x86
 cmake --build --preset release      # -> out/build/msvc-x86/RelWithDebInfo/ddraw.dll
 python tools/check_hooks.py         # checks the hooks against the exe (English, and German if set)
+python tools/check_translations.py  # the settings window's texts in every language
 ```
 
 The DLL is statically linked against the CRT and imports only Windows system DLLs (`d3d9.dll` is loaded at run time).

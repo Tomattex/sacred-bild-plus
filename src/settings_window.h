@@ -9,5 +9,6 @@ namespace SettingsWindow
     bool wanted();
     // Shows it modally (not under the loader lock: from the exe's entry point). Changed settings are written to
     // SacredBild.ini and the settings are read again. False = the player chose Exit.
-    bool show(HMODULE module, const std::wstring& gameDir);
+    // `known`: SacredBild found its way in this sacred.exe.
+    bool show(HMODULE module, const std::wstring& gameDir, bool known);
 }

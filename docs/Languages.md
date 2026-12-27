@@ -35,7 +35,8 @@ the voices.
 ## What the game makes of it
 
 - Texts the file lacks are the exe's own: the first Sacred has 20,480 of Gold's 23,123, the rest is mostly Underworld's.
-  So are the few whose `%` arguments differ from the game's, which the game would print with the wrong values.
+  So are the few whose `%` arguments differ from the game's, which the game would print with the wrong values, and those the
+  file marks as not written yet (`+++EMPTY+++`, 1,795 that Gold does have in the Spanish Sacred 1.8).
 - The game writes in two typefaces, Carolingia (titles) and AntiquaSSK. If the texts often use letters one of them has no
   picture for, it is replaced (`src/game/language_fonts.cpp`) by the first that has them all: the language's own font, Gold's
   CyrillicChancellor for the titles, Palatino Linotype, Georgia or Times New Roman, in a size with lines as high.
@@ -44,3 +45,15 @@ the voices.
 The code also changes a few things in the game: keyboard input for `PL`, IME and line breaking for `JP` and `VC`,
 no status text on the loading screen for `SP`. Savegames store it; loading one saved under another code only logs
 the difference.
+
+## The settings window
+
+The settings window has its own texts: English in the code, and a table per language next to them (`src/ui/spanish.cpp`,
+looked up by `Ui::tr` and `Ui::trf`). It takes Windows' language, or the one set on its Language page (`[Launcher] Language`).
+
+To add one: copy `spanish.cpp`, name its function and code in `src/ui/translate.cpp`, add it to `CMakeLists.txt`, to the list
+on the Language page and to `LANGUAGES` in `tools/check_translations.py`. That script lists what is missing (`--missing`
+prints it as entries to fill in), what the code no longer uses and entries whose `{}` differ.
+
+The titles are drawn in the game's Carolingia, which lacks í, ó, ú and most letters beyond Western Europe's. If a title
+needs one of those, all titles take the face of the other texts, so the Spanish titles do without them.
