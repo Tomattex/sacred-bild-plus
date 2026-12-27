@@ -340,9 +340,8 @@ namespace Ui
                 L"En las partidas en red, los nombres de los otros h\u00E9roes sobre ellos todo el tiempo, no solo "
                 L"mientras mantienes Alt."},
             {L"Low life warning at:", L"Aviso de poca vida al:"},
-            {L"The screen flashes red while the hero's life is below this share of its maximum.",
-                L"La pantalla parpadea en rojo mientras la vida del h\u00E9roe est\u00E1 por debajo de esta parte de su "
-                L"m\u00E1ximo."},
+            {L"The screen flashes red once as the hero's life falls below this share of its maximum.",
+                L"La pantalla parpadea en rojo una vez cuando la vida del h\u00E9roe baja de esta parte de su m\u00E1ximo."},
             {L"Damage icons on the weapon slots", L"\u00CDconos de da\u00F1o en las casillas de armas"},
             {L"Small icons under the weapon slots of the taskbar for the kinds of damage each does: physical, fire, "
                  L"magic, poison.",
@@ -749,10 +748,9 @@ namespace Ui
                 L"juego y Supr la deja sin tecla."},
             {L"Fighting", L"Combate"},
             {L"Use the combat art:", L"Usar el arte de combate:"},
-            {L"Uses the selected combat art or spell where the cursor is, as the right mouse button does; held, "
-                 L"it goes on.",
-                L"Usa el arte de combate o el hechizo elegido donde est\u00E1 el cursor, como el bot\u00F3n derecho "
-                L"del rat\u00F3n; si la mantienes, sigue."},
+            {L"Uses the selected combat art or spell where the cursor is, as the right mouse button does: once for each press.",
+                L"Usa el arte de combate o hechizo elegido donde est\u00E1 el cursor, como el bot\u00F3n derecho del "
+                L"rat\u00F3n: una vez por cada pulsaci\u00F3n."},
             {L"Attack without moving:", L"Atacar sin moverse:"},
             {L"While it is held. Ctrl goes on doing this too.", L"Mientras la mantienes. Ctrl tambi\u00E9n lo sigue haciendo."},
             {L"Combat arts:", L"Artes de combate:"},
