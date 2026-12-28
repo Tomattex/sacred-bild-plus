@@ -7,6 +7,7 @@
 //   - A strike that misses somebody with empty hands whistles through the air; it rang as if it had been parried.
 //   - A door that a quest keeps shut rattles when the hero tries it.
 //   - A rune read.
+//   - The Daemon taking wing (Soaring Daemon), as her other forms.
 //   - Each creature near the hero makes its own noises. The game kept the noise it had rolled for one for the others after it.
 //   - A shot far away is not louder than one beside the hero.
 namespace SoundEvents

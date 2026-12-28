@@ -39,6 +39,25 @@ namespace
         }
     }
 
+    // The Daemon takes wing (ENG 00519AEA: the adder of the effects, 00582D50, thiscall on her stats, eight values: the effect 32h). Her
+    // other forms make an object that sounds, DEMON_CAST; this one makes none.
+    uintptr_t g_wingsCall = 0;
+    Sacred::Thiscall<uint32_t(void* stats, uint32_t kind, uint32_t amount, float value, float seconds, uint32_t key, uint32_t net, uint32_t word,
+        uint32_t forced)> g_addEffect{};
+    uint32_t __fastcall wings(void* stats, void*, uint32_t kind, uint32_t amount, float value, float seconds, uint32_t key, uint32_t net, uint32_t word,
+        uint32_t forced)
+    {
+        constexpr uint32_t kDaemonCast = 2122;
+        const uint32_t added = g_addEffect(stats, kind, amount, value, seconds, key, net, word, forced);
+        const Sacred::cCreature* daemon = nullptr;
+        std::memcpy(&daemon, static_cast<const uint8_t*>(stats) + 4, sizeof(daemon));
+        if (daemon)
+        {
+            playAt(daemon->id, kDaemonCast);
+        }
+        return added;
+    }
+
     // True at most once in so many milliseconds.
     class Rest
     {
@@ -308,8 +327,11 @@ namespace
     constexpr const char* kFist = "6A 00 6A 02 68 F6 01 00 00 E8 ?? ?? ?? ?? 50 E8";
     constexpr const char* kLearned = "E8 ?? ?? ?? ?? 8B C8 E8 ?? ?? ?? ?? 3B C3 0F 84 8F 00 00 00 8B 54 24 10 53 8B 4A 0C 51";
     constexpr const char* kInfoFirst = "89 9C 24 B0 01 00 00 E8 ?? ?? ?? ?? 8B C8 E8 ?? ?? ?? ?? 8B 84 24 F0 00 00 00";
+    constexpr const char* kWings = "6A 32 E8 ?? ?? ?? ?? 8B 4C 24 50 8B 44 24 3C 81 E1 FF FF 00 00";
     const Sig::Entry kSigs[] = {
         {"soundUiSystem", "6A 04 68 CB 00 00 00 6A 09 E8 ?? ?? ?? ?? 8B C8 E8 ?? ?? ?? ?? D9 44 24 1C", 10, Sig::Take::Rel32, &g_sound},
+        {"daemonTakesWing", kWings, 2, Sig::Take::Match, &g_wingsCall},
+        {"effectAdder", kWings, 3, Sig::Take::Rel32, &g_addEffect},
         {"soundPlay", "68 00 00 00 3F 68 00 00 00 3F 6A 00 68 63 1B 00 00 8B CD E8", 20, Sig::Take::Rel32, &g_play},
         {"infoLineFirst", kInfoFirst, 14, Sig::Take::Match, &g_infoCalls[0]},
         {"infoLineSecond", "C7 84 24 B0 01 00 00 01 00 00 00 E8 ?? ?? ?? ?? 8B C8 E8 ?? ?? ?? ?? 8B 84 24 84 00 00 00", 18,
@@ -391,6 +413,8 @@ void SoundEvents::install()
     const bool runes = Patch::redirectCall(g_learnedCall, address(&learnedStub));
     const bool noises = callAt(g_noiseHead, 6, address(&noiseStub));
     const bool shots = callAt(g_curveEnd, 6, address(&curveStub));
+    const bool flight = Patch::redirectCall(g_wingsCall, address(&wings));
+    LOG("Sound events: the Daemon's flight {}", onOff(flight));
     LOG("Sound events: quests {}, the menu {}, cries at spells {}, misses {}, barred doors {}, runes read {}, each creature's "
         "own noises {}, far shots {}", onOff(quests), onOff(menu), onOff(cries), onOff(misses), onOff(doors), onOff(runes),
         onOff(noises), onOff(shots));
