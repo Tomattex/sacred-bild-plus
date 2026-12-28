@@ -135,6 +135,7 @@ set(DDRAW_SOURCES
   src/game/hero_remarks.cpp
   src/game/frame_time.cpp
   src/game/combat_master.cpp
+  src/game/combo_time.cpp
   src/game/demon_illusion.cpp
   src/game/wisp_lights.cpp
   src/game/map_fog.cpp
@@ -151,7 +152,9 @@ set(DDRAW_SOURCES
   src/game/world_map.cpp
   src/game/footsteps.cpp
   src/game/freeze_watch.cpp
+  src/game/art_aim.cpp
   src/game/art_effects.cpp
+  src/game/art_fixes.cpp
   src/game/background_pause.cpp
   src/game/own_text.cpp
   src/game/rune_preview.cpp

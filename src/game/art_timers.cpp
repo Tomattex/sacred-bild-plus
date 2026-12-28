@@ -1,5 +1,6 @@
 #include "game/art_timers.h"
 #include "config/ui.h"
+#include "game/ui_draw.h"
 #include "log.h"
 #include "patch.h"
 #include "sacred/object.h"
@@ -41,6 +42,11 @@ namespace
     constexpr uintptr_t kRegenFactor = 0xEE, kArtRegenFactor = 0xF2;
     constexpr uint16_t kFactorRegenAbility = 0x3FB;
     constexpr uintptr_t kComboSize = 0x26, kComboTotal = 0x1A, kComboSpeed = 0x1E, kComboCharge = 0x22;
+
+    // The combo that runs: its number and the step that comes next, both from 1 on (the hero's +2B4h, +2B3h). They are cleared as the
+    // fourth step begins; the mark (+401h, the combo's number) stays until the hero is done with it.
+    constexpr uintptr_t kComboRuns = 0x2B4, kComboStep = 0x2B3, kComboMark = 0x401, kComboArts = 2, kComboLevels = 0x12;
+    constexpr int kComboSteps = 4;
 
     constexpr uint16_t kFont = 5;                   // the game's serif typeface, 25 high
     constexpr uint32_t kTextColor = 0xFFF0E6C8;
@@ -122,9 +128,59 @@ namespace
         }
     }
 
+    // The running combo's place on the bar.
+    struct Run
+    {
+        int slot = -1, step = 0;                // the step that he makes, from 0 on
+        bool art[kComboSteps] = {};             // the steps that hold one
+    };
+
+    Run runOf(cCreature* hero, uintptr_t player)
+    {
+        Run run;
+        const uintptr_t creature = reinterpret_cast<uintptr_t>(hero), stats = creature + kStats;
+        const int runs = at<uint8_t>(creature, kComboRuns), mark = at<uint8_t>(creature, kComboMark);
+        const int number = runs ? runs : mark;
+        const uintptr_t begin = at<uintptr_t>(stats, kCombos), end = at<uintptr_t>(stats, kCombos + 4);
+        const uintptr_t combo = begin + (number - 1) * kComboSize;
+        if (!number || !begin || combo + kComboSize > end)
+        {
+            return run;
+        }
+        for (int i = 0; i < kComboSteps; ++i)
+        {
+            run.art[i] = at<uint16_t>(combo, kComboArts + 4 * i) && at<uint16_t>(combo, kComboLevels + 2 * i);
+        }
+        run.step = runs ? std::max(at<uint8_t>(creature, kComboStep) - 1, 0) : kComboSteps - 1;
+        const uintptr_t set = (at<uint8_t>(player, kSetByte) >> 1) & 1;
+        for (int i = 0; i < cUI_Taskbar2::slotCount; ++i)
+        {
+            const uintptr_t entry = player + kSlots + (set + 2 * i) * kSlotSize;
+            if (at<uint16_t>(entry, 0) == kCombo && at<uint32_t>(entry, kSlotId) == kComboIds + number - 1)
+            {
+                run.slot = i;
+            }
+        }
+        return run;
+    }
+
+    // Four dots on its slot: those done, the one that he makes, those that come; none for a step without an art.
+    void drawRun(const Run& run, const UiRect& r, IDirect3DDevice7* device)
+    {
+        constexpr int kDot = 5, kApart = 9;
+        const float left = r.x + (r.width - (kComboSteps - 1) * kApart - kDot) / 2.0f, top = r.y + r.height - 11.0f;
+        for (int i = 0; i < kComboSteps; ++i)
+        {
+            const float x = left + i * kApart;
+            const uint32_t color = !run.art[i] ? 0xFF2C2620 : i < run.step ? 0xFFA08850 : i == run.step ? 0xFFFFF4B0 : 0xFF6E6454;
+            UiDraw::fillRect(device, x - 1, top - 1, x + kDot + 1, top + kDot + 1, 0xD0000000);
+            UiDraw::fillRect(device, x, top, x + kDot, top + kDot, color);
+        }
+    }
+
     // The seconds of each slot, read under SEH: the game's thread changes the vectors while the UI draws (an art
     // learned, a combo set).
-    bool readSlots(cUI_Taskbar2* taskbar, float (&left)[cUI_Taskbar2::slotCount])
+    bool readSlots(cUI_Taskbar2* taskbar, float (&left)[cUI_Taskbar2::slotCount], Run& run)
     {
         __try
         {
@@ -140,6 +196,7 @@ namespace
             {
                 left[i] = secondsLeft(hero, player, i);
             }
+            run = runOf(hero, player);
             return true;
         }
         __except (EXCEPTION_EXECUTE_HANDLER)
@@ -152,7 +209,8 @@ namespace
     {
         cFontManager* fonts = cFontManager::instance();
         float left[cUI_Taskbar2::slotCount] = {};
-        if (!fonts || fonts->fonts.size() <= kFont || !fonts->fonts[kFont] || !readSlots(taskbar, left))
+        Run run;
+        if (!fonts || fonts->fonts.size() <= kFont || !fonts->fonts[kFont] || !readSlots(taskbar, left, run))
         {
             return;
         }
@@ -161,6 +219,11 @@ namespace
         for (int i = 0; i < cUI_Taskbar2::slotCount; ++i)
         {
             cUI_Control2* slot = taskbar->artSlots[i];
+            if (slot && slot->visible() && i == run.slot)
+            {
+                drawRun(run, slot->absoluteRect(), device);
+                continue;
+            }
             if (!slot || !slot->visible() || !(left[i] > 0.0f) || !std::isfinite(left[i]))
             {
                 continue;

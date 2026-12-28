@@ -110,9 +110,11 @@ namespace
     };
 
     constexpr size_t kState = 0x14, kPlace = 0x18, kFloor = 0x24, kTriggerNumber = 0x34, kTask = 0xFC, kAction = 0x150, kTarget = 0x158, kLinked = 0x1EC;
-    constexpr size_t kTargetFloor = 0x160, kMindStep = 0xFE, kAfter = 0x104;     // kAfter: whom his mind (kTask) is after
-    constexpr uint16_t kToObject = 1, kFight = 4, kShoot = 8;       // kTask: up to somebody or something to deal with it, a fight, one from afar
-    constexpr size_t kOrderTarget = 0x18, kOrderTargetX = 0x1C, kOrderTargetY = 0x20;   // of an order of the type kUse
+    constexpr size_t kTargetFloor = 0x160, kMindStep = 0xFE;
+    // kTask: up to somebody or something to deal with it, a fight, one from afar, a spell, a combat art; and whom each is after.
+    constexpr uint16_t kToObject = 1, kFight = 4, kCast = 6, kShoot = 8, kStrike = 11;
+    constexpr size_t kAfter = 0x104, kAfterByArt = 0x100;
+    constexpr uint32_t kArt = 0x105;                        // an order's type: make an art or a spell
     constexpr uint32_t kRiding = 0x2;                       // in kState
     constexpr size_t kTriggerState = 0x0A, kTriggerKey = 0x0C;
     constexpr uint16_t kIsOpen = 0x01, kBarred = 0x8000;
@@ -412,7 +414,7 @@ namespace
         ULONGLONG since = 0, given = 0;
     } g_walk;
 
-    cOrder g_lastUse;               // the player's last order to go to somebody or something
+    cOrder g_lastDeal;              // the player's last order for somebody or something
 
     int tileOf(int32_t place) { return static_cast<int>(place / kTileSize); }
 
@@ -424,15 +426,34 @@ namespace
         std::memcpy(static_cast<uint8_t*>(object) + offset, &value, sizeof(value));
     }
 
+    // Where an order for somebody or something has the id; its place follows, x and y.
+    size_t targetIn(const cOrder& order) { return order.type == kArt ? 0x10 : 0x18; }
+    bool isDeal(const cOrder& order) { return order.type == kUse || order.type == kArt; }
+    uint32_t targetOf(const cOrder& order) { return isDeal(order) ? at<uint32_t>(&order, targetIn(order)) : 0; }
+
+    void aimAt(cOrder& order, uint32_t id, int32_t x, int32_t y)
+    {
+        const size_t place = order.type == kArt ? 0x18 : 0x1C;      // an art's has the sector before them
+        put(&order, targetIn(order), id);
+        put(&order, place, x);
+        put(&order, place + 4, y);
+    }
+
     // The order of a click on somebody or something.
-    cOrder useOf(const cObject* object)
+    cOrder useOf(uint32_t id, int32_t x, int32_t y)
     {
         cOrder use;
         use.type = kUse;
-        put(&use, kOrderTarget, object->id);
-        put(&use, kOrderTargetX, at<int32_t>(object, kPlace + 4));
-        put(&use, kOrderTargetY, at<int32_t>(object, kPlace + 8));
+        aimAt(use, id, x, y);
         return use;
+    }
+
+    bool isDealing(uint16_t task) { return task == kFight || task == kShoot || task == kCast || task == kStrike; }
+
+    uint32_t afterWhom(const cCreature* walker)
+    {
+        const uint16_t task = at<uint16_t>(walker, kTask);
+        return at<uint32_t>(walker, task == kCast || task == kStrike ? kAfterByArt : kAfter);
     }
 
     void give(cCreature* walker, const cOrder& order)
@@ -570,11 +591,11 @@ namespace
     {
         const uint16_t task = at<uint16_t>(walker, kTask);
         if (g_walking != walker || walker != objects->hero() || (at<uint32_t>(walker, kState) & kRiding) ||
-            (task != kToObject && task != kFight && task != kShoot))
+            (task != kToObject && !isDealing(task)))
         {
             return nullptr;
         }
-        const cObject* object = objects->object(at<uint32_t>(walker, kAfter));
+        const cObject* object = objects->object(afterWhom(walker));
         if (!object || object == walker ||
             tilesApart(tileOf(at<int32_t>(object, kPlace + 4)), tileOf(at<int32_t>(object, kPlace + 8)), tileOf(static_cast<int32_t>(to.words[1])),
                 tileOf(static_cast<int32_t>(to.words[2]))) > 1)
@@ -721,13 +742,13 @@ namespace
         cCreature* walker = !objects ? nullptr : walk.walker == hero->id ? hero : objects->creature(walk.walker);
         const ULONGLONG now = GetTickCount64();
         const uint16_t task = walker ? at<uint16_t>(walker, kTask) : 0;
-        const bool fights = task == kFight || task == kShoot;
+        const bool fights = isDealing(task);
         if (!walker || hero->health <= 0 || now - walk.since > kLongest || (task > kLastWalk && !(walk.after && fights)))
         {
             walk.on = false;                // a fight, an art, ...
             return;
         }
-        if (walk.after && !walk.opening && at<uint32_t>(walker, kAfter) != walk.after)
+        if (walk.after && !walk.opening && afterWhom(walker) != walk.after)
         {
             walk.on = false;                // after somebody else
             return;
@@ -760,9 +781,9 @@ namespace
                 cCreature* creature = objects->creature(walk.after);
                 if (object && !fights && !(creature && creature->health <= 0))
                 {
-                    cOrder order = at<uint32_t>(&g_lastUse, kOrderTarget) == walk.after ? g_lastUse : useOf(object);
-                    put(&order, kOrderTargetX, at<int32_t>(object, kPlace + 4));
-                    put(&order, kOrderTargetY, at<int32_t>(object, kPlace + 8));
+                    const int32_t x = at<int32_t>(object, kPlace + 4), y = at<int32_t>(object, kPlace + 8);
+                    cOrder order = targetOf(g_lastDeal) == walk.after ? g_lastDeal : useOf(walk.after, x, y);
+                    aimAt(order, walk.after, x, y);
                     give(walker, order);
                 }
             }
@@ -771,11 +792,7 @@ namespace
         if (walk.door >= 0 && isShut(g_doors[walk.door]) && (walk.doorSteps <= kDoorNear || stands))
         {
             const Door& door = g_doors[walk.door];
-            cOrder use;
-            use.type = kUse;
-            put(&use, kOrderTarget, door.id);
-            put(&use, kOrderTargetX, door.x);
-            put(&use, kOrderTargetY, door.y);
+            const cOrder use = useOf(door.id, door.x, door.y);
             if (walk.after)
             {
                 put<uint16_t>(walker, kTask, 0);        // in a fight he would take the door for his foe, and drop both
@@ -852,15 +869,15 @@ bool HeroRoute::onTheWayTo(cCreature* walker, const cOrder& order)
 
 bool HeroRoute::opensFor(const cOrder& order)
 {
-    return g_walk.on && g_walk.opening && g_walk.after && order.type == kUse && at<uint32_t>(&order, kOrderTarget) == g_walk.after;
+    return g_walk.on && g_walk.opening && g_walk.after && targetOf(order) == g_walk.after;
 }
 
 void HeroRoute::dropped(const cOrder& order)
 {
     g_walk.on = false;
-    if (order.type == kUse)
+    if (isDeal(order))
     {
-        g_lastUse = order;                  // what it is for, to give it again once a door is open
+        g_lastDeal = order;                  // what it is for, to give it again once a door is open
         g_shutForGood = nullptr;
     }
 }

@@ -21,6 +21,8 @@ namespace
 
     // The shown page's `mov dword ptr [edi+0Ch], 0` (ENG 006C2352, 7 bytes), edi the slot whose key was pressed.
     uintptr_t g_slotCleared = 0;
+    // The last key code that the page takes while it is hidden, to select an art (ENG 006C23F7: `cmp di, 112h; ja leave`): F4's.
+    uintptr_t g_hiddenLast = 0;
 
     constexpr uintptr_t kSlotArt = 8, kSlotKey = 0xC;
     // The hero's stats (creature +0x3A8): the abilities it knows, a vector {begin, end} at +0x102 of 0x16-byte entries,
@@ -32,6 +34,8 @@ namespace
     const Sig::Entry kSigs[] = {
         {"spellPageSlotKeyCleared", "39 47 0C 75 1A C7 47 0C 00 00 00 00 5F C6 44 24 0F 01", 5, Sig::Take::Match,
             &g_slotCleared},
+        {"spellPageHiddenKeys", "8B 78 06 66 81 FF 0E 01 89 7C 24 18 0F 86 ?? ?? ?? ?? 66 81 FF 12 01 0F 87", 21, Sig::Take::Match,
+            &g_hiddenLast},
     };
 
     template <class T>
@@ -95,5 +99,6 @@ void ArtKeys::install()
         std::memcpy(code + 1, &rel, sizeof(rel));
         cleared = Patch::write(g_slotCleared, code, sizeof(code));
     }
-    LOG("Art keys: a key taken off an art unbinds it {}", cleared ? "on" : "off");
+    const bool hidden = Patch::value<uint16_t>(g_hiddenLast, 0x114);
+    LOG("Art keys: a key taken off an art unbinds it {}, F5 and F6 with the page closed {}", cleared ? "on" : "off", hidden ? "on" : "off");
 }

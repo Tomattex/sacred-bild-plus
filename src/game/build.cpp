@@ -1,7 +1,9 @@
 #include "game/build.h"
 #include "config/game.h"
 #include "game/area_sectors.h"
+#include "game/art_aim.h"
 #include "game/art_effects.h"
+#include "game/art_fixes.h"
 #include "game/background_pause.h"
 #include "game/rune_preview.h"
 #include "game/smith_sockets.h"
@@ -62,6 +64,7 @@
 #include "game/hero_remarks.h"
 #include "game/frame_time.h"
 #include "game/combat_master.h"
+#include "game/combo_time.h"
 #include "game/demon_illusion.h"
 #include "game/loaded_effects.h"
 #include "game/art_keys.h"
@@ -314,6 +317,9 @@ void Sacred::installHooks()
     Music::install();
     SoundEvents::install();
     FightFixes::install();
+    ArtAim::install();
+    ComboTime::install();
+    ArtFixes::install();
     CollectButton::install();
     ShownDamage::install();
     VolumeSliders::install();
