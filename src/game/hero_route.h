@@ -13,7 +13,7 @@ namespace Sacred
 // Here the whole way is sought, 60 tiles far, by the game's own test of a step, through its stairs and entrances, and through the
 // doors that he could open. It answers the game's search where that one finds no way, so that the hero walks it as any other, and he opens
 // the doors as a click on them does. With no way to the place he goes to the reachable tile nearest to it.
-// The same goes for whom he attacks or talks to and what he picks up: the game had him run up to the wall before it.
+// The same goes for whom he attacks, by an art or a spell too, or talks to and what he picks up: the game had him run up to the wall before it.
 namespace HeroRoute
 {
     // Before HeroStep's install. False if the game's code for it is not there.
