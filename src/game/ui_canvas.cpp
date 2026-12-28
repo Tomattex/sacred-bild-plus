@@ -239,6 +239,41 @@ namespace
         }
     }
 
+    // The point the window procedure read last, in pixels of the frame (x in the low half), and the layout whose units it was given in.
+    std::atomic<uint64_t> g_mousePixel{0};
+    std::atomic<const Layout*> g_mouseLayout{nullptr};
+
+    // A full-screen menu is stretched over the screen, the game's interface is not: the mouse's numbers mean another spot once one gives
+    // way to the other. The game keeps them until the mouse moves, so the cursor stood up to 128 pixels (at 1280x768) beside the mouse
+    // after a menu closed and jumped back at the first move. Here the same spot in the new units.
+    void keepMouseSpot()
+    {
+        const Layout* now = &liveLayout();
+        const Layout* before = g_mouseLayout.load();
+        if (!before || before == now || (before->scaleX == now->scaleX && before->scaleY == now->scaleY && before->left == now->left && before->top == now->top))
+        {
+            return;
+        }
+        const uint64_t pixel = g_mousePixel.load();
+        if (!g_mouseLayout.compare_exchange_strong(before, now))
+        {
+            return;     // the mouse moved just now
+        }
+        cMouse* mouse = cMouse::instance();
+        const auto x = static_cast<int32_t>(static_cast<uint32_t>(pixel)), y = static_cast<int32_t>(static_cast<uint32_t>(pixel >> 32));
+        const LONG newX = std::lround((x - now->left) / now->scaleX), newY = std::lround((y - now->top) / now->scaleY);
+        const LONG oldX = mouse->x, oldY = mouse->y;
+        if (std::abs(oldX - std::lround((x - before->left) / before->scaleX)) > 1 || std::abs(oldY - std::lround((y - before->top) / before->scaleY)) > 1)
+        {
+            return;     // not where the mouse left it
+        }
+        // Not over a move that the window's thread writes meanwhile.
+        InterlockedCompareExchange(reinterpret_cast<volatile LONG*>(&mouse->x), newX, oldX);
+        InterlockedCompareExchange(reinterpret_cast<volatile LONG*>(&mouse->y), newY, oldY);
+        mouse->prevX = newX;
+        mouse->prevY = newY;
+    }
+
     // The mouse's position, or the controller's cursor while it drives the game.
     void __cdecl hookGetClientCursorPos(HWND hwnd, POINT* pt)
     {
@@ -253,8 +288,11 @@ namespace
         }
         if (pt)
         {
-            pt->x = UiCanvas::toVirtualX(pt->x);
-            pt->y = UiCanvas::toVirtualY(pt->y);
+            const Layout& used = layout();
+            g_mousePixel = static_cast<uint32_t>(pt->x) | static_cast<uint64_t>(static_cast<uint32_t>(pt->y)) << 32;
+            g_mouseLayout = &used;
+            pt->x = std::lround((pt->x - used.left) / used.scaleX);
+            pt->y = std::lround((pt->y - used.top) / used.scaleY);
         }
     }
 
@@ -426,6 +464,10 @@ bool UiCanvas::inGame()
 
 void UiCanvas::updateCursorFilter()
 {
+    if (g_enabled)
+    {
+        keepMouseSpot();
+    }
     const cMouse* mouse = g_cursorFilter.load(std::memory_order_acquire) ? cMouse::instance() : nullptr;
     g_cursorHidden.store(mouse && modUiAt(mouse->x, mouse->y), std::memory_order_relaxed);
 }

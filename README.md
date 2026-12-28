@@ -34,11 +34,15 @@ It's AI-assisted, as you'd expect.
 - Items tell what their bonuses really give your hero, what the rare ones do (hold Alt), and what is in their sockets.
 - The character window tells what each attribute does and what one more point gives, and the set's tooltip shows what the missing
   pieces would add.
-- A companion's portrait shows what they carry, and Shift and a click put an item on the blacksmith's table.
+- A companion's portrait shows their name, their level and what they carry. Summoned creatures have a portrait too, and an arrow
+  points to a companion who stayed behind.
+- Shift and a click put an item on the blacksmith's table.
+- The list of saves shows each hero's class, level, difficulty and region with a sharp picture and the hero in 3D with their
+  equipment, and the questions name the save.
 - The world map marks the caves you have found, darkens the land you have not explored, tells what its signs mean, moves
   with the arrow keys and keeps your own mark in the savegame.
 - The overview map shows the names of towns and how many quests bring peace to the area.
-- The compass tells what it points at and how far away it is.
+- The compass tells what it points at and how far away it is, the date and hour in the game, and when it is night.
 - Damage numbers in the color of each kind of damage, "Miss" for blows that miss, and the life you win back in green. You
   choose what floats over the world and its size.
 - The enemy you point at shows its life and resistances in numbers, and how often you hit each other.

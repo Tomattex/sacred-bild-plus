@@ -220,6 +220,21 @@ namespace
     }
 }
 
+bool Screenshot::write(const std::wstring& path, unsigned width, unsigned height, std::vector<uint8_t> bgr, bool jpeg)
+{
+    Image image;
+    image.width = width;
+    image.height = height;
+    image.bgr = std::move(bgr);
+    const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    const HRESULT hr = encode(image, path, jpeg);
+    if (SUCCEEDED(com))
+    {
+        CoUninitialize();
+    }
+    return SUCCEEDED(hr);
+}
+
 void Screenshot::beforeFlip(dxDriver7* driver)
 {
     if (g_requested.exchange(false, std::memory_order_relaxed) && !screenshot(driver->back))

@@ -2,6 +2,7 @@
 
 #include "game/fight_fixes.h"
 #include "game/world_map.h"
+#include "game/save_list.h"
 #include "log.h"
 #include "patch.h"
 #include "sacred/address.h"
@@ -242,6 +243,7 @@ namespace
         if ((written & 0xFF) && !*g_network)
         {
             store(path);
+            SaveList::saved(path);
         }
         return written;
     }

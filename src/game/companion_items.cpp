@@ -6,6 +6,7 @@
 #include "game/notices.h"
 #include "game/own_text.h"
 #include "game/sound_events.h"
+#include "game/ui_draw.h"
 #include "game/ui_state.h"
 #include "log.h"
 #include "patch.h"
@@ -16,6 +17,7 @@
 #include "sacred/ui.h"
 #include "sig.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <cwchar>
@@ -158,6 +160,22 @@ namespace
         return answer;
     }
 
+    // Whether the hero hired a creature: his followers are nine bytes each, the id first and at +8 whether he did.
+    bool hired(const cCreature* hero, const cCreature* whose)
+    {
+        constexpr size_t kList = 0x39C, kFollower = 9, kHired = 8, kMost = 100;
+        const auto begin = hero ? at<uintptr_t>(hero, kList) : 0, end = hero ? at<uintptr_t>(hero, kList + 4) : 0;
+        for (size_t i = 0; begin && begin + (i + 1) * kFollower <= end && i < kMost; ++i)
+        {
+            const void* follower = reinterpret_cast<const void*>(begin + i * kFollower);
+            if (at<uint32_t>(follower, 0) == whose->id)
+            {
+                return at<uint8_t>(follower, kHired) != 0;
+            }
+        }
+        return false;
+    }
+
     uint32_t __stdcall tooltip(const uint8_t* stats, cUI_Manager* manager, int x, int y, const String* text, uint32_t object, uint32_t flags, uint32_t show)
     {
         constexpr size_t kStats = 0x3A8;
@@ -166,9 +184,23 @@ namespace
         const cMouse* mouse = cMouse::instance();
         cObject* items[2];
         size_t count = 0;
-        constexpr uint32_t kHands[] = {12, 13};
-        if (objects && mouse && whose != objects->hero())
+        std::wstring all(text->begin, text->end);
+        const auto hint = [&](OwnText::Id id) { all += std::wstring(L"\n\\cFFA0A0A0") + OwnText::get(id); };
+        if (!objects || !mouse)
         {
+            return reinterpret_cast<TooltipFn>(g_tooltip)(manager, nullptr, x, y, text, object, flags, show);
+        }
+        if (whose == objects->hero())
+        {
+            hint(OwnText::Id::portraitSelf);
+        }
+        else
+        {
+            // Name and level over the health.
+            cTextResources* texts = cTextResources::instance();
+            const wchar_t* const* name = texts ? texts->text(g_nameOf(whose)) : nullptr;
+            all.insert(0, (name && *name ? std::wstring(*name) + L", " : std::wstring()) + Language::text("1070") + L" " + std::to_wstring(whose->level) + L"\n");
+            constexpr uint32_t kHands[] = {12, 13};
             for (const uint32_t place : kHands)
             {
                 if (cObject* item = objects->object(g_worn(whose, place)))
@@ -176,15 +208,40 @@ namespace
                     items[count++] = item;
                 }
             }
+            if (hired(objects->hero(), whose))
+            {
+                if (objects->object(g_worn(whose, kHands[0])))
+                {
+                    hint(OwnText::Id::portraitTake);
+                }
+                hint(OwnText::Id::portraitGive);
+            }
         }
         if (!count)
         {
-            return reinterpret_cast<TooltipFn>(g_tooltip)(manager, nullptr, x, y, text, object, flags, show);
+            // Its right edge beside the portrait, 40h right of the game's place for its one line; the place is the middle.
+            constexpr int kPortrait = 0x40, kEdges = 24;
+            constexpr uint16_t kFont = 1;
+            int width = 0;
+            for (size_t at = 0; at < all.size();)
+            {
+                const size_t end = std::min(all.find(L'\n', at), all.size());
+                std::wstring line = all.substr(at, end - at);
+                constexpr size_t kColor = 10;           // \cAARRGGBB
+                for (size_t c; (c = line.find(L"\\c")) != std::wstring::npos;)
+                {
+                    line.erase(c, kColor);
+                }
+                width = std::max(width, UiDraw::textWidth(kFont, line.c_str()));
+                at = end + 1;
+            }
+            const String shown{all.data(), all.data() + all.size(), all.data() + all.size() + 1};
+            return reinterpret_cast<TooltipFn>(g_tooltip)(manager, nullptr, x + kPortrait - (width + kEdges) / 2, y, &shown, object, flags, show);
         }
         // Left of the portraits, and of the companion's values where they show.
         constexpr int kWidth = 410, kValues = 276;
         const int left = mouse->x - kWidth - (UiState::shown(cUI_Manager::Window::stats) ? kValues : 0);
-        GroundItems::show(manager, items, count, left > 0 ? left : 0, mouse->y, std::wstring(text->begin, text->end));
+        GroundItems::show(manager, items, count, left > 0 ? left : 0, mouse->y, std::move(all));
         return 0;
     }
 

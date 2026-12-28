@@ -137,6 +137,13 @@ set(DDRAW_SOURCES
   src/game/combat_master.cpp
   src/game/combo_time.cpp
   src/game/summon_time.cpp
+  src/game/follower_arrows.cpp
+  src/game/message_time.cpp
+  src/game/portraits.cpp
+  src/game/menu_return.cpp
+  src/game/save_list.cpp
+  src/game/save_hero.cpp
+  src/game/save_picture.cpp
   src/game/world_overlay.cpp
   src/game/demon_illusion.cpp
   src/game/wisp_lights.cpp

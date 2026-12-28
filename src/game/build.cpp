@@ -68,6 +68,11 @@
 #include "game/combat_master.h"
 #include "game/combo_time.h"
 #include "game/summon_time.h"
+#include "game/follower_arrows.h"
+#include "game/message_time.h"
+#include "game/menu_return.h"
+#include "game/portraits.h"
+#include "game/save_list.h"
 #include "game/world_overlay.h"
 #include "game/demon_illusion.h"
 #include "game/loaded_effects.h"
@@ -337,6 +342,11 @@ void Sacred::installHooks()
     FightFixes::install();
     ArtAim::install();
     SummonTime::install();
+    FollowerArrows::install();
+    Portraits::install();
+    MessageTime::install();
+    SaveList::install();
+    MenuReturn::install();
     WorldOverlay::install();
     ComboTime::install();
     Containers::install();     // before those that ask it
