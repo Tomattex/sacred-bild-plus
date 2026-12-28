@@ -118,7 +118,8 @@ HOOKS = {
     0x0060D6C0: ('cEngine::instance (called, cdecl)', 0),
     0x006113E0: ('cEngine::getViewOffset (called)', 2),
     0x006B3640: ('cUI_Book::lineAt (called)', 3),
-    # effects_bar.cpp
+    # effects_bar.cpp: what it calls, and the call-site redirect target
+    0x00758DC0: ('cUI_Manager draws its popups', 2),
     0x00657360: ('cTextureNames::find (called)', 1),
     # object_refs.cpp: the call-site redirect target (the replacement takes no stack arguments) and the request
     0x007E4390: ('cNetPlayers::pump', 0),

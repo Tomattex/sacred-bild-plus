@@ -102,7 +102,7 @@ caret); the rest of the field is the game's.
 In game, a row of icons left of the hero's portrait shows what works on the hero: the combat arts and spells (its
 own, a party member's, a monster's curse) and poison. Each has the game's own icon (an art's or spell's coloured
 icon from the skill slots, the poison sign the game shows over its people) and the time it has left under it (`12s`,
-`1:05`; none for a lasting one); the cursor over an icon shows its name in a box under the row. A ninth effect starts
+`1:05`; none for a lasting one); the cursor over an icon shows its name and what it changes in a box under the row. A ninth effect starts
 a second row. When a window opens where the row is (stats, a merchant, the network game's portraits), the row moves
 to its left or below it, and it is hidden while there is no room or a full-screen window or the escape menu is open.
 It is drawn in the minimap window's frame, so it follows `[UI] Scale` and `[UI.Layout] Minimap`. `[UI] EffectsBar=0`
@@ -114,11 +114,23 @@ a fight: his defense and his resistances are doubled (his clip, creature +0x64, 
 and 0x100 of +0x2B7; ENG 0056E3D5), the skull's eyes are red after the second time, and both chances come back while he is
 unhurt in a settlement (00548071).
 
+What harms the hero has a red rim and stands first, beside the portrait. Statues of power show the sign of the damage they
+raise, and the zones on the ground (Circle of Fear, Ring of Ice, the Dark Elf's fog; the list at ENG 00AD2530) their art's icon
+and seconds. Battle Rage and the vampire's thirst (the float +0x584 of the creature) and Call of Death (the value of effect 0x2E)
+write what they have gathered on their icon.
+
+The rows are drawn right before the game's popups (ENG 00758DC0, called at 00759540), so its tooltips lie over them.
+
+The same option draws a smaller row beside each follower's portrait, as high as the hero's, one over the panel of the enemy under the cursor, and the
+last ten seconds of the effects 0x1D (a raised body's or a spider's life) and 0x0E (turned to another side) over the creature.
+
 The game keeps a creature's timed effects in a list (stats block +0x11A; 0x20-byte entries: kind, value, seconds
 left, and the art or spell that gave them; its effect function ENG 00582D50 adds them). An art or spell adds one
 entry per value it changes, all with its id and time, so the bar shows one icon per art or spell with the longest
 time; poison (kinds 0x17 and 0x1E, the creature's poisoned flag) has no art behind it and gets the poison sign
-(`SIM_POISON.TGA`) and the game's text "Poison". The list is copied once per frame; the engine's own entries that
+(`SIM_POISON.TGA`) and the game's text "Poison". Four kinds use the source for a number that changes all the time and passes
+through the ids of arts and spells, so it is not read for them: 0x16 (the vampire's form: milliseconds up to 2000), 0x1E and
+0x26 (poison and burning: hundredths of the next point of damage) and 0x1F. The list is copied once per frame; the engine's own entries that
 belong to neither (the rest of an art's effects, hit reactions) are left out.
 
 ## Input only in the foreground

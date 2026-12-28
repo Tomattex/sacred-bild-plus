@@ -13,7 +13,8 @@ It's AI-assisted, as you'd expect.
 - Menus and loading screens fill the whole screen (no 4:3 black bars).
 - Option to skip the intro and logo movies.
 - Lobby server switcher in the multiplayer menu.
-- Active effects next to the portrait, with their time left and their name on hover.
+- Active effects next to your portrait and your companions', with their time left and, on hover, what they give; those on the
+  enemy you point at over its panel, and the last seconds of the creatures you summoned over their heads.
 - Right-click the character name field to add colors and icons.
 - Text boxes support selection, copy and paste.
 - Reworked launcher, in English and Spanish.

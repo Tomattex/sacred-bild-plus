@@ -9,6 +9,8 @@
 // done before the movie took the screen. It now waits until each render thread that runs has come round to its pause
 // loop, at most those 500 ms: at the start none runs (the game starts half a second sooner), at a new game's intro the
 // engine's takes a few ms, and the act movies, which the engine's thread plays itself, wait for nothing.
+// The answer of the UI manager's thread that it has stopped can no longer be overwritten by the one who waits for it, which hung
+// the game (also in the original game, rarely).
 namespace RenderWaits
 {
     // Its own Detours transaction. After FrameHooks (whose render-thread hook tells which thread draws the game).

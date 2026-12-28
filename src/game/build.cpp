@@ -65,6 +65,8 @@
 #include "game/frame_time.h"
 #include "game/combat_master.h"
 #include "game/combo_time.h"
+#include "game/summon_time.h"
+#include "game/world_overlay.h"
 #include "game/demon_illusion.h"
 #include "game/loaded_effects.h"
 #include "game/art_keys.h"
@@ -319,6 +321,8 @@ void Sacred::installHooks()
     SoundEvents::install();
     FightFixes::install();
     ArtAim::install();
+    SummonTime::install();
+    WorldOverlay::install();
     ComboTime::install();
     ArtFixes::install();
     CollectButton::install();

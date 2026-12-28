@@ -9,6 +9,7 @@
 #include <windows.h>
 #include <cstdint>
 #include <cstring>
+#include <iterator>
 
 namespace
 {
@@ -32,6 +33,37 @@ namespace
         {"playMovieSleep", "81 CE 00 00 02 00 68 F4 01 00 00 89 45 00 89 35 ?? ?? ?? ?? FF 15", 20, Sig::Take::Match,
             &g_movieSleep},     // ENG 006A171C
     };
+
+    // Whoever stops the UI manager's thread clears its bit 1 of +28h and waits in a loop for the thread's answer, bit 2: `mov reg,
+    // [esi+28h]; and reg, 0FEh; mov [esi+28h], reg; Sleep(10); test [esi+28h], 2`. Where the thread wrote its answer between that
+    // read and that write, the answer was lost, the thread was gone, and the loop never ended: the game hung at its start or
+    // on the way between the menus and the world.
+    uintptr_t g_stopLoops[5] = {};
+    const Sig::Entry kStopSigs[] = {
+        {"uiStopLoop", "8A 4E 28 80 E1 FE 88 4E 28 6A 0A FF D7 F6 46 28 02 74 ED 5F 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 04 5E C3", 0,
+            Sig::Take::Match, &g_stopLoops[0]},     // ENG 00757039
+        {"uiStopLoopEnd", "8A 4E 28 80 E1 FE 88 4E 28 6A 0A FF D7 84 5E 28", 0, Sig::Take::Match, &g_stopLoops[1]},     // 00756DD3
+        {"uiStopLoopCommand", "8A 46 28 24 FE 88 46 28 6A 0A FF D7 F6 46 28 02 74 EE", 0, Sig::Take::Match, &g_stopLoops[2]},   // 007578BB
+        {"uiStopLoopLeave", "8A 4E 28 80 E1 FE 88 4E 28 6A 0A FF D7 F6 46 28 02 74 ED 68", 0, Sig::Take::Match, &g_stopLoops[3]},  // 0075795D
+        {"uiStopLoopWorld", "8A 4E 28 80 E1 FE 88 4E 28 6A 0A FF D7 F6 46 28 02 74 ED 5F 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 04 8B CE", 0,
+            Sig::Take::Match, &g_stopLoops[4]},     // ENG 00759A22
+    };
+
+    // The three instructions become `lock and byte ptr [esi+28h], 0FEh`; the register is not used after them.
+    int guardStops()
+    {
+        int guarded = 0;
+        for (const uintptr_t at : g_stopLoops)
+        {
+            const bool byAl = at && Patch::verify(at, {0x8A, 0x46, 0x28, 0x24, 0xFE, 0x88, 0x46, 0x28});
+            if (byAl || (at && Patch::verify(at, {0x8A, 0x4E, 0x28, 0x80, 0xE1, 0xFE, 0x88, 0x4E, 0x28})))
+            {
+                constexpr uint8_t kCode[9] = {0xF0, 0x80, 0x66, 0x28, 0xFE, 0x90, 0x90, 0x90, 0x90};
+                guarded += Patch::write(at, kCode, byAl ? 8 : 9);
+            }
+        }
+        return guarded;
+    }
 
     // How often each loop went round its pause poll: a loop counted after the pause bit was set has seen it and
     // draws nothing until it clears.
@@ -151,6 +183,9 @@ void RenderWaits::install()
     const bool ui = g_sleepImport && loadLoopSleep(g_uiLoad, 0x1D, 0xBB, &uiLoopSleep);                 // ebx
     LOG("Render waits: the paused render loops look every 10 ms (in game {}, in the menus {})",
         engine ? "yes" : "not found", ui ? "yes" : "not found");
+
+    Sig::resolve(kStopSigs);
+    LOG("Render waits: the answer of the menus' thread is not lost where it is stopped ({} of {} places)", guardStops(), std::size(g_stopLoops));
 
     // Without a loop's stub its count stays put and a movie waits the 500 ms while it runs, as the game did; without
     // knowing the threads it would not wait for them at all.
