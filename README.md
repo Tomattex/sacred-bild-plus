@@ -37,6 +37,9 @@ It's AI-assisted, as you'd expect.
 - The cursor becomes a casting hand while your spell is ready, and the sword or bow goes dark when it can't reach the enemy.
 - Your hero finds the whole way to where you clicked or to the enemy you attack, around walls and through closed doors, which
   he opens.
+- Rings on the ground show how far a spell reaches and where a teleport or leap ends, dots on a combo's slot which step runs, and
+  the combat master how long a combo takes to regenerate.
+- More than a dozen errors of the combat arts are corrected, from the bow's Attack to the Ring of Ice.
 - Lines on the screen for a companion's death, your horse's new level and the gold a death cost you.
 - Optional music without pauses, at night too.
 - Sounds for failed quests, new objectives, counted kills, runes you read and doors that stay shut.

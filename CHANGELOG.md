@@ -92,8 +92,24 @@
 - The cursor over an enemy is a casting hand while your spell is ready and can reach it. The game has that cursor and never
   showed it. The bow is dark when something is in the way of the shot, and the sword when no way leads to the enemy.
 - Your hero finds the whole way to where you clicked, around walls and through closed doors, which he opens. He does so too
-  when you attack an enemy, talk to somebody or pick something up. He used to run straight at the place and stop at the
-  first wall. This can be switched off in the launcher.
+  when you attack an enemy, with a combat art or a spell too, talk to somebody or pick something up. He used to run
+  straight at the place and stop at the first wall. This can be switched off in the launcher.
+- A ring on the ground shows how far a spell reaches that you aim at a place, and where your hero ends with Phase Shift,
+  Mongoose and Time Control. It is red where it can't be made, and can be switched off in the launcher.
+- Four dots on a combo's slot tell which step your hero makes, and the combat master shows how long a combo takes to
+  regenerate before you pay for it.
+- The Attack art with a bow gets stronger with its runes in every class, as its text says. Only the Wood Elf's did.
+- Multi-Hit with a bow sends its arrows to the nearest enemies. The nearest one got none.
+- Enemies in a Ring of Ice move again when it melts. Some stayed slow or frozen for good.
+- Enemies run away from a Circle of Fear. They ran down the screen, even through the circle.
+- Throwing Blades throws your weapon and no longer the shield.
+- The Dwarf turns his gun to the next enemy when his target dies, and the last shot of Wrath hits somebody.
+- Kicked enemies slide straight away from you at any FPS.
+- Undead torn apart by Tentacles give their experience and what they hold.
+- The light of Stomping Jump is on the enemies it stuns, not on your hero.
+- Protection and healing spells work while the cursor is on an enemy: they go to your hero. In a combo they no longer fail
+  when the enemy has just died, and a combo with empty places at its start works.
+- F5 and F6 select their combat art without opening the inventory, as F1 to F4 do.
 - A line on the screen tells you when a companion dies, when your horse reaches a level, and how much gold a death cost you and
   where you wake up.
 - An icon beside the portrait shows that your hero is on guard while you hold Shift with an enemy close by, which doubles the
