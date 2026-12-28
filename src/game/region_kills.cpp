@@ -1,5 +1,6 @@
 #include "game/region_kills.h"
 
+#include "game/fight_fixes.h"
 #include "game/world_map.h"
 #include "log.h"
 #include "patch.h"
@@ -250,6 +251,7 @@ namespace
         const uint8_t loaded = g_origLoad(engine, edx, path, a);
         if ((loaded & 0xFF) && !*g_network)
         {
+            FightFixes::forget();
             WorldMap::setPin(0, 0);     // the game would keep the one of the game played before
             restore(path);
         }
