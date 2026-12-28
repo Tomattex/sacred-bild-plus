@@ -806,6 +806,23 @@ namespace
                  L"creature's own items instead (a monster wears none), so the hero's items never wounded anything; "
                  L"the sets' chance always worked. Changes the balance. Off: as the game does.");
 
+        ui.page(L"Items");
+        ui.group(L"In the backpack");
+        ui.check(L"Color the cells by the items' quality", {L"UI", L"QualityCells"}, Config::ui.qualityCells)
+            .tip(L"In the backpack, the stash and the shops, the cells under an item are gray, blue for magic items, yellow for rare "
+                 L"ones, gold for unique ones and green for the parts of a set. Off: all blue, as in the game. Red still marks what "
+                 L"your hero can't use.");
+        ui.column();
+        ui.group(L"On the ground");
+        ui.check(L"Describe the item you point at", {L"UI", L"GroundItems"}, Config::ui.groundItems)
+            .tip(L"The cursor over an item on the ground shows its whole description, so that you can leave what you don't need. Off: "
+                 L"only its name, as in the game.");
+        ui.check(L"Show unique items and sets on the area map", {L"UI", L"MapValuables"}, Config::ui.mapValuables)
+            .tip(L"On the map that Tab opens, a dot for each unique item (orange) and each part of a set (green) that lies on the ground "
+                 L"where your hero has been.");
+        ui.check(L"A sound when one drops", {L"Game", L"ValuableDrops"}, Config::game.valuableDrops)
+            .tip(L"A chime when an enemy drops a unique item or a part of a set, like the one the game has for runes.");
+
         keysPage(ui);
 
         ui.page(L"Language");

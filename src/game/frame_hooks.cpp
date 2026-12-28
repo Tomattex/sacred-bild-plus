@@ -7,6 +7,9 @@
 #include "game/d3d_stats.h"
 #include "game/discord_presence.h"
 #include "game/effects_bar.h"
+#include "game/ground_items.h"
+#include "game/item_sounds.h"
+#include "game/trade.h"
 #include "game/hero_sets.h"
 #include "game/device_proxy.h"
 #include "game/focus.h"
@@ -445,6 +448,9 @@ namespace
             UiCanvas::Scope ui;
             EffectsBar::requestTooltip(self);
             CompassTip::requestTooltip(self);
+            GroundItems::requestTooltip(self);
+            ItemSounds::frame();
+            Trade::frame();
             t_overlaysPending = self;
             t_overlaysDevice = device;
             g_origUiRender(self, edx, device);

@@ -40,6 +40,12 @@ namespace Config
         bool aimMarks = true;
         // In game, how many potions of each kind the hero carries, over the taskbar's potion buttons.
         bool potionCounts = true;
+        // The color of an item's cells in the backpack, the stash, ... tells its quality (game/bag_marks.h).
+        bool qualityCells = true;
+        // The cursor over an item on the ground shows its whole description (game/ground_items.h).
+        bool groundItems = true;
+        // The area map (Tab) shows the unique items and the parts of sets that lie on the ground (game/ground_items.h).
+        bool mapValuables = true;
         // The world map shows the caves whose mouth the hero has found.
         bool mapCaves = true;
         // The world map darkens the parts of the world where the hero has not been.

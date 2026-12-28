@@ -145,6 +145,7 @@ set(DDRAW_SOURCES
   src/game/music.cpp
   src/game/sound_events.cpp
   src/game/cave_ways.cpp
+  src/game/companion_items.cpp
   src/game/compass_tip.cpp
   src/game/diary.cpp
   src/game/overview_map.cpp
@@ -161,6 +162,7 @@ set(DDRAW_SOURCES
   src/game/own_text.cpp
   src/game/rune_preview.cpp
   src/game/smith_sockets.cpp
+  src/game/smith_table.cpp
   src/game/smith_price.cpp
   src/game/texture_repairs.cpp
   src/game/tree_fade.cpp
@@ -183,6 +185,19 @@ set(DDRAW_SOURCES
   src/game/open_wounds.cpp
   src/game/save_compression.cpp
   src/game/potion_counts.cpp
+  src/game/attribute_panels.cpp
+  src/game/set_lines.cpp
+  src/game/attributes.cpp
+  src/game/bag_marks.cpp
+  src/game/containers.cpp
+  src/game/ground_items.cpp
+  src/game/item_quality.cpp
+  src/game/item_sounds.cpp
+  src/game/stash_sort.cpp
+  src/game/trade.cpp
+  src/game/item_lines.cpp
+  src/game/item_notes.cpp
+  src/game/potions.cpp
   src/game/render_waits.cpp
   src/game/multi_instance.cpp
   src/game/art_timers.cpp

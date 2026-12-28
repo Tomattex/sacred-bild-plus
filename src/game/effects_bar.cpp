@@ -2,8 +2,10 @@
 #include "config/ui.h"
 #include "fmt.h"
 #include "game/language.h"
+#include "game/notices.h"
 #include "game/own_text.h"
 #include "game/sacred_addr.h"
+#include "game/set_lines.h"
 #include "game/ui_draw.h"
 #include "game/ui_anchor.h"
 #include "game/ui_canvas.h"
@@ -868,6 +870,8 @@ namespace
     void __fastcall drawPopups(cUI_Manager* manager, void*, IDirect3DDevice7* device, uint32_t helpOnly)
     {
         drawBars(manager, device);
+        Notices::beforeTooltips(manager);
+        SetLines::drawColumns(manager, device);
         g_drawPopups(manager, device, helpOnly);
     }
 

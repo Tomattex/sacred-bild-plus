@@ -2,6 +2,7 @@
 
 #include "game/language.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <iterator>
 #include <string_view>
@@ -144,11 +145,28 @@ namespace
                    L"Rotellina: vedi altri livelli",
                    L"Statua del potere"}},
     };
+
+    struct Item
+    {
+        OwnText::Id id;
+        const wchar_t* texts[5];
+    };
+    constexpr std::string_view kItemLanguages[] = {"US", "DE", "FR", "SP", "IT"};
+    constexpr Item kItems[] = {
+#include "game/own_text_items.inc"
+    };
 }
 
 const wchar_t* OwnText::get(Id id)
 {
     const std::string_view language = Language::current();
+    if (id > Id::itemsBefore)
+    {
+        const auto found = std::find(std::begin(kItemLanguages), std::end(kItemLanguages), language);
+        const size_t index = found == std::end(kItemLanguages) ? 0 : static_cast<size_t>(found - std::begin(kItemLanguages));
+        const size_t row = static_cast<size_t>(id) - static_cast<size_t>(Id::itemsBefore) - 1;
+        return row < std::size(kItems) ? kItems[row].texts[index] : L"";
+    }
     const Texts* texts = kAll;
     for (const Texts& t : kAll)
     {

@@ -1,9 +1,11 @@
 #include "game/overview_map.h"
 
 #include "game/cave_ways.h"
+#include "game/ground_items.h"
 #include "game/language.h"
 #include "game/own_text.h"
 #include "game/quest_log.h"
+#include "game/sacred_addr.h"
 #include "game/script_state.h"
 #include "game/towns.h"
 #include "game/ui_draw.h"
@@ -11,6 +13,7 @@
 #include "patch.h"
 #include "sacred/address.h"
 #include "sacred/object.h"
+#include "sacred/render.h"
 #include "sig.h"
 
 #include <algorithm>
@@ -84,9 +87,33 @@ namespace
     // The window's inside: (162, 120), 700 x 525.
     constexpr float kLeft = 166.0f, kTop = 124.0f, kRight = 858.0f, kBottom = 641.0f;
 
+    // The game's mark of a creature on this map (ENG 006CEFB8): this texture in the creature's color, 6 x 6.
+    void dot(IDirect3DDevice7* device, float x, float y, uint32_t color)
+    {
+        using namespace Sacred;
+        static const uint32_t s_handle = Addr::g_pTextureNames && *Addr::g_pTextureNames && Addr::cTextureNames_find
+            ? Addr::cTextureNames_find(*Addr::g_pTextureNames, "WORLDMAP_WAYPOINT.TGA") : 0;
+        cTextureManager* textures = s_handle ? cTextureManager::instance() : nullptr;
+        cTexture* texture = textures ? textures->get(s_handle) : nullptr;
+        if (texture && texture->surface)
+        {
+            constexpr float kHalf = 3.0f, kAll[] = {0.0f, 0.0f, 1.0f, 1.0f};
+            UiDraw::quad(device, texture->surface, x - kHalf, y - kHalf, x + kHalf, y + kHalf, kAll, color);
+        }
+    }
+
     void __cdecl lens(LensCall call)
     {
         g_lens(call);
+        for (const GroundItems::Valuable& item : GroundItems::valuables())
+        {
+            const float x = ((item.x - item.y) * 48.0f - static_cast<float>(call.x)) / 12.0f + 512.0f;
+            const float y = ((item.x + item.y) * 24.0f - static_cast<float>(call.y)) / 12.0f + 384.0f;
+            if (x >= kLeft && x <= kRight && y >= kTop && y <= kBottom && CaveWays::explored(static_cast<int>(item.x), static_cast<int>(item.y)))
+            {
+                dot(call.device, x, y, item.color);
+            }
+        }
         for (const Towns::Town& town : Towns::all())
         {
             const float x = ((town.x - town.y) * 48.0f - static_cast<float>(call.x)) / 12.0f + 512.0f;

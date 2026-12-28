@@ -16,4 +16,6 @@ namespace SoundEvents
 
     void questFailed();
     void mapOpened();
+    void click();
+    void refused();
 }

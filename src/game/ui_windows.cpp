@@ -1,4 +1,5 @@
 #include "game/ui_windows.h"
+#include "game/item_sounds.h"
 #include "bild_gear.h"
 #include "game/sacred_addr.h"
 #include "game/ui_nav.h"
@@ -97,8 +98,14 @@ namespace
             return 1;
         }
         UiCanvas::Frame frame;
+        const bool click = cEventMouse::of(event) != nullptr;
+        const uint32_t held = click ? ItemSounds::held() : 0;
         const uint32_t result = !g_handlers.receiveEvent || !frameOf(owner, frame) || frame == UiCanvas::frame()
             ? orig(self, edx, event) : g_handlers.receiveEvent(owner, frame, event, orig);
+        if (click)
+        {
+            ItemSounds::handled(owner, held);
+        }
         if (box)
         {
             LobbyCancel::after(box, event, boxEvent);

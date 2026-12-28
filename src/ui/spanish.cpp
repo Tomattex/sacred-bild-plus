@@ -834,6 +834,17 @@ namespace Ui
             {L"On the Combat Arts page of the inventory, each art shows its level on its picture.", L"En la p\u00E1gina de artes de combate del inventario, cada arte muestra su nivel sobre su dibujo."},
             {L"Show on the ground where they go", L"Mostrar en el suelo d\u00F3nde caen"},
             {L"While a spell or combat art that goes to a place is ready on the right mouse button, a ring under the cursor shows how far it reaches, or where your hero ends with Phase Shift, Mongoose and Time Control. It is red where it can't be made.", L"Mientras un hechizo o arte de combate que va a un lugar est\u00E1 listo en el bot\u00F3n derecho, un anillo bajo el cursor muestra hasta d\u00F3nde llega, o d\u00F3nde termina tu h\u00E9roe con Phase Shift, Mongoose y Time Control. Es rojo donde no se puede hacer."},
+            {L"Items", L"Objetos"},
+            {L"In the backpack", L"En la mochila"},
+            {L"Color the cells by the items' quality", L"Colorear las casillas seg\u00FAn la calidad"},
+            {L"In the backpack, the stash and the shops, the cells under an item are gray, blue for magic items, yellow for rare ones, gold for unique ones and green for the parts of a set. Off: all blue, as in the game. Red still marks what your hero can't use.", L"En la mochila, el ba\u00FAl y las tiendas, las casillas bajo un objeto son grises, azules si es m\u00E1gico, amarillas si es raro, doradas si es \u00FAnico y verdes si es parte de un set. Desactivado: todas azules, como en el juego. El rojo sigue marcando lo que tu h\u00E9roe no puede usar."},
+            {L"On the ground", L"En el suelo"},
+            {L"Describe the item you point at", L"Describir el objeto que se\u00F1alas"},
+            {L"The cursor over an item on the ground shows its whole description, so that you can leave what you don't need. Off: only its name, as in the game.", L"El cursor sobre un objeto del suelo muestra su descripci\u00F3n completa, as\u00ED puedes dejar lo que no necesitas. Desactivado: solo su nombre, como en el juego."},
+            {L"Show unique items and sets on the area map", L"Mostrar \u00FAnicos y sets en el mapa de la zona"},
+            {L"On the map that Tab opens, a dot for each unique item (orange) and each part of a set (green) that lies on the ground where your hero has been.", L"En el mapa que abre Tab, un punto por cada objeto \u00FAnico (naranja) y cada parte de un set (verde) que haya en el suelo donde tu h\u00E9roe ya estuvo."},
+            {L"A sound when one drops", L"Un sonido cuando cae uno"},
+            {L"A chime when an enemy drops a unique item or a part of a set, like the one the game has for runes.", L"Un tintineo cuando un enemigo suelta un objeto \u00FAnico o una parte de un set, como el que el juego tiene para las runas."},
         };
         return kSpanish;
     }

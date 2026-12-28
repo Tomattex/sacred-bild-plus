@@ -131,6 +131,43 @@
   their heads.
 - The game no longer hangs, very rarely, while it starts or while it goes from the menu into the world. Two of its parts waited
   for each other forever, also in the original game.
+- The stash has a button to sort it, like the backpack.
+- What you have just picked up is highlighted in the backpack until you move it or close the window, and the cells under each
+  item have the color of its quality.
+- The backpack makes its opening sound when it opens and its closing sound when it closes. Items make a sound when you take them,
+  and when you put them into the stash or on the blacksmith's table.
+- A chime tells you when an enemy drops a unique item or a part of a set, and the area map marks those that lie on the ground with
+  an orange or a green dot.
+- The cursor over an item on the ground shows its whole description, not only its name.
+- Holding Q, W, E or R drinks one potion. It emptied your backpack.
+- Space drinks the smallest healing potion that heals your whole wound. The game confused the medium potion with the strong one.
+  A potion you give to a companion is chosen by the companion's wound, not by yours.
+- The potions of the Mentor and of Undead Death tell how long they work, and all the potions of Concentration say that they
+  charge your combos completely. The small and the medium one promised less.
+- Books and scrolls you have already read say so.
+- Bonuses that depend on an attribute, like +15% Strength, show how much they give your hero. Life leech shows what it gives at
+  your difficulty.
+- Hold Alt over an item to read what its rare bonuses do, like Split or Shock Opponent.
+- Items show the names of what is in their sockets, and the smith's upgrades have their names.
+- Items no longer show bonuses against a kind of enemy that never worked, and resistances that are a fixed number have no % sign.
+- Find Additional Potions works on the four items that have no other rare bonus. The Dwarf's cannon no longer claims that it slows
+  him down.
+- With the Trading skill, an item tells which of its two prices a merchant pays you and which one is its worth. The skill's
+  description shows how much it changes the prices, and the most a merchant pays you for one item.
+- The window that asks if you want to buy or sell shows the item's name and the gold you will have or need, and you can answer it
+  with Enter and Esc.
+- Several items had the name of another weapon, a word missing or no name at all, and the blacksmith's help is understandable.
+- The cursor over an attribute tells what it does, how much of it is yours and how much comes from items, and what your hero gets
+  from one more point. A skill tells how many of its levels are your points.
+- Raising an attribute or a skill makes a sound, and the game tells you why a skill can't go higher.
+- The tooltip of your set shows in gray what more of its pieces would give. Four sets have effects that the game never told, like
+  the small fires of the six icons. If you wear parts of many sets, they stand in columns, so none is cut off by the screen.
+- The panel of your resistances counts the items for a hidden bonus that raises one resistance by 15%.
+- The blacksmith puts a ring or a rune into the socket you choose. The original game always filled the first free one, so a gold
+  socket could stay empty. The tooltip of an empty socket tells its kind and what it adds.
+- Shift and a click put an item on the blacksmith's table. The original game threw it on the ground.
+- The cursor over a companion's portrait shows the weapon and the shield they carry, and a companion who refuses an item tells
+  you why.
 - A line on the screen tells you when a companion dies, when your horse reaches a level, and how much gold a death cost you and
   where you wake up.
 - An icon beside the portrait shows that your hero is on guard while you hold Shift with an enemy close by, which doubles the
