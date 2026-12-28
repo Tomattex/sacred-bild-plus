@@ -174,6 +174,30 @@
   defense and the resistances. The game never said so.
 - Another icon shows that a far stronger enemy struck your hero down and he lived. That happens twice at most, until he is
   unhurt in a town.
+- The cursor over a companion's portrait shows their name and level, and the portraits tell what a click on them does. The game
+  only wrote the health.
+- The creatures you summon and the dead you raise have a portrait too, while there is a free place below your companions.
+- A click on your portrait, its ring or its bars no longer sends your hero walking to that corner of the screen.
+- The button that lights up when you reach a level tells how many attribute and skill points you still have.
+- The cursor over the compass tells the date and the hour in the game, and when the night begins and ends.
+- A yellow arrow at the edge of the screen shows where a companion is who stayed behind.
+- The signs for the kinds of damage under two weapons of the same kind no longer turn nearly invisible.
+- The game's messages wait while you look at the map, the options or a menu. They ran out behind them, so you never read them.
+- The list of your saves tells the class, the difficulty and the campaign of each one where the name of the file stood. New saves
+  also show your level and the region, and a sharp picture.
+- Beside the list stands the hero of the save you chose, in 3D and with the equipment of that save, with the hero's name and level.
+  This works with your old saves too.
+- The save you chose stays chosen when you move the list. The frame stayed in its place, so Load or Delete took another save.
+- The questions before you overwrite, delete or load a save tell its name and its date.
+- Loading from the main menu no longer asks if you are sure.
+- When you close the options or the saves, you are back in the menu that opened them. The game went on at once, even in a fight.
+- After a menu, the mouse no longer moves by itself while your hero runs to an enemy. The option Follow opponents dragged it along
+  from wherever you had left it.
+- The mouse cursor stays in its place when a full-screen menu or the world map opens or closes. On a wide screen it stood beside
+  the real mouse, up to 128 pixels at 1280x768, and jumped back when you moved the mouse.
+- The screen of the heroes no longer keeps the name of a hero you deleted, or a figure that can't start when you come back from
+  the import.
+- You can go on writing your hero's name after you chose the difficulty.
 
 ## 0.7.0
 
