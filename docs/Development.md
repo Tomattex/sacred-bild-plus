@@ -51,7 +51,9 @@ What the game's code at those addresses does is in [`RE_NOTES.md`](RE_NOTES.md),
 | `src/game/art_timers.*` | The seconds a combat art still regenerates over its taskbar slot (`[UI] ArtTimers`) |
 | `src/game/cast_key.*` | `[Game] CastKey`: a key that presses the right mouse button (the selected combat art) |
 | `src/game/multi_instance.*` | Lets a second game start (the game's "already running" check) |
-| `src/game/effects_bar.*` | The effects on the hero as icons with their time left beside the portrait (`[UI] EffectsBar`) |
+| `src/game/effects_bar.*` | The effects on the hero, the followers and the enemy under the cursor as icons with their time left (`[UI] EffectsBar`) |
+| `src/game/summon_time.*` | The last seconds of raised, summoned and converted creatures over them (`[UI] EffectsBar`) |
+| `src/game/world_overlay.*` | SacredBild's own marks over the world, drawn before the game's floating texts |
 | `src/game/granny_simd.*`, `granny_math.*` | `[Render] GrannySimd`: SSE2 versions of granny.dll's bone name search, bone transforms and skinning matrices; `tools/grannysimd` checks them against the real granny.dll |
 | `src/game/floating_texts.*` | The engine's 32 floating texts over the world (damage, gold, pickups): a new one takes the oldest's slot when all are in use |
 | `src/game/classic_ui.*` | `[UI] Classic`: turns on the interface of Sacred before Underworld that Sacred Gold still contains, with Sacred's own taskbar textures |

@@ -119,6 +119,18 @@
   instead of meters, the vampire's form lasts twice as long at night, and Blood Kiss, Awaken Dead, the healing arts and the
   Daemon's forms left out what they do.
 - The Fire Daemon raises her fire damage. The form raised her poison damage.
+- The Soaring Daemon has the sound of the Daemon's other forms as she takes wing. She was silent.
+- The cursor over an effect beside the portrait tells what it gives you, like the defense and the resistances of Stoneskin.
+- What harms you has a red rim and stands first in that row. The blessings of the statues of power, your form as a vampire and
+  your circles on the ground are there too, with the time they have left.
+- Battle Rage, the thirst of the vampire and Call of Death show on their icon how much they have gathered so far.
+- The sign of poison beside the portrait no longer flickers to the icons of other spells and combat arts.
+- The game's tooltips, like the one with the health over your portrait, are no longer behind the effects' icons.
+- The effects on your companions show beside their portraits, and those on the enemy you point at over its panel.
+- The last ten seconds of the dead you raise, of the Wood Elf's spiders and of enemies you turned to your side count down over
+  their heads.
+- The game no longer hangs, very rarely, while it starts or while it goes from the menu into the world. Two of its parts waited
+  for each other forever, also in the original game.
 - A line on the screen tells you when a companion dies, when your horse reaches a level, and how much gold a death cost you and
   where you wake up.
 - An icon beside the portrait shows that your hero is on guard while you hold Shift with an enemy close by, which doubles the
