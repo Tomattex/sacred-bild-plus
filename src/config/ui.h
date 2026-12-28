@@ -40,6 +40,17 @@ namespace Config
         bool mapCaves = true;
         // The world map darkens the parts of the world where the hero has not been.
         bool mapUnexplored = true;
+        // Which texts float up over the world, and in which of the game's letters: 0 small, 1 the game's own, 2 large.
+        bool floatingDamage = true;
+        bool floatingMisses = true;
+        bool floatingHealing = true;
+        bool floatingGold = true;
+        bool floatingExperience = true;
+        int floatingSize = 1;
+        // The damage numbers take the color of the damage's kind; those of blows that aren't the hero's are paler.
+        bool damageColors = true;
+        // The panel of the enemy under the cursor with its life, its resistances and the chances to hit in numbers.
+        bool enemyDetails = true;
         // Sacred's own interface from before Underworld (gold and green HUD, the old menu backgrounds), which Sacred
         // Gold still contains.
         bool classic = false;

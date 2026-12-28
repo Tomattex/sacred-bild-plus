@@ -1,5 +1,6 @@
 #include "game/effects_bar.h"
 #include "config/ui.h"
+#include "game/own_text.h"
 #include "game/sacred_addr.h"
 #include "game/ui_draw.h"
 #include "game/ui_anchor.h"
@@ -36,6 +37,15 @@ namespace
     Thiscall<uint32_t(cUI_Manager* self, int x, int y, uint32_t text, uint32_t object, uint32_t flags, uint32_t show)>
         g_showTooltip{};
     constexpr uint32_t kTooltipFlags = 0xB;
+    // Its twin for a text of our own.
+    struct String
+    {
+        const wchar_t* begin;
+        const wchar_t* end;
+        const wchar_t* storage;
+    };
+    Thiscall<uint32_t(cUI_Manager* self, int x, int y, const String* text, uint32_t object, uint32_t flags, uint32_t show)>
+        g_showOwnTooltip{};
     const Sig::Entry kSigs[] = {
         // `mov edx, [ecx+128h]; mov ax, [ecx+54h]; ...; test edi, 8000h; pop edi; jz; push 3; jmp; push 1`: its twin
         // for a string (0075B390) pushes 7.
@@ -43,6 +53,10 @@ namespace
                             "8B CE 8B 34 81 85 F6 74 ?? 57 6A FF 8B CE E8 ?? ?? ?? ?? 8B 7C 24 1C 8B CE 57 E8 ?? ?? ?? ?? "
                             "F7 C7 00 80 00 00 5F 74 04 6A 03 EB 02 6A 01",
             0, Sig::Take::Match, &g_showTooltip},
+        {"showTooltipString", "8B 91 28 01 00 00 66 8B 41 54 56 8B B1 24 01 00 00 2B D6 25 FF FF 00 00 C1 FA 02 3B C2 73 ?? "
+                              "8B CE 8B 34 81 85 F6 74 ?? 57 6A FF 8B CE E8 ?? ?? ?? ?? 8B 7C 24 1C 8B CE 57 E8 ?? ?? ?? ?? "
+                              "F7 C7 00 80 00 00 5F 74 04 6A 07 EB 02 6A 01",
+            0, Sig::Take::Match, &g_showOwnTooltip},
     };
 
     // A creature's timed effects (cStats +0x11A, creature +0x4C2): a vector of these, added by the engine's effect
@@ -93,6 +107,15 @@ namespace
     // and its rectangle into +0x54 (left), +0x58 (right), +0x5C (top), +0x60 (bottom).
     constexpr size_t kButtonTexture = 0x80, kButtonRect = 0x54;
 
+    // What the hero himself is in, which the game tells nowhere; signs in the same frame:
+    //   - On guard: Shift held in a fight (ENG 00546422) has him in one of the clips 35h to 41h (+64h), in which a blow meets twice
+    //     his defense (0056B96A) and twice his resistances (0056C6CF).
+    //   - Struck down: a deadly blow of an enemy some levels above him only throws him to the ground, twice (0056E3D5: the bits 80h
+    //     and 100h of +2B7h), until he is unhurt in a settlement (00548071).
+    constexpr size_t kClip = 0x64, kStruckDown = 0x2B7;
+    constexpr uint32_t kGuardKey = 0x10003, kStruckKey = 0x10004;
+    constexpr uint32_t kShieldImage = 0xD1, kSkullImage = 0xD9, kRedSkullImage = 0xDA;
+
     // The bar in the minimap window's 1024x768 layout: a row left of the hero's portrait (the window's column,
     // 932..1024), growing to the left, a new row below after kPerRow; moved left of (or below) the windows that open
     // there and the taskbar's level-up button. The icons are drawn as the taskbar's slots draw them: round, on nothing.
@@ -117,6 +140,8 @@ namespace
         uint32_t texture;       // the poison sign's texture handle
         uint32_t text;          // the name
         int button = -1;        // a potion: the taskbar button whose icon it shows
+        uint32_t sign = 0;      // the UI image that goes in the frame in the poison sign's place
+        const wchar_t* own = nullptr;   // the name where the game has no text for it
     };
 
     bool readEffects(const cCreature* hero, Effect* out, size_t& count)
@@ -228,6 +253,44 @@ namespace
         return n;
     }
 
+    // The hero's own states, after the effects.
+    void addStates(const cCreature* hero, Group* groups, size_t& count)
+    {
+        const auto* fields = reinterpret_cast<const uint8_t*>(hero);
+        int32_t clip = 0;
+        uint16_t struck = 0;
+        std::memcpy(&clip, fields + kClip, sizeof(clip));
+        std::memcpy(&struck, fields + kStruckDown, sizeof(struck));
+        const auto add = [&](uint32_t key, uint32_t sign, OwnText::Id text)
+        {
+            if (count < kMaxEffects)
+            {
+                Group g{};
+                g.key = key;
+                g.left = kLasting;
+                g.sign = sign;
+                g.own = OwnText::get(text);
+                groups[count++] = g;
+            }
+        };
+        // Between two of those clips there is an instant without one.
+        static ULONGLONG s_guarded = 0;
+        const ULONGLONG now = GetTickCount64();
+        if (clip >= 0x35 && clip <= 0x41)
+        {
+            s_guarded = now;
+        }
+        if (now - s_guarded < 400)
+        {
+            add(kGuardKey, kShieldImage, OwnText::Id::guard);
+        }
+        if (struck & 0x80)
+        {
+            const bool both = (struck & 0x100) != 0;
+            add(kStruckKey, both ? kRedSkullImage : kSkullImage, both ? OwnText::Id::secondChanceGone : OwnText::Id::secondChanceLeft);
+        }
+    }
+
     // A part of a 256x256 sheet as texture coordinates: they are the sheet's pixels until the UI has started
     // (0x761580). Pulled in by half a texel so the neighbouring images of the sheet don't bleed in.
     void sheetUv(float (&uv)[4])
@@ -316,7 +379,14 @@ namespace
             UiDraw::quad(device, ball, x, y, x + kIcon, y + kIcon, uv, (alpha << 24) | (kBallTint & 0xFFFFFF));
             UiDraw::quad(device, ring, x, y, x + kIcon, y + kIcon, ringUv, tint);
         }
-        if (IDirectDrawSurface7* sign = surface(g.texture))
+        if (g.sign)
+        {
+            if (IDirectDrawSurface7* sign = uiImage(g.sign, uv))
+            {
+                UiDraw::quad(device, sign, x + kSignInset, y + kSignInset, x + kIcon - kSignInset, y + kIcon - kSignInset, uv, tint);
+            }
+        }
+        else if (IDirectDrawSurface7* sign = surface(g.texture))
         {
             const float whole[4] = {0.0f, 0.0f, 1.0f, 1.0f};
             UiDraw::quad(device, sign, x + kSignInset, y + kSignInset, x + kIcon - kSignInset, y + kIcon - kSignInset,
@@ -460,6 +530,7 @@ namespace
             return false;
         }
         bar.count = collect(effects, count, bar.groups);
+        addStates(hero, bar.groups, bar.count);
         if (!bar.count)
         {
             return false;
@@ -484,17 +555,23 @@ void EffectsBar::install()
 void EffectsBar::requestTooltip(cUI_Manager* manager)
 {
     Bar bar;
-    if (!g_showTooltip || !build(manager, bar))
+    if (!g_showTooltip || !g_showOwnTooltip || !build(manager, bar))
     {
         return;
     }
     const int i = bar.hovered();
-    if (i < 0 || !bar.groups[i].text)
+    if (i < 0 || (!bar.groups[i].text && !bar.groups[i].own))
     {
         return;
     }
     // Under the bar, in its frame: the popup is drawn in the frame its text was set in (UiAnchor).
     UiCanvas::FrameScope scope{bar.frame};
+    if (const wchar_t* own = bar.groups[i].own)
+    {
+        const String text{own, own + std::wcslen(own), own + std::wcslen(own)};
+        g_showOwnTooltip(manager, static_cast<int>(bar.x(i)), static_cast<int>(bar.bottom()) + 2, &text, 0, kTooltipFlags, 1);
+        return;
+    }
     g_showTooltip(manager, static_cast<int>(bar.x(i)), static_cast<int>(bar.bottom()) + 2, bar.groups[i].text, 0,
         kTooltipFlags, 1);
 }

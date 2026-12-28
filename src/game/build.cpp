@@ -1,4 +1,5 @@
 #include "game/build.h"
+#include "config/game.h"
 #include "game/area_sectors.h"
 #include "game/art_effects.h"
 #include "game/background_pause.h"
@@ -7,6 +8,7 @@
 #include "game/auto_sort.h"
 #include "game/classic_ui.h"
 #include "game/click_walk.h"
+#include "game/foe_cursor.h"
 #include "game/footsteps.h"
 #include "game/freeze_watch.h"
 #include "game/game_keys.h"
@@ -64,6 +66,7 @@
 #include "game/loaded_effects.h"
 #include "game/art_keys.h"
 #include "game/critical_flash.h"
+#include "game/damage_numbers.h"
 #include "game/exit_granny.h"
 #include "game/weather_times.h"
 #include "game/rain_sound.h"
@@ -82,8 +85,11 @@
 #include "game/render_waits.h"
 #include "game/cast_key.h"
 #include "game/chat_history.h"
+#include "game/hero_route.h"
 #include "game/hero_sets.h"
+#include "game/hero_step.h"
 #include "game/effects_bar.h"
+#include "game/enemy_panel.h"
 #include "game/follower_portraits.h"
 #include "game/resolution.h"
 #include "game/screenshot.h"
@@ -109,6 +115,7 @@
 #include "game/compass_tip.h"
 #include "game/diary.h"
 #include "game/fight_fixes.h"
+#include "game/fight_notices.h"
 #include "game/music.h"
 #include "game/notices.h"
 #include "game/sound_events.h"
@@ -276,6 +283,12 @@ void Sacred::installHooks()
     AreaSectors::install();
     AutoSort::install();
     FloatingTexts::install();
+    DamageNumbers::install();
+    Config::game.walkOn = Config::game.walkOn && HeroRoute::install();
+    HeroStep::install();        // after those who follow it
+    EnemyPanel::install();
+    FightNotices::install();
+    FoeCursor::install();
     ClassicUi::install();
     PortalSound::install();
     QuestItems::install();

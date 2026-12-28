@@ -9,7 +9,8 @@ namespace Sacred
 
 // The effects on the local hero (buffs, auras, potions, debuffs) as a row of the game's icons on the HUD, with the
 // time each has left and, under the cursor, its name in the game's own tooltip. An icon fades in and out for the last five
-// seconds of its effect.
+// seconds of its effect. Two states of the hero that the game tells nowhere show there too: that he is on guard (Shift held in a
+// fight), and that a deadly blow has only struck him down, which happens twice at most.
 namespace EffectsBar
 {
     void install();

@@ -96,6 +96,12 @@ set(DDRAW_SOURCES
   src/game/classic_ui.cpp
   src/game/discord_presence.cpp
   src/game/floating_texts.cpp
+  src/game/damage_numbers.cpp
+  src/game/enemy_panel.cpp
+  src/game/fight_notices.cpp
+  src/game/foe_cursor.cpp
+  src/game/hero_route.cpp
+  src/game/hero_step.cpp
   src/game/gameserver.cpp
   src/game/granny_async.cpp
   src/game/granny_parallel.cpp
