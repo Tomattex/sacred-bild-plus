@@ -133,6 +133,7 @@ set(DDRAW_SOURCES
   src/game/wisp_lights.cpp
   src/game/map_fog.cpp
   src/game/music.cpp
+  src/game/sound_events.cpp
   src/game/cave_ways.cpp
   src/game/compass_tip.cpp
   src/game/diary.cpp

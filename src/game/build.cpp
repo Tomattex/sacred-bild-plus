@@ -110,6 +110,7 @@
 #include "game/diary.h"
 #include "game/music.h"
 #include "game/notices.h"
+#include "game/sound_events.h"
 #include "game/overview_map.h"
 #include "game/portal_click.h"
 #include "game/world_map.h"
@@ -297,6 +298,7 @@ void Sacred::installHooks()
     SoundNames::install();
     VoiceEvents::install();
     Music::install();
+    SoundEvents::install();
     CollectButton::install();
     ShownDamage::install();
     VolumeSliders::install();

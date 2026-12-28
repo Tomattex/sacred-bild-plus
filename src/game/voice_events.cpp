@@ -2,6 +2,7 @@
 
 #include "dice.h"
 #include "game/language.h"
+#include "game/sound_events.h"
 #include "game/sound_names.h"
 #include "log.h"
 #include "patch.h"
@@ -366,6 +367,10 @@ namespace
         else if (e.kind == 9 && e.sub == 0x42)
         {
             questDone(sound, e.a != 0);
+        }
+        else if (e.kind == 9 && e.sub == 0x43)
+        {
+            SoundEvents::questFailed();
         }
         else if (e.kind == 9 && e.sub == kNoWeapon)
         {

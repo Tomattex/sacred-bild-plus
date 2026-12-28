@@ -6,6 +6,7 @@
 #include "game/language.h"
 #include "game/own_text.h"
 #include "game/script_state.h"
+#include "game/sound_events.h"
 #include "game/ui_draw.h"
 #include "log.h"
 #include "patch.h"
@@ -215,6 +216,10 @@ namespace
         }
         const double seconds = static_cast<double>(now.QuadPart - s_last.QuadPart) / static_cast<double>(s_frequency.QuadPart);
         s_last = now;
+        if (seconds > 0.3)
+        {
+            SoundEvents::mapOpened();       // it was not drawn a moment ago
+        }
         return static_cast<float>(std::clamp(seconds, 0.0, 0.1));
     }
     float g_seconds = 0.0f;                         // of the frame being drawn
