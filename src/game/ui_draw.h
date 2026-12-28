@@ -14,6 +14,19 @@ namespace UiDraw
         const float* uv, uint32_t color);
     // A translucent rectangle in the UI's layout units.
     void fillRect(IDirect3DDevice7* device, float left, float top, float right, float bottom, uint32_t color);
+    // One of the game's UI images (the table at ENG 009ECEB0) by its number, tinted; nothing if its texture is not there.
+    void image(IDirect3DDevice7* device, uint32_t number, float left, float top, float right, float bottom, uint32_t color);
+    // A text in one of the game's fonts from its top left.
+    void text(IDirect3DDevice7* device, uint16_t font, int x, int y, const wchar_t* text, uint32_t color);
+    // The width of a text in one of the game's fonts, 0 without it.
+    int textWidth(uint16_t font, const wchar_t* text);
+    // Triangles of plain colors, blended smoothly between their corners (three each).
+    struct Corner
+    {
+        float x, y, z, rhw;
+        uint32_t color;
+    };
+    void triangles(IDirect3DDevice7* device, const Corner* corners, uint32_t count);
     // A panel as SacredBild's (the name field's palette, the lobby list): dark, with a bronze line around it.
     void panel(IDirect3DDevice7* device, float left, float top, float right, float bottom);
 }

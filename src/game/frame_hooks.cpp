@@ -1,3 +1,4 @@
+#include "game/compass_tip.h"
 #include "game/frame_hooks.h"
 #include "game/background_pause.h"
 #include "game/freeze_watch.h"
@@ -443,6 +444,7 @@ namespace
         {
             UiCanvas::Scope ui;
             EffectsBar::requestTooltip(self);
+            CompassTip::requestTooltip(self);
             t_overlaysPending = self;
             t_overlaysDevice = device;
             g_origUiRender(self, edx, device);

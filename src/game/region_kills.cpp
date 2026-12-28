@@ -1,5 +1,6 @@
 #include "game/region_kills.h"
 
+#include "game/world_map.h"
 #include "log.h"
 #include "patch.h"
 #include "sacred/address.h"
@@ -151,7 +152,8 @@ namespace
         return ok;
     }
 
-    // The file: the magic line, "save <time hex> <size>", then a line "<row> <total> <left> <announced>" per row set up.
+    // The file: the magic line, "save <time hex> <size>", then a line "<row> <total> <left> <announced>" per row set up, and
+    // "pin <x> <y>" if there is one.
     void store(const char* path)
     {
         const std::string sidecar = sidecarOf(path);
@@ -171,6 +173,12 @@ namespace
                     " " + (rows[i].announced ? "1" : "0") + "\n";
                 ++count;
             }
+        }
+        // The player's pin on the world map, which the savegame has no place for. Older versions stop reading here.
+        int32_t pinX, pinY;
+        if (WorldMap::pin(pinX, pinY))
+        {
+            text += "pin " + std::to_string(pinX) + " " + std::to_string(pinY) + "\n";
         }
         if (!writeText(sidecar, text))
         {
@@ -219,6 +227,11 @@ namespace
                 ++count;
             }
         }
+        int32_t pinX = 0, pinY = 0;
+        if (std::sscanf(p, "pin %d %d", &pinX, &pinY) == 2)
+        {
+            WorldMap::setPin(pinX, pinY);
+        }
         LOG("Region kills: {} regions' counts read from {}", count, sidecar);
     }
 
@@ -237,6 +250,7 @@ namespace
         const uint8_t loaded = g_origLoad(engine, edx, path, a);
         if ((loaded & 0xFF) && !*g_network)
         {
+            WorldMap::setPin(0, 0);     // the game would keep the one of the game played before
             restore(path);
         }
         return loaded;
