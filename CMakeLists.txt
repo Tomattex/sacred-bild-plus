@@ -136,6 +136,8 @@ set(DDRAW_SOURCES
   src/game/frame_time.cpp
   src/game/combat_master.cpp
   src/game/combo_time.cpp
+  src/game/summon_time.cpp
+  src/game/world_overlay.cpp
   src/game/demon_illusion.cpp
   src/game/wisp_lights.cpp
   src/game/map_fog.cpp

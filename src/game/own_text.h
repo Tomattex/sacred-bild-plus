@@ -31,6 +31,7 @@ namespace OwnText
         artEndsWithForm,        // Awaken Dead: how long the dead one follows her
         artMagicDamage,         // the Daemon's form: before its per cent
         artWheel,               // the arts' page: what the mouse wheel does over an art
+        statueOfPower,          // the effects' tooltip: a statue raised a kind of the hero's damage
         count,
     };
     const wchar_t* get(Id id);

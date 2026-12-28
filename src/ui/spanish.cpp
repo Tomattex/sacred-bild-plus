@@ -305,11 +305,13 @@ namespace Ui
                 L"Mostrar los efectos sobre el h\u00E9roe junto al retrato"},
             {L"In game, a row of the game's icons left of the hero's portrait: the combat arts and spells working on "
                  L"the hero (its own, the party's, monsters' curses) and poison, each with the time it has left. The "
-                 L"cursor over an icon shows its name.",
+                 L"cursor over an icon shows what it gives. Also the effects on your companions and on the enemy you "
+                 L"point at, and the last seconds of the creatures you summon.",
                 L"En la partida, una fila de \u00EDconos del juego a la izquierda del retrato: las artes de combate y los "
                 L"hechizos que act\u00FAan sobre el h\u00E9roe (los suyos, los del grupo y las maldiciones de los "
-                L"monstruos) y el veneno, cada uno con el tiempo que le queda. El cursor sobre un \u00EDcono muestra su "
-                L"nombre."},
+                L"monstruos) y el veneno, cada uno con el tiempo que le queda. El cursor sobre un \u00EDcono muestra lo "
+                L"que da. Tambi\u00E9n los efectos sobre tus compa\u00F1eros y sobre el enemigo que se\u00F1al\u00E1s, y los "
+                L"\u00FAltimos segundos de las criaturas que invoc\u00E1s."},
             {L"Place the HUD windows at the screen edges", L"Poner los paneles en los bordes de la pantalla"},
             {L"In game, place the taskbar, minimap, inventory and the other HUD windows at the screen edges, at the "
                  L"positions below. Off: the whole interface stays in the centered 1024 x 768 area.",

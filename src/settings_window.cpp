@@ -651,7 +651,8 @@ namespace
         ui.check(L"Show the effects on the hero beside the portrait", {L"UI", L"EffectsBar"}, Config::ui.effectsBar)
             .tip(L"In game, a row of the game's icons left of the hero's portrait: the combat arts and spells working on "
                  L"the hero (its own, the party's, monsters' curses) and poison, each with the time it has left. The "
-                 L"cursor over an icon shows its name.");
+                 L"cursor over an icon shows what it gives. Also the effects on your companions and on the enemy you "
+                 L"point at, and the last seconds of the creatures you summon.");
         ui.check(L"Show the caves you have found on the world map", {L"UI", L"MapCaves"}, Config::ui.mapCaves)
             .tip(L"On the world map, a mark for each cave whose mouth your hero has uncovered. The cursor over it shows what "
                  L"it is.");

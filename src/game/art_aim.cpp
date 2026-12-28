@@ -1,11 +1,10 @@
 #include "game/art_aim.h"
 
 #include "config/ui.h"
-#include "game/resolution.h"
 #include "game/ui_draw.h"
+#include "game/world_overlay.h"
 #include "log.h"
 #include "patch.h"
-#include "sacred/engine.h"
 #include "sacred/object.h"
 #include "sig.h"
 
@@ -37,9 +36,6 @@ namespace
     // sector, x and y, at +14h its floor, at +20h the art.
     uintptr_t g_testCall = 0;
     Thiscall<uint32_t(cCreature* hero, const void* order, uint32_t a)> g_test{};
-    // The texts over the world (ENG 0060E8A0): their list of places is made anew (ENG 006620B0, thiscall (width, height)) once the
-    // world is drawn, edi the device.
-    uintptr_t g_textsCall = 0, g_texts = 0;
 
     // The level of an art that the hero knows (ENG 00580A10, thiscall on his stats: the art, where the level goes, 0), its record
     // in the table of the arts (ENG 004D1AF0) or the spells (ENG 004D2310), and a value of a spell at a level (ENG 004D26B0, thiscall on
@@ -58,16 +54,12 @@ namespace
     Thiscall<uint8_t(void* world, uint32_t id, const Place* place)> g_mayEnd{};
 
     constexpr const char* kTest = "8B 4C 24 18 8D 94 24 B0 00 00 00 51 52 8B CD E8 ?? ?? ?? ?? 88 44 24 54";
-    // (Resolution has put the screen's size in it.)
-    constexpr const char* kTexts = "68 ?? ?? ?? ?? 68 ?? ?? ?? ?? 8D 8C 24 58 01 00 00 E8 ?? ?? ?? ?? 89 9C 24 78 03 00 00";
     constexpr const char* kLevel = "8A D0 6A 00 81 C2 E8 03 00 00 51 52 8D 8E A8 03 00 00 E8 ?? ?? ?? ?? 33 C0 8A 43 3A";
     constexpr const char* kRecords = "52 E8 ?? ?? ?? ?? 89 44 24 28 8B 83 0E 01 00 00 66 8B 44 07 02 50 E8 ?? ?? ?? ?? 8B 4C 24 2C 83 C4 08";
     constexpr const char* kSteps = "50 6A 00 89 94 24 DC 00 00 00 E8 ?? ?? ?? ?? 8B 74 24 50 8D 4C 24 20 66 8B F8 51 8B CE 81 E7 FF FF 00 00 E8";
     const Sig::Entry kSigs[] = {
         {"cursorLaunchTest", kTest, 15, Sig::Take::Match, &g_testCall},
         {"launchTest", kTest, 16, Sig::Take::Rel32, &g_test},
-        {"worldTextsList", kTexts, 17, Sig::Take::Match, &g_textsCall},
-        {"worldTextsListMade", kTexts, 18, Sig::Take::Rel32, &g_texts},
         {"levelOfArt", kLevel, 19, Sig::Take::Rel32, &g_artOf},
         {"artRecord", kRecords, 2, Sig::Take::Rel32, &g_artRecord},
         {"spellRecord", kRecords, 23, Sig::Take::Rel32, &g_spellRecord},
@@ -185,17 +177,15 @@ namespace
     }
 
     // A circle on the ground: a thin line that fades to both sides, and a breath of its color inside.
-    void ring(IDirect3DDevice7* device, const void* view, const Place& middle, float radius, uint32_t color)
+    void ring(IDirect3DDevice7* device, const Place& middle, float radius, uint32_t color)
     {
-        constexpr float kIsoX = 48.0f / 53.66563f, kIsoY = 24.0f / 53.66563f;
+        constexpr float kIsoX = 48.0f / 53.66563f;
         constexpr int kParts = 56;
-        const float zoom = at<float>(view, 0xB60);
-        if (!(zoom > 0.0f))
+        float cx = 0.0f, cy = 0.0f, zoom = 1.0f;
+        if (!WorldOverlay::toScreen(middle.x, middle.y, cx, cy, zoom))
         {
             return;
         }
-        const float cx = Resolution::width() / 2.0f + ((middle.x - middle.y) * kIsoX - at<int32_t>(view, 0x14)) / zoom;
-        const float cy = Resolution::height() / 2.0f + ((middle.x + middle.y) * kIsoY - at<int32_t>(view, 0x18)) / zoom;
         // A circle of the world is an ellipse twice as wide as high.
         const float wide = radius * kIsoX * 1.41421f / zoom;
         const float line = std::clamp(2.2f / zoom, 1.4f, 3.0f);
@@ -226,14 +216,12 @@ namespace
         UiDraw::triangles(device, corners, static_cast<uint32_t>(n));
     }
 
-    void __cdecl draw(IDirect3DDevice7* device)
+    void draw(IDirect3DDevice7* device)
     {
         constexpr uint32_t kGranted = 0xB0F0DCA0, kRefused = 0x90C04030;
         cObjectManager* objects = cObjectManager::instance();
         cCreature* hero = objects ? objects->hero() : nullptr;
-        const cEngine* engine = cEngine::instance();
-        const void* view = engine ? engine->worldView() : nullptr;
-        if (!Config::ui.aimMarks || !device || !view || !hero || hero->id != g_aim.hero || GetTickCount64() - g_aim.at > 100)
+        if (!Config::ui.aimMarks || !hero || hero->id != g_aim.hero || GetTickCount64() - g_aim.at > 100)
         {
             return;
         }
@@ -241,24 +229,11 @@ namespace
         const auto* reach = std::find_if(std::begin(kReaches), std::end(kReaches), [](const Reach& r) { return r.art == g_aim.art; });
         if (reach != std::end(kReaches))
         {
-            ring(device, view, place, reach->radius, g_aim.granted ? kGranted : kRefused);
+            ring(device, place, reach->radius, g_aim.granted ? kGranted : kRefused);
         }
         else if (endOf(hero, objects, place))
         {
-            ring(device, view, g_aim.granted ? place : g_aim.place, kHero, g_aim.granted ? kGranted : kRefused);
-        }
-    }
-
-    __declspec(naked) void textsStub()
-    {
-        __asm
-        {
-            pushad
-            push edi
-            call draw
-            add esp, 4
-            popad
-            jmp dword ptr [g_texts]
+            ring(device, g_aim.granted ? place : g_aim.place, kHero, g_aim.granted ? kGranted : kRefused);
         }
     }
 }
@@ -270,7 +245,10 @@ void ArtAim::install()
         LOG("Aim marks: the code is not the expected one, no marks where an art goes");
         return;
     }
-    const bool ok = Patch::redirectCall(g_testCall, reinterpret_cast<const void*>(&test)) &&
-        Patch::redirectCall(g_textsCall, reinterpret_cast<const void*>(&textsStub));
+    const bool ok = Patch::redirectCall(g_testCall, reinterpret_cast<const void*>(&test));
+    if (ok)
+    {
+        WorldOverlay::add(&draw);
+    }
     LOG("Aim marks: {}", ok ? "on" : "off");
 }

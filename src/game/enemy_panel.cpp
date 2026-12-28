@@ -3,6 +3,7 @@
 #include "config/ui.h"
 #include "game/ui_anchor.h"
 #include "game/ui_canvas.h"
+#include "game/effects_bar.h"
 #include "game/ui_draw.h"
 #include "game/ui_state.h"
 #include "log.h"
@@ -72,6 +73,7 @@ namespace
         int health, most;
         int youHit, hitsYou;        // in a hundred, -1: not told
         int resistance[4];          // physical, fire, magic, poison
+        uint32_t id;
     } g_foe{};
 
     int rounded(float value) { return static_cast<int>(std::lround(std::clamp(value, 0.0f, 1.0e6f))); }
@@ -103,6 +105,7 @@ namespace
             foe.youHit = chance(g_attack(own), g_defense(stats));
             foe.hitsYou = chance(g_attack(stats), defense);
         }
+        foe.id = at<uint32_t>(creature, kId);
         g_foe = foe;
     }
 
@@ -283,6 +286,11 @@ namespace
         const float now = left - seconds;
         std::memcpy(reinterpret_cast<uint8_t*>(manager) + kTimeLeft, &now, sizeof(now));
         drawRows(Canvas{device}, outline, words, foe);
+        // What works on it, over the panel, or under it at the top of the screen.
+        if (cObjectManager* objects = cObjectManager::instance())
+        {
+            EffectsBar::drawRow(device, objects->creature(foe.id), kMiddle, frame.confine ? outline.top - 4.0f : outline.bottom + 22.0f);
+        }
         return 1;
     }
 }
