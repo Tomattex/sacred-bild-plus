@@ -108,6 +108,12 @@ to its left or below it, and it is hidden while there is no room or a full-scree
 It is drawn in the minimap window's frame, so it follows `[UI] Scale` and `[UI.Layout] Minimap`. `[UI] EffectsBar=0`
 (settings window: Interface, Show the effects on the hero beside the portrait) turns it off.
 
+Two signs in the same frame tell what the game says nowhere. The shield shows while the hero is on guard, with Shift held in
+a fight: his defense and his resistances are doubled (his clip, creature +0x64, is 0x35 to 0x41 then; ENG 0056B96A and
+0056C6CF). The skull shows once a deadly blow of a far stronger enemy only struck him down: that happens twice (the bits 0x80
+and 0x100 of +0x2B7; ENG 0056E3D5), the skull's eyes are red after the second time, and both chances come back while he is
+unhurt in a settlement (00548071).
+
 The game keeps a creature's timed effects in a list (stats block +0x11A; 0x20-byte entries: kind, value, seconds
 left, and the art or spell that gave them; its effect function ENG 00582D50 adds them). An art or spell adds one
 entry per value it changes, all with its id and time, so the bar shows one icon per art or spell with the longest
