@@ -21,6 +21,8 @@ namespace Config
         bool pauseInBackground = true;
         // The land's music plays on without the turns of its own sounds, at night too (game/music.h).
         bool steadyMusic = false;
+        // A chime as a foe drops a unique item or a part of a set (game/item_sounds.h).
+        bool valuableDrops = true;
         // A click far away takes the hero all the way, through closed doors too (game/click_walk.h).
         bool walkOn = true;
     };

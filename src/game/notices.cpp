@@ -1,9 +1,11 @@
 #include "game/notices.h"
 
 #include "game/own_text.h"
+#include "game/ui_state.h"
 #include "log.h"
 #include "patch.h"
 #include "sacred/address.h"
+#include "sacred/mouse.h"
 #include "sig.h"
 
 #include <windows.h>
@@ -11,6 +13,7 @@
 #include <cstdint>
 #include <cstring>
 #include <cwchar>
+#include <string>
 
 namespace
 {
@@ -41,6 +44,17 @@ namespace
         {"talkOrderDropped", kTalk, 13, Sig::Take::Match, &g_talkDropped},
         {"talkOrderLeave", kTalk, 21, Sig::Take::Rel32, &g_talkLeave},
     };
+
+    // The manager's tooltip, as effects_bar.cpp's.
+    Sacred::Thiscall<uint32_t(void* manager, int x, int y, const String* text, uint32_t object, uint32_t flags, uint32_t show)> g_tooltip{};
+    constexpr uint32_t kTooltipFlags = 0xB;
+    const Sig::Entry kTooltipSigs[] = {
+        {"noticeTooltip", "8B 91 28 01 00 00 66 8B 41 54 56 8B B1 24 01 00 00 2B D6 25 FF FF 00 00 C1 FA 02 3B C2 73 ?? 8B CE 8B 34 81 85 F6 74 ?? 57 6A "
+                          "FF 8B CE E8 ?? ?? ?? ?? 8B 7C 24 1C 8B CE 57 E8 ?? ?? ?? ?? F7 C7 00 80 00 00 5F 74 04 6A 07 EB 02 6A 01",
+            0, Sig::Take::Match, &g_tooltip},
+    };
+    std::wstring g_answer;
+    ULONGLONG g_answerUntil = 0;
 
     void __cdecl enemyTooClose()
     {
@@ -77,8 +91,40 @@ void Notices::show(const wchar_t* text)
     }
 }
 
+void Notices::answer(const wchar_t* text)
+{
+    if (!g_tooltip.address || !UiState::cursorWindowShown())
+    {
+        show(text);
+        return;
+    }
+    constexpr ULONGLONG kStays = 2500;
+    g_answer = std::wstring(L"\\cFFFFB060") + text;
+    g_answerUntil = GetTickCount64() + kStays;
+}
+
+void Notices::beforeTooltips(Sacred::cUI_Manager* manager)
+{
+    if (g_answer.empty())
+    {
+        return;
+    }
+    const Sacred::cMouse* mouse = Sacred::cMouse::instance();
+    if (!mouse || GetTickCount64() > g_answerUntil || !UiState::cursorWindowShown())
+    {
+        g_answer.clear();
+        return;
+    }
+    const String text{g_answer.data(), g_answer.data() + g_answer.size(), g_answer.data() + g_answer.size() + 1};
+    g_tooltip(manager, mouse->x + 24, mouse->y - 40, &text, 0, kTooltipFlags, 1);
+}
+
 void Notices::install()
 {
+    if (Sig::resolve(kTooltipSigs) != 0)
+    {
+        g_tooltip.address = 0;
+    }
     if (Sig::resolve(kSigs) != 0)
     {
         g_line.address = 0;

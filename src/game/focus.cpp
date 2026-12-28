@@ -9,6 +9,8 @@
 #include "game/gear_nav.h"
 #include "game/hero_sets.h"
 #include "game/key_layout.h"
+#include "game/potions.h"
+#include "game/trade.h"
 #include "game/lobby_select.h"
 #include "game/window_fit.h"
 #include "game/zoom.h"
@@ -241,11 +243,15 @@ namespace
             return 0;   // SacredBild's own screen has the keyboard and mouse
         }
         if (LobbySelect::message(message, wParam) || HeroSets::message(message, wParam) || CastKey::message(message, wParam) ||
-            GameKeys::message(message, wParam) || TextEdit::message(message, wParam))
+            GameKeys::message(message, wParam) || TextEdit::message(message, wParam) || Trade::message(message, wParam))
         {
             return 0;
         }
         KeyLayout::message(message, wParam, lParam);
+        if (Potions::message(message, wParam, lParam))
+        {
+            return 0;
+        }
         AttackClicks::message(message);
         return CallWindowProcA(g_origWindowProc.load(), window, message, wParam, lParam);
     }

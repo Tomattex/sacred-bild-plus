@@ -385,6 +385,22 @@ void SoundEvents::mapOpened()
     }
 }
 
+void SoundEvents::click()
+{
+    if (g_play.address)
+    {
+        play(kClick);
+    }
+}
+
+void SoundEvents::refused()
+{
+    if (g_play.address)
+    {
+        play(kFailed);
+    }
+}
+
 void SoundEvents::install()
 {
     if (Sig::resolve(kSigs) != 0)

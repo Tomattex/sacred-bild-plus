@@ -7,6 +7,8 @@
 #include "game/background_pause.h"
 #include "game/rune_preview.h"
 #include "game/smith_sockets.h"
+#include "game/companion_items.h"
+#include "game/smith_table.h"
 #include "game/auto_sort.h"
 #include "game/classic_ui.h"
 #include "game/click_walk.h"
@@ -88,6 +90,19 @@
 #include "game/open_wounds.h"
 #include "game/art_timers.h"
 #include "game/potion_counts.h"
+#include "game/potions.h"
+#include "game/attribute_panels.h"
+#include "game/set_lines.h"
+#include "game/attributes.h"
+#include "game/bag_marks.h"
+#include "game/containers.h"
+#include "game/ground_items.h"
+#include "game/item_quality.h"
+#include "game/item_sounds.h"
+#include "game/stash_sort.h"
+#include "game/trade.h"
+#include "game/item_lines.h"
+#include "game/item_notes.h"
 #include "game/render_waits.h"
 #include "game/cast_key.h"
 #include "game/chat_history.h"
@@ -324,6 +339,19 @@ void Sacred::installHooks()
     SummonTime::install();
     WorldOverlay::install();
     ComboTime::install();
+    Containers::install();     // before those that ask it
+    ItemQuality::install();
+    Potions::install();
+    ItemSounds::install();
+    BagMarks::install();
+    StashSort::install();
+    GroundItems::install();
+    ItemNotes::install();
+    ItemLines::install();
+    Trade::install();
+    Attributes::install();
+    AttributePanels::install();
+    SetLines::install();
     ArtFixes::install();
     CollectButton::install();
     ShownDamage::install();
@@ -345,6 +373,8 @@ void Sacred::installHooks()
     Footsteps::install();
     SmithPrice::install();
     SmithSockets::install();
+    SmithTable::install();
+    CompanionItems::install();
     RunePreview::install();
     ArtEffects::install();
     ArtPage::install();
