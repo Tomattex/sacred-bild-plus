@@ -27,7 +27,14 @@ It's AI-assisted, as you'd expect.
 - Cooldown timers (seconds left) on the taskbar's combat arts and spells.
 - Optional key or mouse button that casts the selected combat art or spell, like the right mouse button.
 - Several game clients can run at once on the same PC.
-- Potion counts on the taskbar's potion buttons.
+- Potion counts on the taskbar's potion buttons, and potions that aren't wasted: one for each key press, and the size that fits
+  your wound.
+- A button to sort the stash, cells in the color of each item's quality, new items highlighted, and the whole description of an
+  item before you pick it up.
+- Items tell what their bonuses really give your hero, what the rare ones do (hold Alt), and what is in their sockets.
+- The character window tells what each attribute does and what one more point gives, and the set's tooltip shows what the missing
+  pieces would add.
+- A companion's portrait shows what they carry, and Shift and a click put an item on the blacksmith's table.
 - The world map marks the caves you have found, darkens the land you have not explored, tells what its signs mean, moves
   with the arrow keys and keeps your own mark in the savegame.
 - The overview map shows the names of towns and how many quests bring peace to the area.
@@ -108,6 +115,7 @@ It's AI-assisted, as you'd expect.
 - Thieves and brigands no longer turn friendly after the great battles.
 - Five or more followers no longer crash the game or silence the low health alarm.
 - Items in a blacksmith's sockets are no longer lost when you take another one out.
+- The blacksmith fills the socket you choose, not the first free one.
 - The blacksmith's prices with Forge Lore and the tooltips of four combat arts tell the right numbers.
 - Trees no longer cover your hero in a fight.
 - Above 60 FPS, footprints stay for their full time and the ghosts of the Dwarf's War Cry have the right size.
