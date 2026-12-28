@@ -112,6 +112,47 @@ namespace
         }
     }
 
+    // --- Life leech (ENG 00570A78): the attacker's new health, its health and the leech ([esp+18h], at most what it lacks) in
+    // st(0), is cut to a whole number by __ftol; the attacker in esi. So a leech below one point, that of small strikes, gave
+    // nothing, and every other one lost its fraction. ---
+    uintptr_t g_leechCall = 0;
+
+    // What is left of each attacker's leeches, always below one point. Two of the same slot only lose that.
+    struct Rest
+    {
+        uint32_t creature = 0;
+        double points = 0.0;
+    };
+    Rest g_rests[64];
+
+    int32_t __cdecl leech(cCreature* attacker, float points)
+    {
+        const int32_t health = at<int32_t>(attacker, 0x4D8), most = at<int32_t>(attacker, 0x4D4);
+        const uint32_t id = at<uint32_t>(attacker, 0x0C);
+        Rest& rest = g_rests[id % std::size(g_rests)];
+        if (rest.creature != id || health <= 0 || !(points > 0.0f))
+        {
+            rest = {id, 0.0};
+        }
+        const double all = rest.points + points;
+        const auto whole = static_cast<int32_t>(all);
+        rest.points = health > 0 && health + whole < most ? all - whole : 0.0;
+        return most > health ? std::min(health + whole, most) : health + static_cast<int32_t>(points);
+    }
+
+    __declspec(naked) void leechStub()
+    {
+        __asm
+        {
+            fstp st(0)
+            push dword ptr [esp + 0x1C]
+            push esi
+            call leech
+            add esp, 8
+            ret
+        }
+    }
+
     // --- The trample (ENG 00596E4B): `test eax, eax; je leave`, the horse in ebp; it strikes with each step of a unit ---
 
     uintptr_t g_trample = 0, g_trampleOn = 0, g_trampleLeave = 0;
@@ -433,6 +474,7 @@ namespace
     }
 
     constexpr const char* kPaid = "6A 02 8B CE E8 ?? ?? ?? ?? 2B C7 6A 02 50 8B CE E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 53 53 8D 56 18";
+    constexpr const char* kLeech = "89 44 24 3C DB 44 24 3C D8 44 24 18 E8 ?? ?? ?? ?? 50 8B CE E8 ?? ?? ?? ?? 8D 4C 24 4C";
     constexpr const char* kFlinch = "68 00 00 40 40 68 AF 00 00 00 E8 ?? ?? ?? ?? EB 05 BF 01 00 00 00";
     constexpr const char* kKept = "8B 44 24 20 8A 95 B6 02 00 00 88 8C 24 94 00 00 00 8B 88 A8 05 00 00 8D B8 A0 05 00 00";
     constexpr const char* kMade = "66 0F B6 4C 06 18 51 8D 8D A8 03 00 00 E8";
@@ -444,6 +486,7 @@ namespace
         {"skillLevelOfSlot", "6A 00 50 8B CB E8 ?? ?? ?? ?? 88 44 24 2C EB", 6, Sig::Take::Rel32, &g_skillLevel},
         {"strikePaid", kPaid, 16, Sig::Take::Match, &g_paidCall},
         {"creatureSetHealth", kPaid, 17, Sig::Take::Rel32, &g_setHealth},
+        {"leechRounded", kLeech, 12, Sig::Take::Match, &g_leechCall},
         {"trample", kTrample, 3, Sig::Take::Match, &g_trample},
         {"trampleLeave", kTrample, 7, Sig::Take::Rel32, &g_trampleLeave},
         {"flinchCall", kFlinch, 10, Sig::Take::Match, &g_flinchCall},
@@ -475,6 +518,7 @@ namespace
 void FightFixes::forget()
 {
     g_kept.clear();
+    std::fill(std::begin(g_rests), std::end(g_rests), Rest{});
 }
 
 void FightFixes::install()
@@ -493,10 +537,11 @@ void FightFixes::install()
 
     const bool shooters = jumpOrCall(g_shooter, 5, address(&shooterStub), kJump);
     const bool paid = Patch::redirectCall(g_paidCall, address(&paidStub));
+    const bool leeches = Patch::redirectCall(g_leechCall, address(&leechStub));
     const bool horses = jumpOrCall(g_trample, 8, address(&trampleStub), kJump);
     const bool flinches = Patch::redirectCall(g_flinchCall, address(&flinchStub));
-    LOG("Fight fixes: aim on horseback {}, damage paid with health {}, the trample {}, no flinch at a miss {}", onOff(shooters),
-        onOff(paid), onOff(horses), onOff(flinches));
+    LOG("Fight fixes: aim on horseback {}, damage paid with health {}, whole life leech {}, the trample {}, no flinch at a miss {}",
+        onOff(shooters), onOff(paid), onOff(leeches), onOff(horses), onOff(flinches));
 
     const bool steps = jumpOrCall(g_casterSteps, 6, address(&casterStepsStub), kCall) &&
         jumpOrCall(g_goblinSteps, 10, address(&goblinStepsStub), kCall);
