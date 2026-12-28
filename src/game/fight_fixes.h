@@ -4,6 +4,8 @@
 //   - A shooter on horseback has its aim by its own skills. The game read those of whoever it shot at, so a riding hero always
 //     aimed with a third of the attack.
 //   - "Damage paid with health" takes from the foe what it costs and shows. The raise came after the foe's health had fallen.
+//   - Life leech gives all it takes. The game cut each strike's to a whole number, so small ones gave nothing; what is left now
+//     counts for the next.
 //   - A horse tramples at most sixty times a second, as at the original's frame rate.
 //   - Nobody flinches at a strike that missed.
 //   - Casters, bosses and goblins finish the few steps they take in a fight instead of trembling on the spot.

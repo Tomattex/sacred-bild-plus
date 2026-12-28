@@ -48,8 +48,7 @@
   click at one zoom, and then your hero often stopped beside the portal.
 - The diary opens on the quest you are following instead of its first page.
 - Your hero no longer calls a town a village or a village a town.
-- In the launcher, the option for area attacks (Multi-Hit) is on the Game page with the other options for fights. It was on
-  the Display page.
+- The launcher has a page of its own for the fights. The options for area attacks (Multi-Hit) and open wounds moved there.
 - Finishing a quest of the main story plays one of ten fanfares that the game has but never used.
 - The music really goes down while somebody speaks or a fanfare plays, and comes back after it. The original game gave up
   after an instant.
@@ -67,6 +66,8 @@
 - On horseback you aim with your own skills. The game used those of the enemy, so you always aimed much worse.
 - Items that turn your health into damage really hurt the enemy by what you pay. You paid and saw the higher number, but the
   enemy lost only the normal damage.
+- Life leech gives you all the life it promises. The game dropped the fraction of a point at every strike, so many small
+  strikes, like those of the flames behind a hero who carries all six statues, gave nothing at all.
 - Enemies you wounded keep their wounds when you leave and come back, and the undead no longer vanish while you are away.
 - Saving the game no longer fills the places you left with new enemies.
 - The invisible bodies of the Will-o'-the-Wisps no longer pile up each time you leave their forest.
@@ -77,6 +78,28 @@
 - A horse tramples at the same rate at any FPS.
 - A healer who stands near you heals you too, not only one some way off.
 - Townsfolk no longer walk up to a corpse for a chat.
+- The numbers over your enemies have the color of the damage: yellow for physical, orange for fire, blue for magic and green for
+  poison. A blow of several kinds shows the part of each, like 120+38. The damage of your companions is paler, so you can tell
+  it from yours.
+- "Miss" appears when a blow of yours or a blow at you misses, and the life you win back from potions, spells and life leech
+  floats up in green.
+- You choose which of these texts float over the world, and their size, on the launcher's new Fights page.
+- The panel of the enemy you point at also shows its life and its resistances in numbers, and how often you hit it and it hits
+  you. This can be switched off in the launcher.
+- The numbers and texts that float over a fight stay in their places. They jumped to and fro where several came together,
+  also in the original game.
+- That panel also appears while the backpack is open, at the top of the screen. The game hid it.
+- The cursor over an enemy is a casting hand while your spell is ready and can reach it. The game has that cursor and never
+  showed it. The bow is dark when something is in the way of the shot, and the sword when no way leads to the enemy.
+- Your hero finds the whole way to where you clicked, around walls and through closed doors, which he opens. He does so too
+  when you attack an enemy, talk to somebody or pick something up. He used to run straight at the place and stop at the
+  first wall. This can be switched off in the launcher.
+- A line on the screen tells you when a companion dies, when your horse reaches a level, and how much gold a death cost you and
+  where you wake up.
+- An icon beside the portrait shows that your hero is on guard while you hold Shift with an enemy close by, which doubles the
+  defense and the resistances. The game never said so.
+- Another icon shows that a far stronger enemy struck your hero down and he lived. That happens twice at most, until he is
+  unhurt in a town.
 
 ## 0.7.0
 

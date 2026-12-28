@@ -756,7 +756,39 @@ namespace
         ui.check(L"Pause while another window is in front", {L"Game", L"PauseInBackground"}, Config::game.pauseInBackground)
             .tip(L"A single player game waits while you use another program, as the original game did. Off: it goes on in "
                  L"the background. Network games always go on.");
-        ui.group(L"Fights (SacredBild)");
+
+        ui.page(L"Fights");
+        ui.group(L"Texts floating over the world");
+        ui.check(L"The damage", {L"UI", L"FloatingDamage"}, Config::ui.floatingDamage)
+            .tip(L"The number over whoever is struck.");
+        ui.check(L"The color of each kind of damage", {L"UI", L"DamageColors"}, Config::ui.damageColors)
+            .enabledIf([](const Form& f) { return f.on(L"UI", L"FloatingDamage"); })
+            .tip(L"The damage you do is yellow if physical, orange if fire, blue if magic and green if poison. A blow of several "
+                 L"kinds shows each one's part, like 120+38. Your companions' is paler. Off: all yellow, as in the game.");
+        ui.check(L"The blows that miss", {L"UI", L"FloatingMisses"}, Config::ui.floatingMisses)
+            .tip(L"The word \"Miss\" over whoever a blow of yours, or a blow at you, does not hit. The game shows nothing.");
+        ui.check(L"The life you win back", {L"UI", L"FloatingHealing"}, Config::ui.floatingHealing)
+            .tip(L"In green, what a potion, a spell or a weapon that steals life gives you. Not what comes back by itself.");
+        ui.check(L"The gold", {L"UI", L"FloatingGold"}, Config::ui.floatingGold)
+            .tip(L"The gold you pick up.");
+        ui.check(L"The experience", {L"UI", L"FloatingExperience"}, Config::ui.floatingExperience)
+            .tip(L"The experience you earn.");
+        ui.combo(L"Their size:", {L"UI", L"FloatingSize"}, {{L"Small", L"Small"}, {L"Original", L"Normal"}, {L"Large", L"Large"}},
+              std::array{L"Small", L"Normal", L"Large"}[std::clamp(Config::ui.floatingSize, 0, 2)])
+            .tip(L"The size of all these texts, in the game's own letters.");
+        ui.column();
+        ui.group(L"The enemy you point at");
+        ui.check(L"Its life and resistances in numbers", {L"UI", L"EnemyDetails"}, Config::ui.enemyDetails)
+            .enabledIf([](const Form& f) { return f.on(kGameCfg, L"SHOW_ENEMYINFO"); })
+            .tip(L"The panel with its name also shows its life and its resistances in numbers, and two chances, like 83% / 35%: how "
+                 L"often you hit it and how often it hits you. Off: the game's own panel. Needs \"Show who you point at\" on the "
+                 L"Game page.");
+        ui.group(L"Your steps");
+        ui.check(L"Walk all the way to where you clicked", {L"Game", L"WalkOn"}, Config::game.walkOn)
+            .tip(L"The hero finds the whole way to where you clicked, around walls and through closed doors, which he opens, "
+                 L"also to an enemy he attacks. Off: as in the game, he runs straight at the place and stops at the first "
+                 L"wall.");
+        ui.group(L"The game's rules");
         ui.check(L"Area attacks reach into the next sector", {L"Game", L"AreaSectors"}, Config::game.areaSectors)
             .tip(L"The game's area collector (Multi-Hit, area attacks) searches a neighbouring sector only when the spot "
                  L"is within 80 units of it, so a bigger area missed the creatures next door. On: the eight neighbouring "

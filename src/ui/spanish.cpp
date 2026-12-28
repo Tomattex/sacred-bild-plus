@@ -406,7 +406,6 @@ namespace Ui
                  L"the background. Network games always go on.",
                 L"Una partida de un jugador espera mientras usas otro programa, como en el juego original. Desactivado: "
                 L"sigue en segundo plano. Las partidas en red siempre siguen."},
-            {L"Fights (SacredBild)", L"Combates (SacredBild)"},
             {L"Items' chance of open wounds wounds the foe", L"La probabilidad de heridas abiertas hiere al enemigo"},
             {L"An item's \"Chance of open wounds\" wounds the foe its wearer strikes. The game counted the struck "
                  L"creature's own items instead (a monster wears none), so the hero's items never wounded anything; the "
@@ -804,6 +803,30 @@ namespace Ui
             {L"Mouse 5", L"Rat\u00F3n 5"},
             {L"Space", L"Espacio"},
             {L"Press a key...", L"Pulsa una tecla..."},
+            {L"Fights", L"Combates"},
+            {L"Texts floating over the world", L"Textos que flotan sobre el mundo"},
+            {L"The damage", L"El da\u00F1o"},
+            {L"The color of each kind of damage", L"El color de cada tipo de da\u00F1o"},
+            {L"The blows that miss", L"Los golpes que fallan"},
+            {L"The word \"Miss\" over whoever a blow of yours, or a blow at you, does not hit. The game shows nothing.", L"La palabra \"Fallo\" sobre quien esquiva un golpe tuyo o sobre ti cuando un golpe no te acierta. El juego no muestra nada."},
+            {L"The life you win back", L"La vida que recuperas"},
+            {L"The gold", L"El oro"},
+            {L"The gold you pick up.", L"El oro que recoges."},
+            {L"The experience", L"La experiencia"},
+            {L"The experience you earn.", L"La experiencia que ganas."},
+            {L"Their size:", L"Su tama\u00F1o:"},
+            {L"Large", L"Grande"},
+            {L"The size of all these texts, in the game's own letters.", L"El tama\u00F1o de todos esos textos, con las letras del propio juego."},
+            {L"The enemy you point at", L"El enemigo que se\u00F1alas"},
+            {L"Your steps", L"Tus pasos"},
+            {L"Walk all the way to where you clicked", L"Caminar hasta donde hiciste clic"},
+            {L"The game's rules", L"Las reglas del juego"},
+            {L"The number over whoever is struck.", L"El n\u00FAmero sobre quien recibe el golpe."},
+            {L"The damage you do is yellow if physical, orange if fire, blue if magic and green if poison. A blow of several kinds shows each one's part, like 120+38. Your companions' is paler. Off: all yellow, as in the game.", L"El da\u00F1o que haces es amarillo si es f\u00EDsico, naranja si es de fuego, azul si es m\u00E1gico y verde si es de veneno. Un golpe de varios tipos muestra la parte de cada uno, como 120+38. El de tus compa\u00F1eros es m\u00E1s p\u00E1lido. Desactivado: todo amarillo, como en el juego."},
+            {L"In green, what a potion, a spell or a weapon that steals life gives you. Not what comes back by itself.", L"En verde, lo que te dan una poci\u00F3n, un hechizo o un arma que roba vida. No lo que se recupera solo."},
+            {L"The hero finds the whole way to where you clicked, around walls and through closed doors, which he opens, also to an enemy he attacks. Off: as in the game, he runs straight at the place and stops at the first wall.", L"El h\u00E9roe busca el camino entero hasta donde hiciste clic, rodeando paredes y pasando por puertas cerradas, que abre, tambi\u00E9n al atacar a un enemigo. Desactivado: como en el juego, corre derecho hacia el lugar y se detiene en la primera pared."},
+            {L"Its life and resistances in numbers", L"Su vida y sus resistencias en n\u00FAmeros"},
+            {L"The panel with its name also shows its life and its resistances in numbers, and two chances, like 83% / 35%: how often you hit it and how often it hits you. Off: the game's own panel. Needs \"Show who you point at\" on the Game page.", L"El panel con su nombre muestra tambi\u00E9n su vida y sus resistencias en n\u00FAmeros, y dos probabilidades, como 83% / 35%: cu\u00E1nto le aciertas y cu\u00E1nto te acierta. Desactivado: el panel propio del juego. Necesita \"Mostrar a qui\u00E9n se\u00F1alas\" en la p\u00E1gina Juego."},
         };
         return kSpanish;
     }

@@ -1,5 +1,7 @@
 #include "game/click_walk.h"
 #include "config/debug.h"
+#include "config/game.h"
+#include "game/hero_route.h"
 #include "log.h"
 #include "patch.h"
 #include "sacred/engine.h"
@@ -9,6 +11,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
 
 namespace
 {
@@ -19,30 +22,75 @@ namespace
     constexpr double kTileSize = 53.66563;      // world units per tile (the world -> tile conversion, ENG 006224E0)
     constexpr double kMaxTiles = 30.0;          // inside the path finders' +-32 tile grid, a margin for rounding
 
-    void __fastcall hookSendOrder(cEngine* engine, void* edx, cCreature* creature, cOrder* order)
+    void pullBack(const cCreature* creature, cOrder* order)
+    {
+        const double dx = static_cast<double>(order->x) - creature->x;
+        const double dy = static_cast<double>(order->y) - creature->y;
+        const double tiles = std::max(std::abs(dx), std::abs(dy)) / kTileSize;
+        if (tiles > kMaxTiles)
+        {
+            const double scale = kMaxTiles / tiles;
+            const int32_t x = creature->x + static_cast<int32_t>(std::lround(dx * scale));
+            const int32_t y = creature->y + static_cast<int32_t>(std::lround(dy * scale));
+            if (Config::debug.uiTrace)
+            {
+                LOG("Click walk: target {},{} is {:.0f} tiles out, walking to {},{} instead", order->x, order->y, tiles, x, y);
+            }
+            order->x = x;
+            order->y = y;
+        }
+    }
+
+    // The local hero, or the horse he rides.
+    bool isOurs(const cCreature* creature)
     {
         cObjectManager* objects = cObjectManager::instance();
-        if (order && creature && order->type == cOrder::move && order->mode == cOrder::walk && !order->follow &&
-            objects && objects->hero() == creature)
+        const cCreature* hero = objects ? objects->hero() : nullptr;
+        if (!hero || hero == creature)
         {
-            const double dx = static_cast<double>(order->x) - creature->x;
-            const double dy = static_cast<double>(order->y) - creature->y;
-            const double tiles = std::max(std::abs(dx), std::abs(dy)) / kTileSize;
-            if (tiles > kMaxTiles)
-            {
-                const double scale = kMaxTiles / tiles;
-                const int32_t x = creature->x + static_cast<int32_t>(std::lround(dx * scale));
-                const int32_t y = creature->y + static_cast<int32_t>(std::lround(dy * scale));
-                if (Config::debug.uiTrace)
-                {
-                    LOG("Click walk: target {},{} is {:.0f} tiles out, walking to {},{} instead", order->x, order->y,
-                        tiles, x, y);
-                }
-                order->x = x;
-                order->y = y;
-            }
+            return hero != nullptr;
         }
-        g_origSendOrder(engine, edx, creature, order);
+        uint32_t linked = 0, state = 0;
+        std::memcpy(&linked, reinterpret_cast<const uint8_t*>(hero) + 0x1EC, sizeof(linked));
+        std::memcpy(&state, reinterpret_cast<const uint8_t*>(hero) + 0x14, sizeof(state));
+        return (state & 2) && linked == creature->id;
+    }
+
+    void __fastcall hookSendOrder(cEngine* engine, void* edx, cCreature* creature, cOrder* order)
+    {
+        if (!order || !creature || !isOurs(creature))
+        {
+            g_origSendOrder(engine, edx, creature, order);
+            return;
+        }
+        // A click walks by path finding (follow 0); the held button sends another order each tenth of a second, to follow the cursor.
+        const bool walk = order->type == cOrder::move && order->mode == cOrder::walk;
+        const bool held = walk && order->follow == 1;
+        if (Config::debug.uiTrace)
+        {
+            LOG("Click walk: order {} mode {} to {},{} follow {}", order->type, order->mode, order->x, order->y, order->follow);
+        }
+        if (Config::game.walkOn && held && HeroRoute::onTheWayTo(creature, *order))
+        {
+            return;
+        }
+        if (!walk)
+        {
+            if (HeroRoute::opensFor(*order))
+            {
+                return;
+            }
+            HeroRoute::dropped(*order);
+        }
+        if (walk && !order->follow && !Config::game.walkOn)
+        {
+            pullBack(creature, order);
+        }
+        g_origSendOrder(engine, edx, creature, order);      // writes the tile it finds under the cursor into the order
+        if (walk && Config::game.walkOn && order->follow <= 1)
+        {
+            HeroRoute::ordered(creature, *order, held);
+        }
     }
 }
 

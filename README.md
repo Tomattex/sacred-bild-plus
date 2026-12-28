@@ -31,6 +31,13 @@ It's AI-assisted, as you'd expect.
   with the arrow keys and keeps your own mark in the savegame.
 - The overview map shows the names of towns and how many quests bring peace to the area.
 - The compass tells what it points at and how far away it is.
+- Damage numbers in the color of each kind of damage, "Miss" for blows that miss, and the life you win back in green. You
+  choose what floats over the world and its size.
+- The enemy you point at shows its life and resistances in numbers, and how often you hit each other.
+- The cursor becomes a casting hand while your spell is ready, and the sword or bow goes dark when it can't reach the enemy.
+- Your hero finds the whole way to where you clicked or to the enemy you attack, around walls and through closed doors, which
+  he opens.
+- Lines on the screen for a companion's death, your horse's new level and the gold a death cost you.
 - Optional music without pauses, at night too.
 - Sounds for failed quests, new objectives, counted kills, runes you read and doors that stay shut.
 - Up to nine sets of characters (hero sets), switched on the character selection screen.
@@ -38,7 +45,7 @@ It's AI-assisted, as you'd expect.
 - Combat art runes show the art's level and regeneration time after reading them.
 - The blacksmith warns you when taking an item out of a socket destroys the others.
 - A single player game can pause while you use another window.
-- The launcher has a Game page with the game settings that the in-game Options menu doesn't show.
+- The launcher has a Game page with the game settings that the in-game Options menu doesn't show, and a Fights page.
 - Works with more Sacred executables, including `SacredClosedNet.exe` (Closed Net on the community lobby servers).
 
 ## Optimizations
