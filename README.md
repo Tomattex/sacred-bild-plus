@@ -104,6 +104,9 @@ It's AI-assisted, as you'd expect.
 - The diary opens on the quest you are following.
 - The music goes down while somebody speaks, and every fight and every chapter of the story ends with its fanfare.
 - Footsteps match the feet, creatures make their own noises, and spells make them cry out.
+- Enemies keep their wounds when you leave, the undead don't vanish, and saving doesn't bring new enemies.
+- You aim with your own skills on horseback, and damage paid with your health reaches the enemy.
+- Casters no longer tremble on the spot, and riders and flying enemies move as they should.
 - The sound of water comes from the right side, and the Wood Elf walks with a woman's footsteps.
 - Lava no longer shows colored streaks, and walking over a bridge no longer makes ripples in the water below it.
 - The game shows the accented letters of every language.
