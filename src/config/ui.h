@@ -36,6 +36,10 @@ namespace Config
         bool artTimers = true;
         // In game, how many potions of each kind the hero carries, over the taskbar's potion buttons.
         bool potionCounts = true;
+        // The world map shows the caves whose mouth the hero has found.
+        bool mapCaves = true;
+        // The world map darkens the parts of the world where the hero has not been.
+        bool mapUnexplored = true;
         // Sacred's own interface from before Underworld (gold and green HUD, the old menu backgrounds), which Sacred
         // Gold still contains.
         bool classic = false;

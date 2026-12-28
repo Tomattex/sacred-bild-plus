@@ -285,6 +285,16 @@ namespace Ui
                  L"with the game's option for them).",
                 L"En la partida, cu\u00E1ntas pociones de cada tipo hay en la mochila, sobre los botones de pociones de "
                 L"la barra (se ven si la opci\u00F3n del juego para ellos est\u00E1 activada)."},
+            {L"Show the caves you have found on the world map",
+                L"Mostrar en el mapa del mundo las cuevas que encontraste"},
+            {L"On the world map, a mark for each cave whose mouth your hero has uncovered. The cursor over it shows what "
+                 L"it is.",
+                L"En el mapa del mundo, una marca por cada cueva cuya entrada ya descubri\u00F3 tu h\u00E9roe. El cursor "
+                L"sobre ella muestra qu\u00E9 es."},
+            {L"Darken unexplored land on the world map",
+                L"Oscurecer en el mapa del mundo lo que no exploraste"},
+            {L"On the world map, the parts of the world where your hero has not been are darker.",
+                L"En el mapa del mundo, las zonas donde tu h\u00E9roe todav\u00EDa no estuvo se ven m\u00E1s oscuras."},
             {L"Show the effects on the hero beside the portrait",
                 L"Mostrar los efectos sobre el h\u00E9roe junto al retrato"},
             {L"In game, a row of the game's icons left of the hero's portrait: the combat arts and spells working on "

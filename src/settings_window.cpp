@@ -553,11 +553,6 @@ namespace
         ui.combo(L"Format:", {L"Screenshot", L"Format"}, {{L"PNG", L"png"}, {L"JPEG (smaller)", L"jpg"}},
               Config::screenshot.jpeg ? L"jpg" : L"png")
             .tip(L"Print Screen and Ctrl+B save the whole screen as Capture\\shotNNNN.png (or .jpg) in the game folder.");
-        ui.group(L"Game");
-        ui.check(L"Area attacks reach into the next sector", {L"Game", L"AreaSectors"}, Config::game.areaSectors)
-            .tip(L"The game's area collector (Multi-Hit, area attacks) searches a neighbouring sector only when the spot "
-                 L"is within 80 units of it, so a bigger area missed the creatures next door. On: the eight neighbouring "
-                 L"sectors are always searched (each creature is still tested against the area). Off: as the game does.");
 
         ui.page(L"Graphics");
         ui.group(L"Renderer");
@@ -657,6 +652,11 @@ namespace
             .tip(L"In game, a row of the game's icons left of the hero's portrait: the combat arts and spells working on "
                  L"the hero (its own, the party's, monsters' curses) and poison, each with the time it has left. The "
                  L"cursor over an icon shows its name.");
+        ui.check(L"Show the caves you have found on the world map", {L"UI", L"MapCaves"}, Config::ui.mapCaves)
+            .tip(L"On the world map, a mark for each cave whose mouth your hero has uncovered. The cursor over it shows what "
+                 L"it is.");
+        ui.check(L"Darken unexplored land on the world map", {L"UI", L"MapUnexplored"}, Config::ui.mapUnexplored)
+            .tip(L"On the world map, the parts of the world where your hero has not been are darker.");
         ui.check(L"Place the HUD windows at the screen edges", {L"UI", L"Anchor"}, Config::ui.anchor)
             .tip(L"In game, place the taskbar, minimap, inventory and the other HUD windows at the screen edges, at the "
                  L"positions below. Off: the whole interface stays in the centered 1024 x 768 area.");
@@ -753,6 +753,10 @@ namespace
             .tip(L"A single player game waits while you use another program, as the original game did. Off: it goes on in "
                  L"the background. Network games always go on.");
         ui.group(L"Fights (SacredBild)");
+        ui.check(L"Area attacks reach into the next sector", {L"Game", L"AreaSectors"}, Config::game.areaSectors)
+            .tip(L"The game's area collector (Multi-Hit, area attacks) searches a neighbouring sector only when the spot "
+                 L"is within 80 units of it, so a bigger area missed the creatures next door. On: the eight neighbouring "
+                 L"sectors are always searched (each creature is still tested against the area). Off: as the game does.");
         ui.check(L"Items' chance of open wounds wounds the foe", {L"Game", L"OpenWounds"}, Config::game.openWounds)
             .tip(L"An item's \"Chance of open wounds\" wounds the foe its wearer strikes. The game counted the struck "
                  L"creature's own items instead (a monster wears none), so the hero's items never wounded anything; "

@@ -27,6 +27,10 @@ It's AI-assisted, as you'd expect.
 - Optional key or mouse button that casts the selected combat art or spell, like the right mouse button.
 - Several game clients can run at once on the same PC.
 - Potion counts on the taskbar's potion buttons.
+- The world map marks the caves you have found, darkens the land you have not explored, tells what its signs mean, moves
+  with the arrow keys and keeps your own mark in the savegame.
+- The overview map shows the names of towns and how many quests bring peace to the area.
+- The compass tells what it points at and how far away it is.
 - Up to nine sets of characters (hero sets), switched on the character selection screen.
 - Scroll back through the last 200 messages of the network chat and see when each one came.
 - Combat art runes show the art's level and regeneration time after reading them.
@@ -93,6 +97,9 @@ It's AI-assisted, as you'd expect.
 - Trees no longer cover your hero in a fight.
 - Above 60 FPS, footprints stay for their full time and the ghosts of the Dwarf's War Cry have the right size.
 - The world map shows the portals of Underworld that you have visited.
+- In a cave, the compass points at the exit instead of through the rock.
+- A click on a portal takes your hero into it at every zoom.
+- The diary opens on the quest you are following.
 - The sound of water comes from the right side, and the Wood Elf walks with a woman's footsteps.
 - Lava no longer shows colored streaks, and walking over a bridge no longer makes ripples in the water below it.
 - The game shows the accented letters of every language.

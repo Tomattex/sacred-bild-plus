@@ -1,8 +1,11 @@
 #include "game/hero_remarks.h"
 
+#include "dice.h"
+#include "game/towns.h"
 #include "log.h"
 #include "patch.h"
 #include "sacred/address.h"
+#include "sacred/object.h"
 #include "sig.h"
 
 #include <cstdint>
@@ -57,7 +60,13 @@ namespace
     Sacred::Thiscall<uint8_t(void* areas, uint32_t index)> g_isPacified{};
     Sacred::Cdecl<int16_t(uint32_t area)> g_regionOf{};
 
+    // Coming to a settlement (cMSS::receive_event's case 9/0xCC, ENG 0067F7A9): `call rand; cdq; mov ecx, 12; idiv ecx` over six
+    // lines about a town (0 to 5) and six about a village, whichever it is.
+    uintptr_t g_settlementRoll = 0;
+
     const Sig::Entry kSigs[] = {
+        {"settlementRoll", "E8 ?? ?? ?? ?? 99 B9 0C 00 00 00 F7 F9 83 BC 24 E0 00 00 00 01 0F 85", 0, Sig::Take::Match,
+            &g_settlementRoll},
         {"noArmorMagic", SB_SHARE_TEST("14", "DC", "01 75"), kShareDisp, Sig::Take::Match, &g_shares[0].at},
         {"noArmorPoison", SB_SHARE_TEST("28", "E0", "01 75"), kShareDisp, Sig::Take::Match, &g_shares[1].at},
         {"noWeaponMagic", SB_SHARE_TEST("14", "DC", "41 74"), kShareDisp, Sig::Take::Match, &g_shares[2].at},
@@ -83,6 +92,17 @@ namespace
             push dword ptr [g_tooWeakFirst]
             jmp dword ptr [g_playTail]
         }
+    }
+
+    int __cdecl settlementRoll()
+    {
+        constexpr float kUnitsPerCell = 53.66563f;
+        constexpr int kLines = 6;
+        auto* objects = Sacred::cObjectManager::instance();
+        const Sacred::cCreature* hero = objects ? objects->hero() : nullptr;
+        const Towns::Town* town = hero ? Towns::at(static_cast<int>(hero->x / kUnitsPerCell), static_cast<int>(hero->y / kUnitsPerCell))
+            : nullptr;
+        return (town && town->city ? 0 : kLines) + Dice::roll(kLines);
     }
 
     uint8_t __fastcall regionPacified(void* areas, void* edx, uint32_t area)
@@ -115,6 +135,8 @@ void HeroRemarks::install()
     {
         pacified = Patch::redirectCall(call, reinterpret_cast<const void*>(&regionPacified)) && pacified;
     }
+    const bool settlements = Patch::redirectCall(g_settlementRoll, reinterpret_cast<const void*>(&settlementRoll));
     LOG("Hero remarks: armour and weapon remarks by their own kind {} of 4, the Gladiator's first too weak line {}, "
-        "peace by region {}", shares, gladiator ? "on" : "off", pacified ? "on" : "off");
+        "peace by region {}, towns and villages {}", shares, gladiator ? "on" : "off", pacified ? "on" : "off",
+        settlements ? "on" : "off");
 }

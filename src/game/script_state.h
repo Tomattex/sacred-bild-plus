@@ -16,4 +16,7 @@ namespace ScriptState
 
     // A network game runs (as its host or as a guest).
     bool networkGame();
+
+    // The script manager (ENG 00AACF80, a static object: the quest log, the map's places, the compass's targets).
+    uint8_t* manager();
 }

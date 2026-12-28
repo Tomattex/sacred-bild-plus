@@ -35,10 +35,12 @@ namespace
     Sacred::Global<Vector<ScriptVar>> g_vars{};
     Sacred::Global<Vector<Quest>> g_quests{};
     Sacred::Global<uint8_t> g_network{};
+    uintptr_t g_manager = 0;
 
     const Sig::Entry kSigs[] = {
         {"scriptVars", "8B 0D ?? ?? ?? ?? 8D 3C F6 C1 E7 02 8D 44 24 1C", 2, Sig::Take::Abs32, &g_vars},
         {"scriptQuests", "A1 ?? ?? ?? ?? 8B 8C 24 44 02 00 00 3B 08 74 10", 1, Sig::Take::Abs32, &g_quests},
+        {"scriptManager", "8D 94 24 94 00 00 00 51 52 B9 ?? ?? ?? ?? E8", 10, Sig::Take::Abs32, &g_manager},
         {"scriptNetworkGame", "38 1D ?? ?? ?? ?? 74 0A E8 ?? ?? ?? ?? 38 58 01 74 63 8B 4E 38", 2, Sig::Take::Abs32,
             &g_network},
     };
@@ -77,4 +79,9 @@ uint32_t ScriptState::quest(uint32_t id)
 bool ScriptState::networkGame()
 {
     return *g_network != 0;
+}
+
+uint8_t* ScriptState::manager()
+{
+    return reinterpret_cast<uint8_t*>(g_manager);
 }

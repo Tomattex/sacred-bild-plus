@@ -132,6 +132,14 @@ set(DDRAW_SOURCES
   src/game/demon_illusion.cpp
   src/game/wisp_lights.cpp
   src/game/map_fog.cpp
+  src/game/cave_ways.cpp
+  src/game/compass_tip.cpp
+  src/game/diary.cpp
+  src/game/overview_map.cpp
+  src/game/portal_click.cpp
+  src/game/quest_log.cpp
+  src/game/towns.cpp
+  src/game/world_map.cpp
   src/game/footsteps.cpp
   src/game/freeze_watch.cpp
   src/game/art_effects.cpp

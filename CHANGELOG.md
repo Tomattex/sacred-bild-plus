@@ -29,6 +29,27 @@
 - A message tells you when an enemy is too close for your hero to talk to somebody.
 - In the English texts, places and people keep the same name everywhere, and a dozen misspelt words are corrected.
 - The launcher's tips for the cast key and the low life warning say what they really do.
+- In a cave, the compass and the overview map point at the cave's nearest exit. They pointed through the rock at places
+  outside, because a cave lies in a far corner of the world.
+- The cursor over the compass tells what it points at and how many steps away it is.
+- The world map marks the caves you have found and darkens the land where you have not been. Both can be switched off in the
+  launcher.
+- The cursor over a portal, a merchant or a cave on the world map tells what it is, and a portal you can't travel to yet is
+  gray. It looked like the others.
+- While you are in a cave, the world map shows your hero and the cave's quests at its mouth.
+- You can move the world map with the arrow keys, and Home brings it back to your hero. At its edges it moves at the same
+  speed at any FPS.
+- Your own mark on the world map is saved with the savegame. Loading used to lose it.
+- The overview map shows the names of towns and villages, how many quests bring peace to the area, and an arrow to the last
+  enemy a quest needs. The titles of quests close together no longer lie over each other.
+- The mark of a quest's last enemy stays on the compass until you find it. It went out after a minute.
+- Merchants that appear with a quest are at their right place on the maps.
+- A click on a portal takes your hero into it at every zoom, and the cursor over it is a hand. The game only noticed the
+  click at one zoom, and then your hero often stopped beside the portal.
+- The diary opens on the quest you are following instead of its first page.
+- Your hero no longer calls a town a village or a village a town.
+- In the launcher, the option for area attacks (Multi-Hit) is on the Game page with the other options for fights. It was on
+  the Display page.
 
 ## 0.7.0
 

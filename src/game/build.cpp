@@ -105,7 +105,13 @@
 #include "game/quest_item_names.h"
 #include "game/quest_runes.h"
 #include "game/quest_scripts.h"
+#include "game/cave_ways.h"
+#include "game/compass_tip.h"
+#include "game/diary.h"
 #include "game/notices.h"
+#include "game/overview_map.h"
+#include "game/portal_click.h"
+#include "game/world_map.h"
 #include "game/script_edits.h"
 #include "game/quest_spawns.h"
 #include "game/spawn_sides.h"
@@ -229,6 +235,7 @@ void Sacred::installHooks()
     UiWindows::install();
     UiAnchor::install();
     Overlay::install();
+    PortalClick::install();     // before Controller: its aim assist decides over this pick
     Controller::install();
     ClickWalk::install();
     Zoom::install();
@@ -297,6 +304,11 @@ void Sacred::installHooks()
     DemonIllusion::install();
     WispLights::install();
     MapFog::install();
+    CaveWays::install();
+    CompassTip::install();     // before WorldMap and OverviewMap, which change calls of the same function
+    WorldMap::install();
+    OverviewMap::install();
+    Diary::install();
     TextureRepairs::install();
     UnderworldPortals::install();
     TreeFade::install();
