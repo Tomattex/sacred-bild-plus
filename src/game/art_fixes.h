@@ -11,6 +11,7 @@
 //   - An undead torn apart by Tentacles gives its experience and what it holds.
 //   - Stomping Jump's light is on those it stuns, not on the Gladiator.
 //   - A protection or healing spell pointed at a foe goes to the hero himself; the game refused it. In a combo too, once the foe is dead.
+//   - The Fire Daemon raises her fire damage; the form raised the poison damage.
 //   - A combo whose first places are empty starts at its first art.
 namespace ArtFixes
 {
