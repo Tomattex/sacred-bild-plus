@@ -19,6 +19,8 @@ namespace Config
         bool openWounds = false;
         // A single player game waits while another window has the focus (game/background_pause.h).
         bool pauseInBackground = true;
+        // The land's music plays on without the turns of its own sounds, at night too (game/music.h).
+        bool steadyMusic = false;
     };
     inline Game game;
 }

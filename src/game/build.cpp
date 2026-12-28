@@ -108,7 +108,9 @@
 #include "game/cave_ways.h"
 #include "game/compass_tip.h"
 #include "game/diary.h"
+#include "game/music.h"
 #include "game/notices.h"
+#include "game/sound_events.h"
 #include "game/overview_map.h"
 #include "game/portal_click.h"
 #include "game/world_map.h"
@@ -295,6 +297,8 @@ void Sacred::installHooks()
     VoiceLines::install();
     SoundNames::install();
     VoiceEvents::install();
+    Music::install();
+    SoundEvents::install();
     CollectButton::install();
     ShownDamage::install();
     VolumeSliders::install();

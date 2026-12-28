@@ -731,6 +731,10 @@ namespace
               {{L"Darkest", L"0"}, {L"Darker", L"25"}, {L"Original", L"50"}, {L"Brighter", L"75"}, {L"Brightest", L"100"}},
               std::to_wstring(gameValue(game, L"NIGHT_DARKNESS", 50)))
             .tip(L"How dark the world gets at night.");
+        ui.group(L"Music (SacredBild)");
+        ui.check(L"Music without pauses, at night too", {L"Game", L"SteadyMusic"}, Config::game.steadyMusic)
+            .tip(L"The land's music plays on. Off: as the game does, three minutes of music, then three of the land's own sounds "
+                 L"(wind, birds), and only those at night.");
         ui.column();
         ui.group(L"Message lines over the world");
         ui.combo(L"Lines at once:", {kGameCfg, L"CHAT_LINES"}, {4, 6, 8, 12, 16, 20}, gameValue(game, L"CHAT_LINES", 8),
