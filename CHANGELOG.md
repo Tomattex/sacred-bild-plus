@@ -64,6 +64,19 @@
 - Footsteps come when the feet touch the ground, and the black riders' horses have hooves you can hear.
 - Every creature makes its own noises. Creatures near each other often all made the noise of the first one.
 - Shots far away are no longer louder than those beside you.
+- On horseback you aim with your own skills. The game used those of the enemy, so you always aimed much worse.
+- Items that turn your health into damage really hurt the enemy by what you pay. You paid and saw the higher number, but the
+  enemy lost only the normal damage.
+- Enemies you wounded keep their wounds when you leave and come back, and the undead no longer vanish while you are away.
+- Saving the game no longer fills the places you left with new enemies.
+- The invisible bodies of the Will-o'-the-Wisps no longer pile up each time you leave their forest.
+- Shaddar's riders fight from where their horse is, not from where it once stood.
+- Casters, bosses and goblins finish the steps they take in a fight instead of trembling on the spot, and nobody flinches at a
+  strike that missed.
+- Flying enemies turn where they mean to, and a dryad that finds no place to leap to stays where she was.
+- A horse tramples at the same rate at any FPS.
+- A healer who stands near you heals you too, not only one some way off.
+- Townsfolk no longer walk up to a corpse for a chat.
 
 ## 0.7.0
 

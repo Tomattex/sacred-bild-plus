@@ -162,7 +162,7 @@ namespace
 
     // A strike without damage (ENG 005328B6 with a weapon, 00532882 with the fists), ebp the target: a sound of a list's group
     // (0 a miss, 2 a parry) of the weapon's type, or of the fists' list.
-    Sacred::Thiscall<uint32_t(void* types, uint32_t weapon, uint32_t group, uint32_t a, uint32_t b)> g_weaponSound{};
+    Sacred::Thiscall<uint32_t(void* types, uint32_t weapon, uint32_t group, uint32_t a)> g_weaponSound{};    // ENG 00425EC0, ret 0Ch
     Sacred::Thiscall<uint32_t(void* types, uint32_t list, uint32_t group)> g_listSound{};
     uintptr_t g_parryCall = 0, g_fistCall = 0;
     constexpr uint32_t kMiss = 0;
@@ -175,10 +175,10 @@ namespace
         return hands[0] == 0 && hands[1] == 0;
     }
 
-    uint32_t __fastcall missOrParry(void* types, const uint8_t* target, uint32_t weapon, uint32_t group, uint32_t a, uint32_t b)
+    uint32_t __fastcall missOrParry(void* types, const uint8_t* target, uint32_t weapon, uint32_t group, uint32_t a)
     {
-        const uint32_t miss = emptyHands(target) ? g_weaponSound(types, weapon, kMiss, a, b) : 0;
-        return miss & 0xFFFF ? miss : g_weaponSound(types, weapon, group, a, b);
+        const uint32_t miss = emptyHands(target) ? g_weaponSound(types, weapon, kMiss, a) : 0;
+        return miss & 0xFFFF ? miss : g_weaponSound(types, weapon, group, a);
     }
 
     uint32_t __fastcall missOrParryFist(void* types, const uint8_t* target, uint32_t list, uint32_t group)
