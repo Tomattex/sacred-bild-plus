@@ -1,5 +1,6 @@
 #include "game/fight_notices.h"
 
+#include "game/hero_step.h"
 #include "game/language.h"
 #include "game/notices.h"
 #include "game/own_text.h"
@@ -13,11 +14,13 @@
 
 #include <windows.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <cwchar>
 #include <iterator>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -75,24 +78,106 @@ namespace
         Notices::show(line);
     }
 
+    void died(const std::wstring& name)
+    {
+        // A swarm that the hero called dies one after the other.
+        static std::wstring s_last;
+        static ULONGLONG s_when = 0;
+        const ULONGLONG now = GetTickCount64();
+        if (s_last != name || now - s_when > 10000)
+        {
+            show(OwnText::Id::companionDied, name.c_str());
+        }
+        s_last = name;
+        s_when = now;
+    }
+
+    // Calls `take` with each of the hero's followers (nine bytes each: the id, and at +8 whether he hired them), until it answers true.
+    template <class F>
+    void eachFollower(const cCreature* hero, F&& take)
+    {
+        constexpr size_t kList = 0x39C, kFollower = 9, kHired = 8, kMost = 100;
+        cObjectManager* objects = cObjectManager::instance();
+        const auto begin = at<uintptr_t>(hero, kList), end = at<uintptr_t>(hero, kList + 4);
+        for (size_t i = 0; objects && begin && begin + (i + 1) * kFollower <= end && i < kMost; ++i)
+        {
+            const void* follower = reinterpret_cast<const void*>(begin + i * kFollower);
+            const cCreature* creature = objects->creature(at<uint32_t>(follower, 0));
+            if (creature && take(creature, at<uint8_t>(follower, kHired) != 0))
+            {
+                return;
+            }
+        }
+    }
+
+    // An art that calls a creature again takes the last one away, which dies as in a fight. So a called one's death waits for a moment:
+    // where another of its type has come just before or comes now, nobody was lost.
+    constexpr ULONGLONG kReplaced = 3000;
+    struct Called
+    {
+        uint32_t id, type;
+        ULONGLONG since;
+    };
+    std::vector<Called> g_called;               // the living ones and since when they follow
+    struct Death
+    {
+        uint32_t id, type;
+        std::wstring name;
+        ULONGLONG at;
+    };
+    std::vector<Death> g_deaths;
+
+    void step(cCreature* hero)
+    {
+        const ULONGLONG now = GetTickCount64();
+        std::vector<Called> living;
+        eachFollower(hero, [&](const cCreature* creature, bool hired)
+        {
+            if (!hired && creature->health > 0)
+            {
+                const auto known = std::ranges::find(g_called, creature->id, &Called::id);
+                living.push_back({creature->id, creature->type, known != g_called.end() ? known->since : now});
+            }
+            return false;
+        });
+        g_called = std::move(living);
+        std::erase_if(g_deaths, [&](const Death& death)
+        {
+            if (std::ranges::any_of(g_called, [&](const Called& c) { return c.id != death.id && c.type == death.type && c.since + kReplaced > death.at; }))
+            {
+                return true;
+            }
+            if (now - death.at < kReplaced)
+            {
+                return false;
+            }
+            died(death.name);
+            return true;
+        });
+    }
+
     uint32_t __fastcall dismiss(cCreature* master, void*, cCreature* creature, uint32_t how)
     {
         if (master && creature && master == localHero())
         {
             cTextResources* texts = cTextResources::instance();
             const wchar_t* const* name = texts ? texts->text(g_nameOf(creature)) : nullptr;
+            bool hired = true;
+            eachFollower(master, [&](const cCreature* one, bool was)
+            {
+                hired = one == creature ? was : hired;
+                return one == creature;
+            });
             if (name && *name && **name)
             {
-                // A swarm that the hero called dies one after the other.
-                static std::wstring s_last;
-                static ULONGLONG s_when = 0;
-                const ULONGLONG now = GetTickCount64();
-                if (s_last != *name || now - s_when > 10000)
+                if (hired)
                 {
-                    show(OwnText::Id::companionDied, *name);
+                    died(*name);
                 }
-                s_last = *name;
-                s_when = now;
+                else
+                {
+                    g_deaths.push_back({creature->id, creature->type, *name, GetTickCount64()});
+                }
             }
         }
         return g_dismiss(master, creature, how);
@@ -139,6 +224,7 @@ void FightNotices::install()
         LOG("Fight notices: the game's code for them is not there, deaths and levels pass without a word");
         return;
     }
+    HeroStep::after(&step);
     const bool dead = Patch::redirectCall(g_dismissCall, reinterpret_cast<const void*>(&dismiss));
     const bool horse = Patch::redirectCall(g_experienceCall, reinterpret_cast<const void*>(&experience));
     const bool lost = Patch::redirectCall(g_goldCall, reinterpret_cast<const void*>(&gold));

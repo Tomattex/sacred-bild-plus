@@ -93,6 +93,10 @@ namespace OwnText
         companionKind,          // a line on the screen: %s the companion's name, who does not take what is given
         companionOnly,          // the same for an item that is neither a weapon nor a shield
         companionNeeds,         // the same: %s the name, %s what is missing (Level, Strength, ...), %d how much, %d what there is
+        portraitSelf,           // the hero's portrait: what a right click there does
+        portraitTake,           // a companion's portrait: what a click there does while they carry a weapon
+        portraitGive,           // the same: what else it is for
+        clockNight,             // the compass's tooltip, under the date: %d:%02d when the night begins, %d:%02d when it ends
     };
     const wchar_t* get(Id id);
 }

@@ -17,6 +17,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <cwchar>
 #include <iterator>
 #include <string>
@@ -39,6 +40,16 @@ namespace
     Sacred::Thiscall<uint32_t(Sacred::cUI_Manager* manager, int x, int y, const String* text, uint32_t object, uint32_t flags,
         uint32_t show)> g_tooltip{};
     constexpr uint32_t kTooltipFlags = 0xB;
+    // The game's calendar (ENG 00417560): the year at +18h, then two bytes each the month, the day, the hour and the minute; and when the
+    // night ends and begins, in minutes (00417E70: +12E4Ah, +12E50h), as its question whether it is night (0041BAB0) reads them.
+    Sacred::Cdecl<const uint8_t*()> g_calendar{};
+    Sacred::Cdecl<const uint8_t*()> g_daylight{};
+    constexpr const char* kIsNight = "56 8B F1 E8 ?? ?? ?? ?? 83 C0 20 33 C9 33 D2 66 8B 08 66 8B 50 02 8D 0C 49 8D 0C 89 8D 04 8A 33 C9 66 8B 8E 4A 2E 01 00 3B C1 "
+                                     "7C 11 33 D2 66 8B 96 50 2E 01 00";
+    const Sig::Entry kClockSigs[] = {
+        {"calendar", kIsNight, 4, Sig::Take::Rel32, &g_calendar},
+        {"daylight", "E8 ?? ?? ?? ?? 8B C8 E8 ?? ?? ?? ?? 84 C0 75 1A 8B 4C 24 34", 1, Sig::Take::Rel32, &g_daylight},
+    };
 
     const Sig::Entry kSigs[] = {
         {"compassMarker", "83 EC 38 8B 44 24 48 8B 54 24 40 53 8B D9 8B 4C 24 48 55 56", 0, Sig::Take::Match, &g_marker},
@@ -49,6 +60,32 @@ namespace
 
     // The compass's place in the taskbar's layout (the game's own hidden control UI_TB_COMPASS, and its pins about it).
     constexpr float kLeft = 454.0f, kTop = 684.0f, kRight = 570.0f, kBottom = 738.0f;
+
+    // The disc in the compass that turns with the day tells its date and hour (as the saves' names write them), and when it is night.
+    std::wstring dateAndHour()
+    {
+        const uint8_t* calendar = g_calendar ? g_calendar() : nullptr;
+        const uint8_t* daylight = g_daylight ? g_daylight() : nullptr;
+        if (!calendar || !daylight)
+        {
+            return {};
+        }
+        uint32_t year;
+        uint16_t month, day, hour, minute, dawn, dusk;
+        const auto read = [](auto& value, const uint8_t* from) { std::memcpy(&value, from, sizeof(value)); };
+        read(year, calendar + 0x18);
+        read(month, calendar + 0x1C);
+        read(day, calendar + 0x1E);
+        read(hour, calendar + 0x20);
+        read(minute, calendar + 0x22);
+        read(dawn, daylight + 0x12E4A);
+        read(dusk, daylight + 0x12E50);
+        wchar_t night[96], text[160];
+        std::swprintf(night, std::size(night), OwnText::get(OwnText::Id::clockNight), dusk / 60, dusk % 60, dawn / 60, dawn % 60);
+        std::swprintf(text, std::size(text), L"%d/%d/%u, %d:%02d\n%ls", static_cast<int>(day), static_cast<int>(month), year, static_cast<int>(hour),
+            static_cast<int>(minute), night);
+        return text;
+    }
 }
 
 void CompassTip::install()
@@ -59,7 +96,11 @@ void CompassTip::install()
         LOG("Compass: the markers' code is not there, the compass has no help text");
         return;
     }
-    LOG("Compass: the cursor over it tells what it points at");
+    if (Sig::resolve(kClockSigs) != 0)
+    {
+        g_calendar.address = 0;
+    }
+    LOG("Compass: the cursor over it tells what it points at{}", g_calendar ? " and the hour" : "");
 }
 
 void CompassTip::requestTooltip(Sacred::cUI_Manager* manager)
@@ -109,6 +150,11 @@ void CompassTip::requestTooltip(Sacred::cUI_Manager* manager)
         wchar_t distance[96];
         std::swprintf(distance, std::size(distance), OwnText::get(toExit ? OwnText::Id::compassExit : OwnText::Id::compassSteps), steps);
         text += (text.empty() ? L"" : L"\n") + what + L"\n   " + distance;
+        lines += 2;
+    }
+    if (const std::wstring now = dateAndHour(); !now.empty())
+    {
+        text = now + (text.empty() ? L"" : L"\n") + text;
         lines += 2;
     }
     if (text.empty())

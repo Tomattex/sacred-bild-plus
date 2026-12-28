@@ -2,8 +2,10 @@
 
 #include "game/focus.h"
 #include "game/resolution.h"
+#include "game/world_overlay.h"
 #include "log.h"
 #include "patch.h"
+#include "sacred/object.h"
 #include "sacred/world.h"
 #include "sig.h"
 
@@ -12,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 
 namespace
 {
@@ -41,14 +44,54 @@ namespace
     constexpr DWORD kPause = 100;       // ms: the frames before are another run's
     constexpr int kMargin = 8;          // pixels: zooming in doesn't take the cursor out of the window
 
+    // Whether the cursor (in the window) is on the one that the hero goes for: his target is at +104h as he fights or shoots (his state
+    // at +0FCh is 4 or 8), else at +158h.
+    bool onTarget(int x, int y)
+    {
+        constexpr float kAside = 130.0f, kAbove = 220.0f, kBelow = 90.0f;     // units of the world's plane
+        Sacred::cObjectManager* objects = Sacred::cObjectManager::instance();
+        const auto* hero = objects ? reinterpret_cast<const uint8_t*>(objects->hero()) : nullptr;
+        if (!hero)
+        {
+            return false;
+        }
+        uint16_t state;
+        uint32_t id;
+        std::memcpy(&state, hero + 0xFC, sizeof(state));
+        std::memcpy(&id, hero + (state == 4 || state == 8 ? 0x104 : 0x158), sizeof(id));
+        const Sacred::cObject* target = objects->object(id);
+        float tx = 0.0f, ty = 0.0f, zoom = 1.0f;
+        if (!target || !WorldOverlay::toScreen(target->x, target->y, tx, ty, zoom))
+        {
+            return false;
+        }
+        const float dx = (static_cast<float>(x) - tx) * zoom, dy = (static_cast<float>(y) - ty) * zoom;
+        return std::fabs(dx) < kAside && dy > -kAbove && dy < kBelow;
+    }
+
+    // After a pause (a menu, a window) the hero goes on, but the cursor is where the menu's button was: not taken along until it is on
+    // the enemy again.
+    bool g_away = false;
+
     int32_t __cdecl step(double way, uint32_t axis, const int32_t* frame, const Sacred::cWorldView* view)
     {
         if (axis == 0)
         {
             const DWORD now = GetTickCount();
+            if (g_away || now - g_movedAt > kPause)
+            {
+                POINT origin = {};
+                ClientToScreen(Focus::window(), &origin);
+                g_away = !onTarget(frame[kCursor] - origin.x, frame[kCursor + 1] - origin.y);
+            }
             g_scale = now - g_movedAt <= kPause && view->zoom > 0.0f ? g_zoom / view->zoom : 1.0;
             g_zoom = view->zoom;
             g_movedAt = now;
+        }
+        if (g_away)
+        {
+            g_rest[axis] = 0.0;
+            return 0;
         }
         // Zoomed out, the view takes the next even position (ENG 0062A656), whichever way it goes.
         if (view->zoom > 1.0f && (frame[kAsked + axis] & 1))

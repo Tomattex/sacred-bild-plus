@@ -1,4 +1,7 @@
 #pragma once
+#include <cstdint>
+#include <string>
+#include <vector>
 
 namespace Sacred
 {
@@ -14,4 +17,6 @@ namespace Screenshot
     void install();
     // Before each flip, with the finished frame in the back buffer: takes a requested screenshot.
     void beforeFlip(Sacred::dxDriver7* driver);
+    // Writes a picture of 24 bits a point, blue first, as PNG or JPEG.
+    bool write(const std::wstring& path, unsigned width, unsigned height, std::vector<uint8_t> bgr, bool jpeg);
 }

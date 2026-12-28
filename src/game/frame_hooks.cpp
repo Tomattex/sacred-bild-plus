@@ -1,4 +1,7 @@
 #include "game/compass_tip.h"
+#include "game/menu_return.h"
+#include "game/portraits.h"
+#include "game/save_picture.h"
 #include "game/frame_hooks.h"
 #include "game/background_pause.h"
 #include "game/freeze_watch.h"
@@ -313,6 +316,10 @@ namespace
             proxy->syncBatch();     // the CPU must see everything drawn so far
         }
         void* bits = g_origLockBack(self, edx, desc);
+        if (bits && reinterpret_cast<uintptr_t>(_ReturnAddress()) == Addr::captureLockBackReturn)
+        {
+            SavePicture::take(desc);
+        }
         // The savegame thumbnail copies desc.dwHeight rows into a 1024x768 buffer: hand it the centered 1024x768.
         if (bits && Resolution::active() && reinterpret_cast<uintptr_t>(_ReturnAddress()) == Addr::captureLockBackReturn)
         {
@@ -448,9 +455,11 @@ namespace
             UiCanvas::Scope ui;
             EffectsBar::requestTooltip(self);
             CompassTip::requestTooltip(self);
+            Portraits::requestTooltip(self);
             GroundItems::requestTooltip(self);
             ItemSounds::frame();
             Trade::frame();
+            MenuReturn::frame();
             t_overlaysPending = self;
             t_overlaysDevice = device;
             g_origUiRender(self, edx, device);
