@@ -285,6 +285,12 @@ namespace Ui
                  L"with the game's option for them).",
                 L"En la partida, cu\u00E1ntas pociones de cada tipo hay en la mochila, sobre los botones de pociones de "
                 L"la barra (se ven si la opci\u00F3n del juego para ellos est\u00E1 activada)."},
+            {L"Music (SacredBild)", L"M\u00FAsica (SacredBild)"},
+            {L"Music without pauses, at night too", L"M\u00FAsica sin pausas, tambi\u00E9n de noche"},
+            {L"The land's music plays on. Off: as the game does, three minutes of music, then three of the land's own sounds "
+                 L"(wind, birds), and only those at night.",
+                L"La m\u00FAsica del lugar no para. Desactivado: como en el juego, tres minutos de m\u00FAsica y tres de los "
+                L"sonidos del lugar (viento, p\u00E1jaros), y de noche solo esos sonidos."},
             {L"Show the caves you have found on the world map",
                 L"Mostrar en el mapa del mundo las cuevas que encontraste"},
             {L"On the world map, a mark for each cave whose mouth your hero has uncovered. The cursor over it shows what "
