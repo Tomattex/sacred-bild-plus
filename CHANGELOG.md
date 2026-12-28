@@ -50,6 +50,20 @@
 - Your hero no longer calls a town a village or a village a town.
 - In the launcher, the option for area attacks (Multi-Hit) is on the Game page with the other options for fights. It was on
   the Display page.
+- Finishing a quest of the main story plays one of ten fanfares that the game has but never used.
+- The music really goes down while somebody speaks or a fanfare plays, and comes back after it. The original game gave up
+  after an instant.
+- The end of every fight has its music. It was missing half of the time, and eight pieces for it were never heard.
+- A new option, off by default, keeps the music of the land playing without pauses, at night too. It is on the launcher's Game
+  page.
+- You hear when a quest fails, when you get a new objective and when a kill counts for a quest.
+- The escape menu clicks, the world map rustles as it opens, and reading a rune has its sound.
+- A door that a quest keeps shut rattles when you try to open it.
+- You and your enemies cry out when a spell hurts, not only when a weapon does.
+- A strike that misses an unarmed enemy whistles through the air instead of ringing like a parried one.
+- Footsteps come when the feet touch the ground, and the black riders' horses have hooves you can hear.
+- Every creature makes its own noises. Creatures near each other often all made the noise of the first one.
+- Shots far away are no longer louder than those beside you.
 
 ## 0.7.0
 

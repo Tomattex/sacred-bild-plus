@@ -31,6 +31,8 @@ It's AI-assisted, as you'd expect.
   with the arrow keys and keeps your own mark in the savegame.
 - The overview map shows the names of towns and how many quests bring peace to the area.
 - The compass tells what it points at and how far away it is.
+- Optional music without pauses, at night too.
+- Sounds for failed quests, new objectives, counted kills, runes you read and doors that stay shut.
 - Up to nine sets of characters (hero sets), switched on the character selection screen.
 - Scroll back through the last 200 messages of the network chat and see when each one came.
 - Combat art runes show the art's level and regeneration time after reading them.
@@ -100,6 +102,8 @@ It's AI-assisted, as you'd expect.
 - In a cave, the compass points at the exit instead of through the rock.
 - A click on a portal takes your hero into it at every zoom.
 - The diary opens on the quest you are following.
+- The music goes down while somebody speaks, and every fight and every chapter of the story ends with its fanfare.
+- Footsteps match the feet, creatures make their own noises, and spells make them cry out.
 - The sound of water comes from the right side, and the Wood Elf walks with a woman's footsteps.
 - Lava no longer shows colored streaks, and walking over a bridge no longer makes ripples in the water below it.
 - The game shows the accented letters of every language.
