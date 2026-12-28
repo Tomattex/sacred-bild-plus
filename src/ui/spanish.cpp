@@ -828,6 +828,8 @@ namespace Ui
             {L"Its life and resistances in numbers", L"Su vida y sus resistencias en n\u00FAmeros"},
             {L"The panel with its name also shows its life and its resistances in numbers, and two chances, like 83% / 35%: how often you hit it and how often it hits you. Off: the game's own panel. Needs \"Show who you point at\" on the Game page.", L"El panel con su nombre muestra tambi\u00E9n su vida y sus resistencias en n\u00FAmeros, y dos probabilidades, como 83% / 35%: cu\u00E1nto le aciertas y cu\u00E1nto te acierta. Desactivado: el panel propio del juego. Necesita \"Mostrar a qui\u00E9n se\u00F1alas\" en la p\u00E1gina Juego."},
             {L"Your combat arts", L"Tus artes de combate"},
+            {L"Show their levels in the inventory", L"Mostrar sus niveles en el inventario"},
+            {L"On the Combat Arts page of the inventory, each art shows its level on its picture.", L"En la p\u00E1gina de artes de combate del inventario, cada arte muestra su nivel sobre su dibujo."},
             {L"Show on the ground where they go", L"Mostrar en el suelo d\u00F3nde caen"},
             {L"While a spell or combat art that goes to a place is ready on the right mouse button, a ring under the cursor shows how far it reaches, or where your hero ends with Phase Shift, Mongoose and Time Control. It is red where it can't be made.", L"Mientras un hechizo o arte de combate que va a un lugar est\u00E1 listo en el bot\u00F3n derecho, un anillo bajo el cursor muestra hasta d\u00F3nde llega, o d\u00F3nde termina tu h\u00E9roe con Phase Shift, Mongoose y Time Control. Es rojo donde no se puede hacer."},
         };

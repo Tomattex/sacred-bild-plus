@@ -576,6 +576,10 @@ namespace
         return g_comboArt(stats, combo, step);
     }
 
+    // --- The Daemon's forms raise a kind of her weapon's damage by 2 per cent a level (ENG 0057B57F): the Fire Daemon the poison's
+    // (the stats' +B2h) as the Poison Daemon, not the fire's (+AAh). ---
+    uintptr_t g_fireForm = 0;
+
     constexpr const char* kShotLevel = "8A D0 6A 00 81 C2 E8 03 00 00 51 52 8D 8E A8 03 00 00 E8 ?? ?? ?? ?? 33 C0 8A 43 3A";
     constexpr const char* kArrow = "81 FD FD 0B 00 00 75 7E 85 DB 76 7A 39 1D ?? ?? ?? ?? 76 72 8B 0C DD ?? ?? ?? ?? 6A 00 68";
     constexpr const char* kFearCast = "8D 44 24 24 8B CF 50 E8 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 6A 00 6A 00 6A 00";
@@ -623,6 +627,7 @@ namespace
         {"stunLight", kStun, 2, Sig::Take::Match, &g_stunPlace},
         {"stunLightId", "8B 7E 0C 53 51 53 53 83 EC 0C 89 84 24 B8 02 00 00", 0, Sig::Take::Match, &g_stunId},
         {"launchOnFriend", kLaunch, 0, Sig::Take::Match, &g_launchGranted},
+        {"fireDaemonsForm", "BA 4A 04 00 00 39 50 1C 74 09 83 C0 20 3B C8 75 F4 EB 38 8D 44 24 60 56 50 52 8B CD E8", 63, Sig::Take::Match, &g_fireForm},
         {"comboOnFriend", kComboFriend, 6, Sig::Take::Match, &g_comboFriend},
         {"mayStrike", kComboFriend, 7, Sig::Take::Rel32, &g_mayStrike},
         {"comboFirstStep", kComboFirst, 15, Sig::Take::Match, &g_comboFirst},
@@ -678,5 +683,8 @@ void ArtFixes::install()
     const bool guards = detour(g_launch, 10, address(&launchStub), kJump);
     const bool friends = Patch::redirectCall(g_comboFriend, address(&comboFriend));
     const bool firsts = Patch::redirectCall(g_comboFirst, address(&comboFirst));
-    LOG("Art fixes: protections on the hero {}, in combos {}, combos with empty places {}", onOff(guards), onOff(friends), onOff(firsts));
+    const bool form = Patch::verify(g_fireForm, {0xD8, 0x85, 0xB2, 0x00, 0x00, 0x00, 0xD9, 0x9D, 0xB2, 0x00, 0x00, 0x00}) &&
+        Patch::value<uint8_t>(g_fireForm + 2, 0xAA) && Patch::value<uint8_t>(g_fireForm + 8, 0xAA);
+    LOG("Art fixes: protections on the hero {}, in combos {}, combos with empty places {}, the Fire Daemon's fire {}", onOff(guards), onOff(friends),
+        onOff(firsts), onOff(form));
 }

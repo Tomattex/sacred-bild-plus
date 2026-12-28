@@ -24,6 +24,13 @@ namespace OwnText
         horseLevel,             // a line on the screen: %d the horse's new level
         goldLost,               // a line on the screen as the hero wakes: %d the gold
         goldLostAt,             // the same with the place, %s
+        artUpToLevel,           // an art's description, before a number: the strongest enemy it works on
+        artUpToLevelNoBoss,     // the same, and on no boss
+        artSunBurns,            // the vampire's form by day: before the health that the sun takes
+        artCuresPoison,         // a healing art
+        artEndsWithForm,        // Awaken Dead: how long the dead one follows her
+        artMagicDamage,         // the Daemon's form: before its per cent
+        artWheel,               // the arts' page: what the mouse wheel does over an art
         count,
     };
     const wchar_t* get(Id id);
