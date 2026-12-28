@@ -110,6 +110,15 @@
 - Protection and healing spells work while the cursor is on an enemy: they go to your hero. In a combo they no longer fail
   when the enemy has just died, and a combo with empty places at its start works.
 - F5 and F6 select their combat art without opening the inventory, as F1 to F4 do.
+- Each combat art shows its level on its picture in the inventory, and the mouse wheel over one shows what it does at higher
+  levels. Its description tells how many of its levels come from your items.
+- The descriptions of the combat arts show the damage with the weapon you hold, the strongest enemy an art works on, how long
+  it holds an enemy of your level, and which numbers cannot grow further.
+- A rune shows everything that changes in its art, like the damage, not only the level and the regeneration.
+- Many descriptions of combat arts tell the truth: Call of Death promised 3% and gives up to 90%, Phase Shift counted steps
+  instead of meters, the vampire's form lasts twice as long at night, and Blood Kiss, Awaken Dead, the healing arts and the
+  Daemon's forms left out what they do.
+- The Fire Daemon raises her fire damage. The form raised her poison damage.
 - A line on the screen tells you when a companion dies, when your horse reaches a level, and how much gold a death cost you and
   where you wake up.
 - An icon beside the portrait shows that your hero is on guard while you hold Shift with an enemy close by, which doubles the

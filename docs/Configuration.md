@@ -56,6 +56,7 @@ Start is Play. Text fields need the keyboard.
 | UI | ScaleMode | InGame | Where `Scale` applies: `InGame` = the in-game UI only; the menus, the full-screen windows in game (options, save/load, character export, map) and the loading screen are stretched over the whole screen (no black bars). `Full` = a fixed `Scale` applies to those too. |
 | UI | LinearFilter | 1 | Bilinear filtering for the scaled UI instead of the game's point sampling. |
 | UI | ArtTimers | 1 | In game, the seconds a combat art, spell or combo on the taskbar still needs to regenerate, over its slot (the game only greys the icon). |
+| UI | ArtLevels | 1 | The level of each combat art on its picture in the inventory's Combat Arts page. |
 | UI | AimMarks | 1 | While a combat art or spell that goes to a place is ready on the right mouse button, a ring on the ground as wide as what it strikes, or where the hero ends (Phase Shift, Mongoose, Time Control). Red where the game would refuse it. |
 | UI | PotionCounts | 1 | In game, how many potions of each kind the backpack holds, over the taskbar's potion buttons (shown with the game's option for them, `SHOWPOTIONS`; the game only greys a button whose kind is missing). |
 | UI | EffectsBar | 1 | In game, the effects on the hero (combat arts and spells, also a party member's or a monster's, and poison) as the game's icons left of the portrait, with the time each has left and its name under the cursor (see [Display](Display.md#effects-bar)). |
