@@ -34,6 +34,8 @@ namespace Config
         bool effectsBar = true;
         // In game, the seconds a combat art, spell or combo still regenerates over its taskbar slot.
         bool artTimers = true;
+        // Marks on the ground where the art or spell on the right mouse button strikes or takes the hero (game/art_aim.h).
+        bool aimMarks = true;
         // In game, how many potions of each kind the hero carries, over the taskbar's potion buttons.
         bool potionCounts = true;
         // The world map shows the caves whose mouth the hero has found.
