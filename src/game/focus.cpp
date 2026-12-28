@@ -1,5 +1,6 @@
 #include "game/focus.h"
 #include "bild_gear.h"
+#include "game/art_effects.h"
 #include "game/attack_clicks.h"
 #include "game/cast_key.h"
 #include "game/chat_history.h"
@@ -208,6 +209,10 @@ namespace
         if (message == WM_MOUSEWHEEL && GearNav::wheel(GET_WHEEL_DELTA_WPARAM(wParam)))
         {
             return 0;
+        }
+        if (message == WM_MOUSEWHEEL && ArtEffects::wheel(GET_WHEEL_DELTA_WPARAM(wParam)))
+        {
+            return 0;   // over an art of the page it shows other levels
         }
         if (message == WM_MOUSEWHEEL && Zoom::wheel(GET_WHEEL_DELTA_WPARAM(wParam)))
         {

@@ -68,6 +68,7 @@
 #include "game/demon_illusion.h"
 #include "game/loaded_effects.h"
 #include "game/art_keys.h"
+#include "game/art_page.h"
 #include "game/critical_flash.h"
 #include "game/damage_numbers.h"
 #include "game/exit_granny.h"
@@ -342,6 +343,7 @@ void Sacred::installHooks()
     SmithSockets::install();
     RunePreview::install();
     ArtEffects::install();
+    ArtPage::install();
     BackgroundPause::install();
     FreezeWatch::install();
     LoadedEffects::install();

@@ -46,6 +46,15 @@ namespace
         {0x04F190E6, L"softy flowing", L"softly flowing"},
         {0x04F0CA46, L"bolt of lighting", L"bolt of lightning"},
         {0x60F8B5DA, L"Resistence", L"Resistance"},
+        // Arts that do something else: Pak-Dain, Thorn Bush, Whirlwind and Gust of Wind (which Flameskin and Purgatory don't change).
+        {0x04F1C48C, L"Deflection of a magic attack by a foe into one's own weapon.",
+            L"Deflects arrows and other missiles, back at the foe."},
+        {0x04F1F7BB, L"A sphere of thorns encloses human-sized opponents. Destruction of the sphere causes additional damage to opponents.",
+            L"A rolling thorn bush hurts each opponent it hits."},
+        {0x04F0CB97, L"<n>If the magician has previously used the 'Flameskin' spell, the tornado damage is further enhanced by the intense fire.",
+            L""},
+        {0x04F0CC03, L", but this spell reinforces a previously cast 'Purgatory' spell",
+            L""},
     };
 }
 

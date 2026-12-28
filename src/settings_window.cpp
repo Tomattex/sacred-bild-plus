@@ -784,6 +784,8 @@ namespace
                  L"often you hit it and how often it hits you. Off: the game's own panel. Needs \"Show who you point at\" on the "
                  L"Game page.");
         ui.group(L"Your combat arts");
+        ui.check(L"Show their levels in the inventory", {L"UI", L"ArtLevels"}, Config::ui.artLevels)
+            .tip(L"On the Combat Arts page of the inventory, each art shows its level on its picture.");
         ui.check(L"Show on the ground where they go", {L"UI", L"AimMarks"}, Config::ui.aimMarks)
             .tip(L"While a spell or combat art that goes to a place is ready on the right mouse button, a ring under the cursor "
                  L"shows how far it reaches, or where your hero ends with Phase Shift, Mongoose and Time Control. It is red where "

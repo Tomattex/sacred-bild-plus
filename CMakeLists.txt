@@ -165,6 +165,7 @@ set(DDRAW_SOURCES
   src/game/underworld_portals.cpp
   src/game/loaded_effects.cpp
   src/game/art_keys.cpp
+  src/game/art_page.cpp
   src/game/critical_flash.cpp
   src/game/exit_granny.cpp
   src/game/weather_times.cpp

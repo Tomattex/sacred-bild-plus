@@ -34,6 +34,8 @@ namespace Config
         bool effectsBar = true;
         // In game, the seconds a combat art, spell or combo still regenerates over its taskbar slot.
         bool artTimers = true;
+        // The level of each art on its picture in the arts' page (game/art_page.h).
+        bool artLevels = true;
         // Marks on the ground where the art or spell on the right mouse button strikes or takes the hero (game/art_aim.h).
         bool aimMarks = true;
         // In game, how many potions of each kind the hero carries, over the taskbar's potion buttons.

@@ -1,6 +1,7 @@
 #include "game/rune_preview.h"
 
 #include "fmt.h"
+#include "game/art_effects.h"
 #include "game/language.h"
 #include "log.h"
 #include "patch.h"
@@ -167,7 +168,47 @@ namespace
         return value;
     }
 
-    // "Level: 3 > 4", "Regeneration: 8.4s > 9.1s" and a line's end; empty for a rune the hero can't read.
+    // A line of an art's description without its colors and without the parts of a sum ("Damage: 120 = 40+80").
+    std::wstring plain(const std::wstring& line)
+    {
+        std::wstring text;
+        for (size_t i = 0; i < line.size(); ++i)
+        {
+            if (line.compare(i, 2, L"\\c") == 0)
+            {
+                i += 9;             // \cAARRGGBB
+                continue;
+            }
+            text += line[i];
+        }
+        return text.substr(0, text.find(L" = "));
+    }
+
+    // What else of an art changes with the next level, "Attack: +42% > +54%" each; all that it does for one that is new.
+    std::wstring changes(uint8_t* stats, uint32_t art)
+    {
+        const ArtEffects::Blocks blocks = ArtEffects::blocks(stats, art);
+        const auto labelOf = [](const std::wstring& line) { return line.substr(0, line.find(L": ")); };
+        std::wstring text;
+        for (size_t i = 1; i < (blocks.next.empty() ? blocks.now : blocks.next).size(); ++i)
+        {
+            const std::wstring line = plain((blocks.next.empty() ? blocks.now : blocks.next)[i]);
+            const size_t value = line.find(L": ");
+            if (blocks.next.empty())
+            {
+                text += line + L"\n";
+                continue;
+            }
+            const std::wstring before = i < blocks.now.size() ? plain(blocks.now[i]) : std::wstring();
+            if (value != std::wstring::npos && before != line && labelOf(before) == labelOf(line))
+            {
+                text += before + L" > " + line.substr(value + 2) + L"\n";
+            }
+        }
+        return text;
+    }
+
+    // "Level: 3 > 4", "Regeneration: 8.4s > 9.1s", what else changes, and a line's end; empty for a rune the hero can't read.
     std::wstring preview(const void* item)
     {
         void* types = *reinterpret_cast<void**>(g_types);
@@ -206,7 +247,7 @@ namespace
         if (!knows)
         {
             return Fmt::format(L"{}: 1\n{}: {:.1f}s\n", level, regeneration,
-                shortened(stats, known.id, recordNext) / speed);
+                shortened(stats, known.id, recordNext) / speed) + changes(stats, known.id);
         }
         // As the combat arts page foretells the next level: the hero's own time (its skills shorten it) grows as the
         // record's.
@@ -214,7 +255,8 @@ namespace
         const float now = known.regeneration / speed;
         const float next = recordNow > 1e-6f ? now * recordNext / recordNow : recordNext / speed;
         const int shown = known.level + known.bonus;
-        return Fmt::format(L"{}: {} > {}\n{}: {:.1f}s > {:.1f}s\n", level, shown, shown + 1, regeneration, now, next);
+        return Fmt::format(L"{}: {} > {}\n{}: {:.1f}s > {:.1f}s\n", level, shown, shown + 1, regeneration, now, next) +
+            changes(stats, known.id);
     }
 
     // The text of the rune's hint line, nullptr for none.
