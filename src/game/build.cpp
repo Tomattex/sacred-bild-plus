@@ -82,7 +82,11 @@
 #include "game/damage_numbers.h"
 #include "game/exit_granny.h"
 #include "game/footprints.h"
+#include "game/save_check.h"
 #include "game/see_through.h"
+#include "game/sleep_time.h"
+#include "game/talk_close.h"
+#include "game/windows_settings.h"
 #include "game/view_place.h"
 #include "game/voice_end.h"
 #include "game/water_bed.h"
@@ -263,6 +267,8 @@ bool Sacred::resolveAddresses()
 void Sacred::installHooks()
 {
     MultiInstance::install();
+    WindowsSettings::install();
+    SleepTime::install();
     D3DStats::setTiming(Config::debug.d3dStats);
     FileCache::install();
     GrannyAsync::install();
@@ -410,6 +416,8 @@ void Sacred::installHooks()
     WaterBed::install();
     ViewPlace::install();
     SeeThrough::install();
+    SaveCheck::install();
+    TalkClose::install();
     QuestLines::install();
     LoadedCorpses::install();
     LoadedClips::install();

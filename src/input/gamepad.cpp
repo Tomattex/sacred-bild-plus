@@ -41,6 +41,7 @@ namespace
     uint32_t g_pressed = 0;
     uint32_t g_released = 0;
     bool g_active = false;
+    bool g_lost = false;
     float g_deadzone = 0.24f;
 
     constexpr DWORD kIdleWaitMs = 100;      // the SDL thread's pace without frames (hot-plugging)
@@ -274,6 +275,7 @@ void Gamepad::poll()
     };
     if (find(readings, g_current) == readings.end())
     {
+        g_lost = readings.empty() && (g_lost || g_current != 0);
         g_current = readings.empty() ? 0 : readings.front().id;
     }
     for (const Reading& r : readings)
@@ -284,6 +286,7 @@ void Gamepad::poll()
             g_current = r.id;
         }
     }
+    g_lost = g_lost && readings.empty();
     const uint32_t previous = g_state.buttons;
     const auto current = find(readings, g_current);
     g_state = current != readings.end() ? convert(*current) : State{};
@@ -306,6 +309,11 @@ uint32_t Gamepad::pressed()
 uint32_t Gamepad::released()
 {
     return g_released;
+}
+
+bool Gamepad::lost()
+{
+    return g_lost;
 }
 
 bool Gamepad::active()

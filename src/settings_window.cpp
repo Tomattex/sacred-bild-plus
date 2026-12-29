@@ -766,6 +766,8 @@ namespace
             .enabledIf([](const Form& f) { return f.on(L"UI", L"FloatingDamage"); })
             .tip(L"The damage you do is yellow if physical, orange if fire, blue if magic and green if poison. A blow of several "
                  L"kinds shows each one's part, like 120+38. Your companions' is paler. Off: all yellow, as in the game.");
+        ui.check(L"Red edges when your health is low", {L"UI", L"LowHealthEdges"}, Config::ui.lowHealthEdges)
+            .tip(L"Below a quarter of your health the edges of the view turn red, the more the less you have left. They don't blink.");
         ui.check(L"The blows that miss", {L"UI", L"FloatingMisses"}, Config::ui.floatingMisses)
             .tip(L"The word \"Miss\" over whoever a blow of yours, or a blow at you, does not hit. The game shows nothing.");
         ui.check(L"The life you win back", {L"UI", L"FloatingHealing"}, Config::ui.floatingHealing)
@@ -1227,8 +1229,83 @@ bool SettingsWindow::wanted()
     return Config::launcher.settingsWindow || (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
 }
 
+namespace
+{
+    std::wstring programOf(DWORD process)
+    {
+        wchar_t path[MAX_PATH] = {};
+        DWORD length = MAX_PATH;
+        const HANDLE handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, process);
+        const bool got = handle && QueryFullProcessImageNameW(handle, 0, path, &length);
+        if (handle)
+        {
+            CloseHandle(handle);
+        }
+        const std::wstring all = got ? path : L"";
+        return all.substr(all.find_last_of(L'\\') + 1);
+    }
+
+    // The window of a game that runs already: another process of a program named like this one's.
+    HWND runningGame()
+    {
+        // The game's mark that it runs (multi_instance.cpp).
+        const HANDLE mark = OpenMutexW(SYNCHRONIZE, FALSE, L"SACRED_INSTANCE");
+        if (!mark)
+        {
+            return nullptr;
+        }
+        CloseHandle(mark);
+        HWND found = nullptr;
+        EnumWindows([](HWND window, LPARAM out) -> BOOL {
+            DWORD process = 0;
+            GetWindowThreadProcessId(window, &process);
+            RECT client{};
+            constexpr LONG kLeast = 600;        // no message box and no tool window
+            wchar_t kind[16] = {};
+            GetClassNameW(window, kind, static_cast<int>(std::size(kind)));
+            // "#32770" is a dialog: this window of another start.
+            if (process == GetCurrentProcessId() || !IsWindowVisible(window) || std::wcscmp(kind, L"#32770") == 0 || !GetClientRect(window, &client) ||
+                (client.right < kLeast && !IsIconic(window)) || _wcsnicmp(programOf(process).c_str(), L"sacred", 6) != 0)
+            {
+                return TRUE;
+            }
+            *reinterpret_cast<HWND*>(out) = window;
+            return FALSE;
+        }, reinterpret_cast<LPARAM>(&found));
+        return found;
+    }
+
+    // Whether to go on to the settings although a game runs.
+    bool startAnother()
+    {
+        const HWND game = runningGame();
+        if (!game)
+        {
+            return true;
+        }
+        const int answer = MessageBoxW(nullptr, tr(L"Sacred is already running.\n\nDo you want to start it a second time? If not, the game that runs comes to the front."),
+            L"SacredBild", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_SETFOREGROUND);
+        LOG("Settings window: a game runs already, {}", answer == IDYES ? "another one starts" : "back to it");
+        if (answer == IDYES)
+        {
+            return true;
+        }
+        if (IsIconic(game))
+        {
+            ShowWindowAsync(game, SW_RESTORE);
+        }
+        SetForegroundWindow(game);
+        return false;
+    }
+}
+
 bool SettingsWindow::show(HMODULE module, const std::wstring& gameDir, bool known)
 {
+    Ui::language(ascii(Config::launcher.language));
+    if (!startAnother())
+    {
+        return false;
+    }
     const std::wstring ini = gameDir + L"\\SacredBild.ini";
     const std::wstring cfg = gameDir + L"\\Settings.cfg";
     const ExeIcons icons;

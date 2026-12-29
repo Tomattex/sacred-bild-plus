@@ -1,5 +1,6 @@
 #include "crash_dump.h"
 #include "config/debug.h"
+#include "game/windows_settings.h"
 #include "log.h"
 #include "patch.h"
 
@@ -105,6 +106,7 @@ namespace
                 WaitForSingleObject(thread, 60000);
                 CloseHandle(thread);
             }
+            WindowsSettings::restore();
         }
         return g_next ? g_next(info) : EXCEPTION_CONTINUE_SEARCH;
     }

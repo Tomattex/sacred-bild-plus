@@ -3,6 +3,7 @@
 #include "game/build.h"
 #include "game/controller.h"
 #include "game/device_proxy.h"
+#include "game/repeat_art.h"
 #include "game/resolution.h"
 #include "game/sacred_addr.h"
 #include "game/screenshot.h"
@@ -338,6 +339,7 @@ namespace
         mouse->x = UiCanvas::toPhysicalX(x);
         mouse->y = UiCanvas::toPhysicalY(y);
         const uint32_t result = g_origWorldMouse(engine, edx, event, flag);
+        RepeatArt::event(engine, event, flag);
         if (Config::debug.uiTrace)
         {
             LOG("UI trace: world mouse {} at {},{} (screen {},{}) flag {} -> {}",

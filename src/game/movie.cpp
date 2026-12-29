@@ -5,6 +5,7 @@
 #include "game/sacred_addr.h"
 #include "game/ui_canvas.h"
 #include "game/volume_sliders.h"
+#include "game/windows_settings.h"
 #include "config/ddraw.h"
 #include "config/debug.h"
 #include "config/display.h"
@@ -738,6 +739,10 @@ namespace
                 {
                     paused = away;
                     m_source.pause(paused);
+                }
+                if (!paused)
+                {
+                    WindowsSettings::keepAwake();
                 }
                 const bool fresh = update();
                 outcome.frames += fresh ? 1 : 0;

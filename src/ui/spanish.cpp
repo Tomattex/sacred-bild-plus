@@ -845,6 +845,9 @@ namespace Ui
             {L"On the map that Tab opens, a dot for each unique item (orange) and each part of a set (green) that lies on the ground where your hero has been.", L"En el mapa que abre Tab, un punto por cada objeto \u00FAnico (naranja) y cada parte de un set (verde) que haya en el suelo donde tu h\u00E9roe ya estuvo."},
             {L"A sound when one drops", L"Un sonido cuando cae uno"},
             {L"A chime when an enemy drops a unique item or a part of a set, like the one the game has for runes.", L"Un tintineo cuando un enemigo suelta un objeto \u00FAnico o una parte de un set, como el que el juego tiene para las runas."},
+            {L"Sacred is already running.\n\nDo you want to start it a second time? If not, the game that runs comes to the front.", L"Sacred ya est\u00E1 abierto.\n\n\u00BFQuieres abrirlo otra vez? Si no, se muestra el juego que ya est\u00E1 abierto."},
+            {L"Red edges when your health is low", L"Bordes rojos con poca vida"},
+            {L"Below a quarter of your health the edges of the view turn red, the more the less you have left. They don't blink.", L"Con menos de un cuarto de tu vida, los bordes de la vista se ponen rojos, m\u00E1s cuanto menos te queda. No parpadean."},
         };
         return kSpanish;
     }
