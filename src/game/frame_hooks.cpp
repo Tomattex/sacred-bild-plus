@@ -32,6 +32,7 @@
 #include "game/ui_state.h"
 #include "game/ui_windows.h"
 #include "game/version_label.h"
+#include "game/voice_end.h"
 #include "game/world_align.h"
 #include "config/ddraw.h"
 #include "config/debug.h"
@@ -468,6 +469,7 @@ namespace
             ItemSounds::frame();
             Trade::frame();
             MenuReturn::frame();
+            VoiceEnd::frame();
             t_overlaysPending = self;
             t_overlaysDevice = device;
             g_origUiRender(self, edx, device);
