@@ -180,6 +180,9 @@ set(DDRAW_SOURCES
   src/game/critical_flash.cpp
   src/game/exit_granny.cpp
   src/game/weather_times.cpp
+  src/game/rain_snow.cpp
+  src/game/night_light.cpp
+  src/game/voice_end.cpp
   src/game/rain_sound.cpp
   src/game/quest_lines.cpp
   src/game/loaded_corpses.cpp

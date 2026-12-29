@@ -139,6 +139,8 @@ It's AI-assisted, as you'd expect.
 - The overview map and the world map's preview no longer show gaps, bright lines or a dim diamond where the world ends.
 - The Dwarf's and the Daemon's portraits in the log book no longer have hard edges.
 - Snow stops again, and rain is no longer heard in dungeons.
+- Rain really falls, with rings on the water and thunderstorms, stays outside of houses and is as dense on a large screen.
+- Dusk is golden, dawn is rosy, and lamps give a warm, flickering light.
 - Critical hits flash every time.
 - Animated objects no longer show wrong frames after weeks of Windows uptime.
 - The glow of a corpse that vanishes shows on the corpse, not on your hero or companions.

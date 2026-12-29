@@ -195,9 +195,24 @@
   from wherever you had left it.
 - The mouse cursor stays in its place when a full-screen menu or the world map opens or closes. On a wide screen it stood beside
   the real mouse, up to 128 pixels at 1280x768, and jumped back when you moved the mouse.
+- Rain falls now, slanted by the wind, and splashes on the ground. Each drop was a new line somewhere else in every frame.
+- Rain and snow are as dense on a large screen as on the original's 1024x768, and as large. Snow covers the whole screen, and it
+  drifts equally fast at any frame rate.
+- It no longer rains or snows inside the house that your hero is in.
+- Rain draws rings on the water. The game had the pictures for them and never showed them.
+- Some rains are thunderstorms with lightning and thunder. The game had them, but no part of its map rained hard enough. The flash is
+  soft and lasts equally long at any frame rate.
+- The weather goes on when you walk into the next part of the map, if that part has the same weather. It ended at every border.
+- Dusk is golden and dawn is rosy. Both were plain gray steps between day and night.
+- Lamps, torches and your hero give a warm light, and lamps and torches flicker a little. The strongest light was the bluest before.
+- The shadows of characters are faint at night, and shadows in dungeons no longer follow the hour of the world above.
+- The world map is fast. To see whether your hero knows a place, the game loaded that part of the world from the disk again in every
+  frame, which left 24 frames per second.
 - The screen of the heroes no longer keeps the name of a hero you deleted, or a figure that can't start when you come back from
   the import.
 - You can go on writing your hero's name after you chose the difficulty.
+- The game no longer hangs for good as a spoken line ends in the same moment as a footstep or another sound begins, for example when
+  you finish a quest.
 
 ## 0.7.0
 

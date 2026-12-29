@@ -22,6 +22,8 @@
 #include "game/granny_parallel.h"
 #include "game/lobby_select.h"
 #include "net/lobby_cancel.h"
+#include "game/night_light.h"
+#include "game/rain_snow.h"
 #include "game/resolution.h"
 #include "game/sacred_addr.h"
 #include "game/screenshot.h"
@@ -30,6 +32,7 @@
 #include "game/ui_state.h"
 #include "game/ui_windows.h"
 #include "game/version_label.h"
+#include "game/voice_end.h"
 #include "game/world_align.h"
 #include "config/ddraw.h"
 #include "config/debug.h"
@@ -46,6 +49,7 @@
 #include <windows.h>
 #include <intrin.h>
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstdint>
 #include <string>
@@ -345,7 +349,11 @@ namespace
             size[0x14 / 4] = static_cast<float>(driver->width);
             size[0x18 / 4] = static_cast<float>(driver->height);
         }
+        auto* weather = static_cast<uint8_t*>(self);
+        auto* d3d = static_cast<IDirect3DDevice7*>(device);
+        RainSnow::before(weather, d3d);
         g_origWeatherRender(self, edx, device, a, b, c);
+        RainSnow::after(weather, d3d, static_cast<int>(a), static_cast<int>(b), std::bit_cast<float>(c));
     }
 
     bool g_worldDrawn = false;      // the world view was drawn since the last UI render (SMAA)
@@ -362,6 +370,7 @@ namespace
             Resolution::refresh();
             device->Clear(0, nullptr, D3DCLEAR_TARGET, 0xFF000000, 1.0f, 0);
         }
+        NightLight::frame();
         DeviceProxy* proxy = DeviceProxy::instance();
         const int64_t proxyTime = D3DStats::total(D3DStats::TProxy);
         if (proxy && device == proxy)
@@ -460,6 +469,7 @@ namespace
             ItemSounds::frame();
             Trade::frame();
             MenuReturn::frame();
+            VoiceEnd::frame();
             t_overlaysPending = self;
             t_overlaysDevice = device;
             g_origUiRender(self, edx, device);

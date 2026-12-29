@@ -129,6 +129,10 @@ namespace
     // Where no pin is placed, the render and a right press took marker 3's direction from the hero (a quest's last foe) for
     // the pin's place.
     uintptr_t g_noPinCalls[2] = {};
+    // The names and the portals ask for the sector they lie in (ENG 00634710, thiscall on the map (the place)), to see in its flags whether
+    // the hero knows it. That loads the sector from the disk and unpacks it, and only 96 stay in memory: with some 70 places the map threw
+    // out and loaded dozens of sectors in every frame (24 frames a second here). The flags are there without that.
+    uintptr_t g_sectorCalls[2] = {};
     // A creature made a merchant (ENG 004622C5): its x over a cell's size, stored as both of the icon's cell.
     uintptr_t g_merchantCell = 0;
 
@@ -148,6 +152,8 @@ namespace
         // `push ebx; mov ecx, ebp; call` five times, then `mov eax, [ebp+0C06C0h]`
         {"worldMapParts", "53 8B CD E8 ?? ?? ?? ?? 53 8B CD E8 ?? ?? ?? ?? 53 8B CD E8 ?? ?? ?? ?? 53 8B CD E8 ?? ?? ?? ?? 53 8B CD E8 "
             "?? ?? ?? ?? 8B 85 C0 06 0C 00", 0, Sig::Take::Match, &g_render},
+        {"worldMapNameSector", "8D 44 24 6C 50 E8 ?? ?? ?? ?? 85 C0 0F 84 ?? ?? ?? ?? 8B 48 30 C1 E9 0A F6 C1 01", 5, Sig::Take::Match, &g_sectorCalls[0]},
+        {"worldMapPortalSector", "8D 44 24 44 8B CB 50 E8 ?? ?? ?? ?? 8B D8 85 DB 0F 84", 7, Sig::Take::Match, &g_sectorCalls[1]},
         {"worldMapHeroPlace", "8B CD 89 5C 24 48 D9 5C 24 44 E8 ?? ?? ?? ?? D9 44 24 24 E8", 10, Sig::Take::Match, &g_projectCall},
         {"worldMapCentre", "50 8D 84 24 B0 00 00 00 50 8B CE E8 ?? ?? ?? ?? D9 84 24 AC 00 00 00", 11, Sig::Take::Match, &g_centreCall},
         {"worldMapEntryPlace", "66 89 44 24 54 89 44 24 58 89 44 24 5C 88 44 24 60 E8 ?? ?? ?? ?? 84 C0 0F 84", 17, Sig::Take::Match,
@@ -199,6 +205,16 @@ namespace
         y = (way.outY + 0.5f) * kUnitsPerCell;
         return true;
     }
+
+    // The game's place of a cell: the sector (0: by the cell), the cell, the floor.
+    struct CellPlace
+    {
+        uint16_t sector;
+        uint16_t _02;
+        int32_t x, y;
+        uint32_t layer;
+    };
+    const uint8_t* __fastcall sectorOf(void* /*map*/, void* /*edx*/, const CellPlace* place) { return CaveWays::sectorAt(place->x, place->y); }
 
     // --- The scroll ---
 
@@ -602,6 +618,12 @@ void WorldMap::install()
     }
     g_merchantBack = g_merchantCell + kCellSize;
     const bool merchants = jumpTo(g_merchantCell, kCellSize, reinterpret_cast<const void*>(&merchantStub));
+    bool sectors = true;
+    for (uintptr_t call : g_sectorCalls)
+    {
+        sectors = Patch::redirectCall(call, reinterpret_cast<const void*>(&sectorOf)) && sectors;
+    }
+    LOG("World map: sectors looked up without loading them {}", sectors ? "on" : "off");
     LOG("World map: layers {}, the hero's cross in caves {}, quests in caves {}, portals not used {}, scroll {}, pins {}, "
         "quests' merchants {}", layers ? "on" : "off", cross ? "on" : "off", books ? "on" : "off", portals ? "on" : "off",
         scroll ? "on" : "off", pins ? "on" : "off", merchants ? "on" : "off");
