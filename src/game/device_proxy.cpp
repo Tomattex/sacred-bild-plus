@@ -4,6 +4,8 @@
 #include "game/gpu_skin.h"
 #include "game/pets.h"
 #include "game/resolution.h"
+#include "game/spark_light.h"
+#include "game/spark_limit.h"
 #include "game/ui_canvas.h"
 #include "game/ui_state.h"
 #include "game/ui_windows.h"
@@ -1023,6 +1025,19 @@ HRESULT DeviceProxy::EndStateBlock(LPDWORD handle)
 
 HRESULT DeviceProxy::PreLoad(LPDIRECTDRAWSURFACE7 texture) { return m_real->PreLoad(texture); }
 
+namespace
+{
+    // The effects' sparks, four corners each, are the draws with Direct3D's own lit vertex (D3DLVERTEX).
+    void noteSparks(IDirect3DDevice7* device, DWORD fvf, const void* vertices, DWORD count)
+    {
+        if (fvf == D3DFVF_LVERTEX)
+        {
+            SparkLimit::drawn(count / 4);
+            SparkLight::drawn(device, vertices, count);
+        }
+    }
+}
+
 HRESULT DeviceProxy::DrawPrimitive(D3DPRIMITIVETYPE type, DWORD fvf, LPVOID verts, DWORD count, DWORD flags)
 {
     Scope p{TProxy};
@@ -1039,6 +1054,7 @@ HRESULT DeviceProxy::DrawPrimitive(D3DPRIMITIVETYPE type, DWORD fvf, LPVOID vert
         {
             return m_batcher->draw(type, fvf, verts, count, nullptr, 0, flags);
         }
+        noteSparks(this, fvf, verts, count);
         if (m_batcher->drawModel(type, fvf, verts, count, nullptr, 0, flags))
         {
             return D3D_OK;
@@ -1111,6 +1127,7 @@ HRESULT DeviceProxy::DrawIndexedPrimitive(D3DPRIMITIVETYPE type, DWORD fvf, LPVO
         {
             return m_batcher->draw(type, fvf, verts, vertCount, indices, indexCount, flags);
         }
+        noteSparks(this, fvf, verts, vertCount);
         if (m_batcher->drawModel(type, fvf, verts, vertCount, indices, indexCount, flags))
         {
             return D3D_OK;

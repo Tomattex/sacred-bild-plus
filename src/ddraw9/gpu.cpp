@@ -314,6 +314,16 @@ namespace DDraw9::Gpu
     void matchBackBuffer(UINT width, UINT height)
     {
         std::scoped_lock lock(g_lock);
+        if (Config::display.sharpScaling && Config::display.mode == Config::Display::Mode::Borderless && !Config::display.automationWindow)
+        {
+            // The whole monitor: present() brings the picture to its size.
+            const d9::D3DDISPLAYMODE monitor = displayMode();
+            if (monitor.Width >= width && monitor.Height >= height)
+            {
+                width = monitor.Width;
+                height = monitor.Height;
+            }
+        }
         // In fullscreen the back buffer is the display mode.
         if (!g_device || g_backBufferFrozen || !g_params.Windowed ||
             (g_params.BackBufferWidth == width && g_params.BackBufferHeight == height))
@@ -363,6 +373,46 @@ namespace DDraw9::Gpu
         return lock;
     }
 
+    namespace
+    {
+        // To a larger size with crisp pixels: each a whole number of times first, as many as reach over that size, then down to it. Only the
+        // rims between two pixels are blended so.
+        HRESULT enlarge(d9::IDirect3DDevice9Ex* dev, d9::IDirect3DSurface9* source, const RECT* sourceRect, UINT w, UINT h, d9::D3DFORMAT format,
+            d9::IDirect3DSurface9* backBuffer)
+        {
+            static d9::IDirect3DSurface9* s_between = nullptr;
+            static UINT s_width = 0, s_height = 0;
+            const UINT toWidth = g_params.BackBufferWidth, toHeight = g_params.BackBufferHeight;
+            if (toWidth % w == 0 && toHeight % h == 0)
+            {
+                return dev->StretchRect(source, sourceRect, backBuffer, nullptr, d9::D3DTEXF_POINT);
+            }
+            const UINT times = std::max((toWidth + w - 1) / w, (toHeight + h - 1) / h), width = times * w, height = times * h;
+            if (width > caps().MaxTextureWidth || height > caps().MaxTextureHeight)
+            {
+                return dev->StretchRect(source, sourceRect, backBuffer, nullptr, d9::D3DTEXF_LINEAR);
+            }
+            if (!s_between || s_width != width || s_height != height)
+            {
+                if (s_between)
+                {
+                    s_between->Release();
+                    s_between = nullptr;
+                }
+                if (FAILED(dev->CreateRenderTarget(width, height, format, d9::D3DMULTISAMPLE_NONE, 0, FALSE, &s_between, nullptr)))
+                {
+                    s_between = nullptr;
+                    return dev->StretchRect(source, sourceRect, backBuffer, nullptr, d9::D3DTEXF_LINEAR);
+                }
+                s_width = width;
+                s_height = height;
+                LOG("Direct3D 9: {}x{} shown at {}x{}, crisp (over {}x{})", w, h, toWidth, toHeight, width, height);
+            }
+            const HRESULT hr = dev->StretchRect(source, sourceRect, s_between, nullptr, d9::D3DTEXF_POINT);
+            return SUCCEEDED(hr) ? dev->StretchRect(s_between, nullptr, backBuffer, nullptr, d9::D3DTEXF_LINEAR) : hr;
+        }
+    }
+
     HRESULT present(d9::IDirect3DSurface9* source, const RECT* sourceRect)
     {
         d9::IDirect3DDevice9Ex* dev = g_device;
@@ -379,7 +429,9 @@ namespace DDraw9::Gpu
             const UINT w = sourceRect ? sourceRect->right - sourceRect->left : src.Width;
             const UINT h = sourceRect ? sourceRect->bottom - sourceRect->top : src.Height;
             const bool scaled = w != g_params.BackBufferWidth || h != g_params.BackBufferHeight;
-            hr = dev->StretchRect(source, sourceRect, backBuffer, nullptr, scaled ? d9::D3DTEXF_LINEAR : d9::D3DTEXF_POINT);
+            const bool larger = scaled && w && h && g_params.BackBufferWidth >= w && g_params.BackBufferHeight >= h;
+            hr = larger && Config::display.sharpScaling ? enlarge(dev, source, sourceRect, w, h, src.Format, backBuffer)
+                                                        : dev->StretchRect(source, sourceRect, backBuffer, nullptr, scaled ? d9::D3DTEXF_LINEAR : d9::D3DTEXF_POINT);
             if (SUCCEEDED(hr))
             {
                 if (const OverlayFn overlay = g_overlay.load(std::memory_order_acquire))

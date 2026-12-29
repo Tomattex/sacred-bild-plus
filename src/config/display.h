@@ -19,6 +19,9 @@ namespace Config
             Windowed,
         };
         Mode mode = Mode::Borderless;
+        // Borderless with a resolution smaller than the monitor's (Direct3D 9 backend): SacredBild scales the picture itself and keeps its
+        // pixels crisp, instead of Windows, which blurs it.
+        bool sharpScaling = true;
         // Automation runs (-gear-auto): a framed window of the size above, placed at the work area's bottom-right
         // corner unless -gear-window=WxH+X+Y gave a position (client area's top-left, in screen pixels).
         bool automationWindow = false;

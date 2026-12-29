@@ -38,6 +38,11 @@ namespace Config
         int textureFilter = 0;
         // Texture filter value the proxy hands the Direct3D 9 backend for "sharp bilinear" (outside Direct3D 7's range).
         static constexpr unsigned long sharpFilter = 0x100;
+        // 3D models drawn with textures of 32 bits a pixel, the steps between their 16 colors a channel evened out, and with
+        // smaller sizes of them for models far away (Direct3D 9 backend only).
+        bool modelTextures = true;
+        // The ground takes the color of the spells' lights.
+        bool spellLights = true;
         // Skeletons not drawn in the last frames are posed every Nth frame instead of every frame (1 = every frame).
         int offscreenPoses = 4;
         // GrannyAdvanceTime runs on a worker thread, overlapping the start of the frame.

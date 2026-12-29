@@ -106,6 +106,7 @@ namespace DDraw9
         static constexpr DWORD kSamplerStates = 14;
         static constexpr DWORD kTransforms = 24;    // Direct3D 7 numbering: WORLD 1, VIEW 2, PROJECTION 3, WORLD1-3 4-6, TEXTURE0-7 16-23
         static constexpr DWORD kClipPlanes = 32;
+        static constexpr UINT kDrawLights = 8;
 
         struct Light
         {
@@ -113,7 +114,7 @@ namespace DDraw9
             bool set = false;
             BOOL enabled = FALSE;
             bool lightDirty = false;    // not yet given to Direct3D 9 (applyFixedFunction)
-            bool enableDirty = false;
+            BOOL enabled9 = FALSE;      // on Direct3D 9
         };
 
         // Recorded (BeginStateBlock/EndStateBlock) or captured (CreateStateBlock) state, applied through the
@@ -146,6 +147,9 @@ namespace DDraw9
         // Transforms, material and lights reach Direct3D 9 only before a fixed-function draw: skinned draws read them
         // from the recorded state, and a character sets them for every piece.
         void applyFixedFunction();
+        // The lights of a draw: all that are on, or with more of them than the graphics card takes, the directional ones and those
+        // nearest to the model. Their numbers.
+        UINT drawLights(DWORD (&numbers)[kDrawLights]) const;
         void syncDepth();
         // Before every fixed-function draw: z-buffer, vertex format, and textures with CPU changes uploaded.
         void prepare(DWORD fvf);
@@ -173,6 +177,8 @@ namespace DDraw9
         // it reproduces and sets the samplers of stages whose filter is Config::Render::sharpFilter (bilinear with the
         // shader, point without), else unbinds it.
         void updateSharp();
+        // Before a draw (updateSharp after it): the textures as 3D models get them (ModelTexture), or the game's own again.
+        void bindModelTextures(bool model);
         bool sharpEligible(const char*& reason) const;
         void recapture(StateBlock& block) const;
         void apply(const StateBlock& block);
@@ -197,6 +203,7 @@ namespace DDraw9
         uint32_t m_transformsDirty = 0;         // bit per transform type set since the last fixed-function draw
         bool m_materialDirty = false;
         bool m_lightsDirty = false;
+        UINT m_lightsOn = 0;                    // enabled, as of the last fixed-function draw
         float m_clipPlanes[kClipPlanes][4] = {};
         D3DCLIPSTATUS m_clipStatus = {};
 
@@ -256,6 +263,9 @@ namespace DDraw9
         d9::IDirect3DIndexBuffer9* m_quadIndices = nullptr;     // 0 1 2 2 1 3 for every 4 vertices
         float m_groundConstants[2][4] = {};
         bool m_groundConstantsSet = false;
+
+        static constexpr DWORD kModelStages = 2;
+        bool m_modelStage[kModelStages] = {};   // draws with its ModelTexture
 
         // Sharp bilinear.
         int m_sharpState = 0;                   // 0 not tried, 1 ready, -1 unavailable

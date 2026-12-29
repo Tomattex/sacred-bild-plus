@@ -2,6 +2,7 @@
 #include "game/resolution.h"
 #include "game/footprints.h"
 #include "game/rain_snow.h"
+#include "game/spell_lights.h"
 #include "game/water_bed.h"
 #include "game/build.h"
 #include "game/focus.h"
@@ -546,6 +547,7 @@ namespace
             WaterBed::after(self, device, waterArray(self), drawn);
             RainSnow::water(self, device, waterArray(self), drawn);
             Footprints::draw(self, device);
+            SpellLights::ground(device);
             return;
         }
         uint32_t& count = self->waterTileCount;
@@ -578,6 +580,7 @@ namespace
         WaterBed::after(self, device, entries.data(), total);
         RainSnow::water(self, device, entries.data(), total);
         Footprints::draw(self, device);
+        SpellLights::ground(device);
         entries.clear();
     }
 

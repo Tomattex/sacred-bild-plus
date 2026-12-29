@@ -201,6 +201,9 @@ set(DDRAW_SOURCES
   src/game/loaded_doors.cpp
   src/game/cursor_tracking.cpp
   src/game/attack_clicks.cpp
+  src/game/spark_light.cpp
+  src/game/spark_limit.cpp
+  src/game/spell_lights.cpp
   src/game/spell_zones.cpp
   src/game/loaded_loops.cpp
   src/game/open_wounds.cpp
@@ -212,6 +215,7 @@ set(DDRAW_SOURCES
   src/game/bag_marks.cpp
   src/game/containers.cpp
   src/game/ground_items.cpp
+  src/game/ground_light.cpp
   src/game/item_quality.cpp
   src/game/item_sounds.cpp
   src/game/stash_sort.cpp
@@ -222,6 +226,7 @@ set(DDRAW_SOURCES
   src/game/render_waits.cpp
   src/game/multi_instance.cpp
   src/game/art_timers.cpp
+  src/game/cast_clips.cpp
   src/game/cast_key.cpp
   src/game/game_keys.cpp
   src/game/chat_history.cpp
@@ -287,6 +292,7 @@ set(DDRAW_SOURCES
   src/ddraw9/smaa.cpp
   src/ddraw9/directdraw.cpp
   src/ddraw9/format.cpp
+  src/ddraw9/model_texture.cpp
   src/ddraw9/gpu.cpp
   src/ddraw9/surface.cpp
   src/ddraw9/vertex_buffer.cpp

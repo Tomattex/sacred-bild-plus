@@ -413,12 +413,48 @@ namespace
             ShellExecuteW(nullptr, L"open", L"https://github.com/Tomattex/sacred-bild-plus/issues", nullptr, nullptr, SW_SHOWNORMAL);
         }).tip(L"Opens the page of SacredBild+ in the browser, where you can also report a new one.");
         ui.group(L"New versions");
-        ui.check(L"Look for a new version when this window opens", {L"Launcher", L"CheckUpdates"}, Config::launcher.checkUpdates)
+        ui.combo(L"Look for a new version when this window opens:", {L"Launcher", L"CheckUpdates"},
+              {{L"No", L"0"}, {L"Yes", L"1"}, {L"Yes, test versions too", L"2"}}, std::to_wstring(Config::launcher.checkUpdates))
             .tip(L"Asks GitHub for the latest release of SacredBild+. Nothing about you or the game is sent.");
-        ui.text(trf(L"SacredBild+ {} is out. You have {}.", std::wstring(L"00.00.00"), std::wstring(L"00.00.00")).c_str()).named(L"news").strong().hidden();
+        ui.text(trf(L"SacredBild+ {} is out, a test version. You have {}.", std::wstring(L"00.00.00"), std::wstring(L"00.00.00")).c_str()).named(L"news").strong().hidden();
         ui.button(L"What is new, and download...", [](Form& f) { UpdateCheck::open(f.window() ? g_newVersion : std::wstring()); })
             .named(L"news-button")
             .hidden();
+    }
+
+    // What a player notices first; the changelog has all of it. Written anew for each version.
+    void newsPage(Form& ui)
+    {
+        ui.page(L"What is new");
+        ui.group(L"Quests and maps");
+        ui.text(L"The farmer Thomas gives you his lost quest in Underworld, and many voices the game never played can be heard.");
+        ui.text(L"The maps name towns and caves, and the compass tells what it points at.");
+        ui.group(L"Fights");
+        ui.text(L"The numbers over your enemies have the color of the damage, and their panel shows their life and how often you hit them.");
+        ui.text(L"Your hero finds the way around walls and through doors. With low health the view's edges turn red.");
+        ui.text(L"The descriptions of the combat arts tell the truth, and their pictures show their level.");
+        ui.column();
+        ui.group(L"Items and savegames");
+        ui.text(L"The stash can be sorted, new items are highlighted, and sets tell what their parts give.");
+        ui.text(L"Each savegame shows its hero and a picture. A damaged one is not loaded.");
+        ui.group(L"Picture");
+        ui.text(L"Rain, snow and storms look new, spells color the ground, and water and lava flow evenly.");
+        ui.button(L"Everything that changed...", [](Form&) { UpdateCheck::open(widen(SB_VER_STR)); });
+    }
+
+    // Another version ran before this one: true once. (Before there was the key, the ini alone tells of it.)
+    bool updated(const std::wstring& ini)
+    {
+        const std::wstring own = widen(SB_VER_STR);
+        wchar_t last[32] = {};
+        GetPrivateProfileStringW(L"Launcher", L"LastVersion", L"", last, static_cast<DWORD>(std::size(last)), ini.c_str());
+        const bool there = GetFileAttributesW(ini.c_str()) != INVALID_FILE_ATTRIBUTES;
+        if (last == own)
+        {
+            return false;
+        }
+        WritePrivateProfileStringW(L"Launcher", L"LastVersion", own.c_str(), ini.c_str());
+        return there;
     }
 
     // The game's own keys ([Keys], see GameKeys) and SacredBild's cast key.
@@ -502,6 +538,9 @@ namespace
             .enabledIf([](const Form& f) { return f.value(L"Display", L"Mode") == L"Windowed"; })
             .tip(L"A window with a frame can be resized and maximized. The game keeps its resolution: the picture is "
                  L"stretched to the window, which keeps the picture's proportions.");
+        ui.check(L"Crisp picture at a smaller resolution", {L"Display", L"SharpScaling"}, Config::display.sharpScaling)
+            .enabledIf([](const Form& f) { return f.value(L"Display", L"Mode") == L"Borderless" && f.value(L"DDraw", L"Backend") != L"chain"; })
+            .tip(L"Fullscreen windowed at a resolution below the screen's: the picture is enlarged with crisp pixels. Without this Windows does it and blurs them.");
         ui.check(L"Skip the logo movies at the start", {L"Display", L"SkipIntro"}, Config::display.skipIntro)
             .tip(L"Start without the Ascaron and publisher logo movies. The story movies (the intro of a new game, the "
                  L"acts) still play.");
@@ -569,6 +608,12 @@ namespace
             .enabledIf(d3d9)
             .tip(L"Smooths jagged edges in the game world with SMAA (the interface stays sharp). Higher presets find more "
                  L"edges and cost a little more GPU time. Needs the SacredBild (Direct3D 9) renderer.");
+        ui.check(L"Smooth textures on characters", {L"Render", L"ModelTextures"}, Config::render.modelTextures)
+            .enabledIf(d3d9)
+            .tip(L"Skin and cloth without the bands of the game's 16 shades a color, and no flickering of their details from far away.");
+        ui.check(L"Spells and weapons light the ground", {L"Render", L"SpellLights"}, Config::render.spellLights)
+            .tip(L"Fire makes the ground around it orange, poison green; glowing weapons and torches light it too. By day it is faint, "
+                L"at night and in dungeons strong.");
         ui.combo(L"Texture filtering:", {L"Render", L"TextureFilter"},
               {{L"Point (original, sharp)", L"Point"}, {L"Sharp (crisp texels, soft edges)", L"Sharp"},
                {L"Bilinear (smoother when zoomed in)", L"Bilinear"}},
@@ -914,6 +959,7 @@ namespace
                  L"hero (name, class, level, difficulty) and the region. Needs the Discord app running on this PC.");
 
         helpPage(ui, gameDir, known);
+        newsPage(ui);
 
         ui.page(L"Advanced");
         ui.text(L"Leave these as they are unless something doesn't work or you are measuring.");
@@ -1309,9 +1355,11 @@ bool SettingsWindow::show(HMODULE module, const std::wstring& gameDir, bool know
     const std::wstring ini = gameDir + L"\\SacredBild.ini";
     const std::wstring cfg = gameDir + L"\\Settings.cfg";
     const ExeIcons icons;
-    const std::shared_ptr<UpdateCheck::News> news = Config::launcher.checkUpdates ? UpdateCheck::start() : nullptr;
+    const std::shared_ptr<UpdateCheck::News> latest = Config::launcher.checkUpdates ? UpdateCheck::start(Config::launcher.checkUpdates == 2) : nullptr;
     std::unique_ptr<Form> form;
     Form::Result result;
+    bool keep = false;
+    const bool news = updated(ini);
     do
     {
         Ui::language(ascii(Config::launcher.language));
@@ -1321,25 +1369,39 @@ bool SettingsWindow::show(HMODULE module, const std::wstring& gameDir, bool know
         {
             form->resume(*before);
         }
+        else if (news)
+        {
+            form->startOn(L"What is new");
+        }
         const GameFonts fonts(gameDir, form->displayLetters());
         form->typefaces(fonts.display, fonts.body);
         form->icons(icons.big, icons.small);
         Ui::Banner banner(gameDir, L"SacredBild+ " SB_VER_STR, fonts.display);
         form->banner(58, [&](HDC dc, const RECT& rect) { banner.paint(dc, rect); });
-        form->whileShown([&banner, &ini, news, told = false](Form& f) mutable {
+        form->whileShown([&banner, &ini, latest, told = false](Form& f) mutable {
             followLanguage(f, ini);
-            if (told || !news || !news->ready)
+            if (told || !latest || !latest->ready)
             {
                 return;
             }
             told = true;
             const std::wstring own = widen(SB_VER_STR);
-            g_newVersion = news->version;
-            f.say(L"news", trf(L"SacredBild+ {} is out. You have {}.", news->version, own));
+            g_newVersion = latest->version;
+            f.say(L"news", latest->test ? trf(L"SacredBild+ {} is out, a test version. You have {}.", latest->version, own)
+                                      : trf(L"SacredBild+ {} is out. You have {}.", latest->version, own));
             f.reveal(L"news");
             f.reveal(L"news-button");
-            banner.caption(trf(L"SacredBild+ {}, {} is out (Help)", own, news->version));
+            banner.caption(trf(L"SacredBild+ {}, {} is out (Help)", own, latest->version));
             InvalidateRect(f.window(), nullptr, TRUE);
+        });
+        form->leaving([&keep](Form& f) {
+            if (f.changes().empty())
+            {
+                return true;
+            }
+            const int answer = MessageBoxW(f.window(), tr(L"You have changed settings. Do you want to keep the changes?"), L"SacredBild", MB_YESNOCANCEL | MB_ICONQUESTION);
+            keep = answer == IDYES;
+            return answer != IDCANCEL;
         });
         result = form->run(module, tr(L"SacredBild settings"));
     } while (result == Form::Result::Again);
@@ -1348,7 +1410,11 @@ bool SettingsWindow::show(HMODULE module, const std::wstring& gameDir, bool know
     case Form::Result::Failed:
         return true;
     case Form::Result::Cancel:
-        LOG("Settings window: Exit");
+        LOG("Settings window: Exit{}", keep ? ", the changes are kept" : "");
+        if (keep)
+        {
+            save(form->changes(), ini, cfg);
+        }
         return false;
     default:
         break;

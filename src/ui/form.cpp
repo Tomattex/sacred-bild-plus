@@ -2723,6 +2723,23 @@ void Ui::Form::dropped(std::function<void(Form&, const std::wstring& path)> drop
     m_drop = std::move(drop);
 }
 
+void Ui::Form::startOn(const wchar_t* page)
+{
+    const std::wstring title = tr(page);
+    for (size_t i = 0; i < m_pages.size(); ++i)
+    {
+        if (m_pages[i].title == title)
+        {
+            m_shown = static_cast<int>(i);
+        }
+    }
+}
+
+void Ui::Form::leaving(std::function<bool(Form&)> allowed)
+{
+    m_leaving = std::move(allowed);
+}
+
 std::vector<Ui::Change> Ui::Form::changes() const
 {
     std::vector<Change> changes;
@@ -2915,7 +2932,10 @@ INT_PTR CALLBACK Ui::Form::dialogProc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
         }
         if (LOWORD(wp) == IDOK || LOWORD(wp) == IDCANCEL)
         {
-            form->finish(LOWORD(wp));
+            if (LOWORD(wp) == IDOK || !form->m_leaving || form->m_leaving(*form))
+            {
+                form->finish(LOWORD(wp));
+            }
         }
         else
         {

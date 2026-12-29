@@ -318,19 +318,18 @@ namespace DDraw9
                 set(texTransform[stages * 2 + 1], m._12, m._22, m._32, 0.0f);
             }
         }
+        static_assert(kMaxLights == kDrawLights);
         const D3DLIGHT7* lights[kMaxLights];
-        UINT lightCount = 0;
-        for (const Light& l : m_lights)
+        DWORD numbers[kDrawLights];
+        const UINT lightCount = drawLights(numbers);
+        for (UINT i = 0; i < lightCount; ++i)
         {
-            if (l.set && l.enabled)
+            const D3DLIGHT7& light = m_lights[numbers[i]].light;
+            if (light.dltType != D3DLIGHT_POINT && light.dltType != D3DLIGHT_SPOT && light.dltType != D3DLIGHT_DIRECTIONAL)
             {
-                if (lightCount == kMaxLights || (l.light.dltType != D3DLIGHT_POINT && l.light.dltType != D3DLIGHT_SPOT &&
-                    l.light.dltType != D3DLIGHT_DIRECTIONAL))
-                {
-                    return false;
-                }
-                lights[lightCount++] = &l.light;
+                return false;
             }
+            lights[i] = &light;
         }
 
         // Camera space: world x view, its normal matrix (lit draws only: a shadow's world matrix flattens it onto the
@@ -537,6 +536,7 @@ namespace DDraw9
         }
 
         prepareTarget();
+        bindModelTextures(draw.normals);
         updateSharp();
         if (!m_skinBound || m_skinBoundVariant != int(diffuse))
         {

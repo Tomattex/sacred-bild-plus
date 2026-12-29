@@ -217,6 +217,16 @@ namespace
 
     // --- The light, asked for every few pixels. ---
 
+    // At a pixel: the lights stand in the view's units around the middle of the screen.
+    uint32_t lightOnScreen(uint8_t* weather, float x, float y)
+    {
+        const cEngine* engine = cEngine::instance();
+        const cWorldView* view = engine ? engine->worldView() : nullptr;
+        const float zoom = view && view->zoom > 0.0f ? view->zoom : 1.0f;
+        const float middleX = static_cast<float>(Resolution::width() / 2), middleY = static_cast<float>(Resolution::height() / 2);
+        return g_light(weather, static_cast<int>((x - middleX) * zoom + middleX), static_cast<int>((y - middleY) * zoom + middleY), nullptr) & 0xFFFFFF;
+    }
+
     struct Light
     {
         static constexpr int kStep = 48;
@@ -232,7 +242,7 @@ namespace
             colors.assign(static_cast<size_t>(columns) * rows, 0xFFFFFF);
             for (int i = 0; lit && i < columns * rows; ++i)
             {
-                colors[i] = g_light(weather, i % columns * kStep, i / columns * kStep, nullptr) & 0xFFFFFF;
+                colors[i] = lightOnScreen(weather, static_cast<float>(i % columns * kStep), static_cast<float>(i / columns * kStep));
             }
         }
         uint32_t operator()(float x, float y) const
@@ -430,7 +440,7 @@ namespace
                 // The pictures are rings seen from above, taller than wide.
                 constexpr float kWide = 25.0f, kFlat = 0.62f, kStrong = 255.0f;
                 const float half = kWide * ring.size * f.scale / f.zoom;
-                const uint32_t light = lit ? g_light(weather, static_cast<int>(x), static_cast<int>(y), nullptr) & 0xFFFFFF : 0xFFFFFF;
+                const uint32_t light = lit ? lightOnScreen(weather, x, y) : 0xFFFFFF;
                 g_batch.picture(x, y, half, half * kFlat, static_cast<uint32_t>(kStrong * std::min(1.0f, 1.6f * (1.0f - part))) << 24 | light, true);
             }
             g_batch.draw(device, surfaceOf(kPictures[picture]), false);
@@ -546,7 +556,7 @@ void RainSnow::water(cWorldView* view, IDirect3DDevice7* device, const void* til
 uint32_t RainSnow::lightAt(int x, int y)
 {
     auto* weather = reinterpret_cast<uint8_t*>(WorldState::instance());
-    return g_ready && weather ? g_light(weather, x, y, nullptr) & 0xFFFFFF : 0xFFFFFF;
+    return g_ready && weather ? lightOnScreen(weather, static_cast<float>(x), static_cast<float>(y)) : 0xFFFFFF;
 }
 
 void RainSnow::before(uint8_t* weather, IDirect3DDevice7*)
