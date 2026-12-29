@@ -1,5 +1,6 @@
 #include "game/layout_check.h"
 #include "game/resolution.h"
+#include "game/rain_snow.h"
 #include "game/build.h"
 #include "game/focus.h"
 #include "game/ui_canvas.h"
@@ -536,9 +537,11 @@ namespace
         if (self != g_water.view || g_water.entries.empty())
         {
             setWaterSound(self, waterArray(self), self->waterTileCount);
+            const uint32_t drawn = self->waterTileCount;
             g_waterDrawing = true;
             g_origDrawWaterTiles(self, edx, device);
             g_waterDrawing = false;
+            RainSnow::water(self, device, waterArray(self), drawn);
             return;
         }
         uint32_t& count = self->waterTileCount;
@@ -568,6 +571,7 @@ namespace
             g_origDrawWaterTiles(self, edx, device);
         }
         g_waterDrawing = false;
+        RainSnow::water(self, device, entries.data(), total);
         entries.clear();
     }
 

@@ -82,6 +82,8 @@
 #include "game/damage_numbers.h"
 #include "game/exit_granny.h"
 #include "game/weather_times.h"
+#include "game/night_light.h"
+#include "game/rain_snow.h"
 #include "game/rain_sound.h"
 #include "game/quest_lines.h"
 #include "game/loaded_corpses.h"
@@ -396,6 +398,8 @@ void Sacred::installHooks()
     ExitGranny::install();
     WeatherTimes::install();
     RainSound::install();
+    RainSnow::install();
+    NightLight::install();
     QuestLines::install();
     LoadedCorpses::install();
     LoadedClips::install();
