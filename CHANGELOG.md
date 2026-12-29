@@ -233,6 +233,21 @@
 - A talk without answers closes with a new click or a new press of Enter, not with a button you were already holding.
 - The game closes a second sooner.
 - The launcher asks what to do when Sacred is already running: start it a second time or go back to it.
+- Spells color the ground around them, orange for fire, white for ice and lightning, and green for poison. It shows best at
+  night and in dungeons. You can turn it off in the settings, under Graphics.
+- Weapons that glow light the ground too, in the color of their glow: blades with fire, poison or magic, and light sabers.
+- A torch in a hand lights the ground around it. The game had its light in a corner of the world.
+- More spells shine on the characters at once. With eight lights the oldest went out.
+- The light of a lamp just beyond the screen's edge is there before the lamp is. It appeared at once as you walked.
+- Water and lava flow evenly. Their pictures changed with a jolt, those of the lava ten times a second.
+- Skin, clothes and armor no longer show bands of color, and their details no longer flicker when the view is far away. You can
+  turn it off in the settings, under Graphics.
+- Goblins, dryads, druids and priestesses move their arms when they cast a spell. They stood still.
+- Big battles make fewer new sparks while some thousands are in the air, so you see more of the fight.
+- The game runs faster at night and in dungeons, about 15% in a village.
+- At night, rain, snow and the light under water are as bright as the ground beside them at any zoom.
+- With a resolution below the monitor's, the fullscreen window shows crisp pixels. Windows blurred them.
+- The launcher tells what is new after an update, asks before it drops settings you changed, and can look for test versions too.
 - The world map is fast. To see whether your hero knows a place, the game loaded that part of the world from the disk again in every
   frame, which left 24 frames per second.
 - The screen of the heroes no longer keeps the name of a hero you deleted, or a figure that can't start when you come back from
