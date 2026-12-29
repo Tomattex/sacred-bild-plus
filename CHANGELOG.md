@@ -222,6 +222,17 @@
 - A movie that you start from the Extras menu no longer ends at once. The click that started it also skipped it.
 - Movies follow the game's volume, wait while another window has the focus, and A, B or Start on a controller skips them.
 - Screenshots no longer show the mouse cursor, and a line tells you the name of the file.
+- The edges of the view turn red while your health is below a quarter, the more the less you have left. You can turn it off in the settings, under Fights.
+- The right mouse button held down uses your combat art or spell again each time it is ready.
+- A save that is damaged is not loaded, and the game tells you so. It used to load whatever the file held.
+- The game tells you when a save could not be written, and why. It used to say nothing.
+- After a crash Windows gets back its screen saver, its power saving and the shortcuts of its sticky, toggle and filter keys, which the game turns off while it runs.
+- The time your computer sleeps no longer passes in a single player game.
+- The game waits when the controller you play with is disconnected, until it is back or you use the keyboard or the mouse.
+- The display stays on while you play with a controller or watch a movie.
+- A talk without answers closes with a new click or a new press of Enter, not with a button you were already holding.
+- The game closes a second sooner.
+- The launcher asks what to do when Sacred is already running: start it a second time or go back to it.
 - The world map is fast. To see whether your hero knows a place, the game loaded that part of the world from the disk again in every
   frame, which left 24 frames per second.
 - The screen of the heroes no longer keeps the name of a hero you deleted, or a figure that can't start when you come back from

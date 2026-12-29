@@ -57,6 +57,7 @@ Start is Play. Text fields need the keyboard.
 | UI | LinearFilter | 1 | Bilinear filtering for the scaled UI instead of the game's point sampling. |
 | UI | ArtTimers | 1 | In game, the seconds a combat art, spell or combo on the taskbar still needs to regenerate, over its slot (the game only greys the icon). |
 | UI | ArtLevels | 1 | The level of each combat art on its picture in the inventory's Combat Arts page. |
+| UI | LowHealthEdges | 1 | The edges of the view turn red while your health is below a quarter, the more the less is left. |
 | UI | AimMarks | 1 | While a combat art or spell that goes to a place is ready on the right mouse button, a ring on the ground as wide as what it strikes, or where the hero ends (Phase Shift, Mongoose, Time Control). Red where the game would refuse it. |
 | UI | PotionCounts | 1 | In game, how many potions of each kind the backpack holds, over the taskbar's potion buttons (shown with the game's option for them, `SHOWPOTIONS`; the game only greys a button whose kind is missing). |
 | UI | EffectsBar | 1 | In game, the effects on the hero (combat arts and spells, also a party member's or a monster's, and poison) as the game's icons left of the portrait, with the time each has left and, under the cursor, its name and what it gives; also the effects on the companions beside their portraits, those on the enemy under the cursor over its panel, and the last ten seconds of summoned creatures over their heads (see [Display](Display.md#effects-bar)). |
