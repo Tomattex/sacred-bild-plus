@@ -414,6 +414,7 @@ namespace
         }
         IDirect3DDevice7* device = t_overlaysDevice;
         VersionLabel::draw(self, device);
+        Screenshot::draw(device);
         TextEdit::drawOverlay(device);
         LobbySelect::draw(self, device);
         LobbyCancel::draw(self, device);

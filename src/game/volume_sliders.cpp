@@ -193,6 +193,28 @@ namespace
     }
 }
 
+float VolumeSliders::movieVolume()
+{
+    // The accessor's own pointer (`mov eax, [sound]` at +16h), so that a movie before the sound system does not make it.
+    constexpr uintptr_t kLoad = 0x16, kEffects = 0x78, kSpeech = 0x74;
+    const auto* code = reinterpret_cast<const uint8_t*>(g_soundSystem.address);
+    if (!code || code[kLoad] != 0xA1)
+    {
+        return 1.0f;
+    }
+    uintptr_t at = 0;
+    std::memcpy(&at, code + kLoad + 1, sizeof(at));
+    const auto* sound = *reinterpret_cast<const uint8_t* const*>(at);
+    if (!sound)
+    {
+        return 1.0f;
+    }
+    float effects = 1.0f, speech = 1.0f;
+    std::memcpy(&effects, sound + kEffects, sizeof(effects));
+    std::memcpy(&speech, sound + kSpeech, sizeof(speech));
+    return std::clamp(std::max(effects, speech), 0.0f, 1.0f);
+}
+
 void VolumeSliders::install()
 {
     if (Sig::resolve(kSigs) != 0)

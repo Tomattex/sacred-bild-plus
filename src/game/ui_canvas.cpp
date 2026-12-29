@@ -5,6 +5,7 @@
 #include "game/device_proxy.h"
 #include "game/resolution.h"
 #include "game/sacred_addr.h"
+#include "game/screenshot.h"
 #include "game/ui_state.h"
 #include "config/debug.h"
 #include "config/ui.h"
@@ -298,7 +299,7 @@ namespace
 
     void __fastcall hookRenderCursor(cMouse* self, void* edx, IDirect3DDevice7* device, int flag)
     {
-        if (Controller::hideGameCursor(reinterpret_cast<uintptr_t>(_ReturnAddress())))
+        if (Screenshot::hidesCursor() || Controller::hideGameCursor(reinterpret_cast<uintptr_t>(_ReturnAddress())))
         {
             return;
         }
