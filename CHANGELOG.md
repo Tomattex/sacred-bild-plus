@@ -215,6 +215,13 @@
 - On a wide screen with anchored windows, the view no longer moves aside when you open the backpack.
 - Near the upper and lower edge of the world your hero stays on the screen.
 - On a 4K screen you can zoom out as far as the world is loaded, so its corners are no longer black.
+- The first tree above your hero opens as far as the others. It left a veil over the hero.
+- Blacksmiths no longer have holes in their aprons, and zombies no longer have holes at the lowest detail level.
+- The Seraphim's wings move above 200 frames per second. They stood still.
+- The movies of Underworld fill the width of the screen, without the black bars at their sides.
+- A movie that you start from the Extras menu no longer ends at once. The click that started it also skipped it.
+- Movies follow the game's volume, wait while another window has the focus, and A, B or Start on a controller skips them.
+- Screenshots no longer show the mouse cursor, and a line tells you the name of the file.
 - The world map is fast. To see whether your hero knows a place, the game loaded that part of the world from the disk again in every
   frame, which left 24 frames per second.
 - The screen of the heroes no longer keeps the name of a hero you deleted, or a figure that can't start when you come back from
