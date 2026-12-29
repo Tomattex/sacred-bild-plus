@@ -2,6 +2,7 @@
 #include "game/ground_mesh.h"
 #include "game/d3d_stats.h"
 #include "game/device_proxy.h"
+#include "game/ground_light.h"
 #include "game/resolution.h"
 #include "game/world_align.h"
 #include "ddraw9/ground.h"
@@ -129,8 +130,6 @@ namespace
         cWorldView* view = nullptr;
         bool active = false;        // the game's ground draws are skipped
         bool groundRows = false;    // a row with ground was walked
-        bool rowWalked = false;     // the first row of the frame has been seen
-        bool litLogged = false;
         bool haveOffset = false;
         float offsetX = 0, offsetY = 0;     // view position of loaded tile (0, 0)
         bool drawn = false;
@@ -819,21 +818,6 @@ namespace
 
     void __fastcall hookTileRow(cWorldView* self, void* edx, IDirect3DDevice7* device, RowPos* rowPos, int detail)
     {
-        if (g.active && self == g.view && !g.rowWalked)
-        {
-            // The world render turns the lit ground on after the frame began (caves: the light falls off around the
-            // hero and the light sources, darker towards the walls): the game draws this frame's ground itself.
-            g.rowWalked = true;
-            if (dynamicLight())
-            {
-                g.active = false;
-                if (!g.litLogged)
-                {
-                    g.litLogged = true;
-                    LOG("Ground mesh: the game lights the ground itself here (caves), its own ground draws are used");
-                }
-            }
-        }
         if (!g.active || self != g.view)
         {
             g_origTileRow(self, edx, device, rowPos, detail);
@@ -881,6 +865,10 @@ namespace
         {
             g.drawn = true;
             drawGround(device);
+            if (dynamicLight() && g.active && g.haveOffset && g.groundRows)
+            {
+                GroundLight::draw(device, g.offsetX + WorldAlign::rowOffsetX(), g.offsetY + WorldAlign::rowOffsetY(), g.view->zoom);
+            }
         }
     }
 
@@ -994,7 +982,6 @@ void GroundMesh::beginFrame(cWorldView* view, IDirect3DDevice7* device)
     ++g.frame;
     g.view = view;
     g.groundRows = false;
-    g.rowWalked = false;
     g.haveOffset = false;
     g.drawn = false;
     std::fill(std::begin(g.slots), std::end(g.slots), nullptr);
@@ -1042,11 +1029,6 @@ void GroundMesh::beginFrame(cWorldView* view, IDirect3DDevice7* device)
                 }
             }
         }
-    }
-    // The game lights the ground through another renderer in this mode: leave the ground to it.
-    if (dynamicLight())
-    {
-        return;
     }
     g.active = true;
     if (Config::debug.d3dStats)

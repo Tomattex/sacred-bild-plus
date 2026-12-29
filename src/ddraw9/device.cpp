@@ -205,7 +205,9 @@ namespace DDraw9
         d.dwTextureOpCaps = c.TextureOpCaps & 0x00FFFFFF;
         d.wMaxTextureBlendStages = static_cast<WORD>(std::min<DWORD>(c.MaxTextureBlendStages, 8));
         d.wMaxSimultaneousTextures = static_cast<WORD>(std::min<DWORD>(c.MaxSimultaneousTextures, 8));
-        d.dwMaxActiveLights = c.MaxActiveLights;
+        // The game keeps a slot for each and puts out an older light when they are full; Device::drawLights chooses for each model.
+        constexpr DWORD kSlots = 32;
+        d.dwMaxActiveLights = std::max<DWORD>(c.MaxActiveLights, kSlots);
         d.dvMaxVertexW = c.MaxVertexW;
         d.deviceGUID = type;
         d.wMaxUserClipPlanes = static_cast<WORD>(c.MaxUserClipPlanes);
@@ -590,9 +592,16 @@ namespace DDraw9
             m_materialDirty = false;
             m_dev->SetMaterial(reinterpret_cast<const d9::D3DMATERIAL9*>(&m_material));
         }
-        if (m_lightsDirty)
+        if (m_lightsDirty || (m_lightsOn > kDrawLights && m_rs[D3DRENDERSTATE_LIGHTING]))
         {
             m_lightsDirty = false;
+            m_lightsOn = 0;
+            for (const Light& slot : m_lights)
+            {
+                m_lightsOn += slot.enabled ? 1 : 0;
+            }
+            DWORD chosen[kDrawLights];
+            const UINT count = drawLights(chosen);
             for (DWORD index = 0; index < m_lights.size(); ++index)
             {
                 Light& slot = m_lights[index];
@@ -608,13 +617,56 @@ namespace DDraw9
                             light.dvAttenuation2).c_str(), hr);
                     }
                 }
-                if (slot.enableDirty)
+                if (const BOOL on = std::find(chosen, chosen + count, index) != chosen + count; on != slot.enabled9)
                 {
-                    slot.enableDirty = false;
-                    m_dev->LightEnable(index, slot.enabled);
+                    slot.enabled9 = on;
+                    m_dev->LightEnable(index, on);
                 }
             }
         }
+    }
+
+    UINT Device::drawLights(DWORD (&numbers)[kDrawLights]) const
+    {
+        struct Near
+        {
+            float distance;
+            DWORD number;
+        };
+        const D3DMATRIX& world = m_transforms[D3DTRANSFORMSTATE_WORLD];
+        Near best[kDrawLights];
+        UINT count = 0;
+        for (DWORD index = 0; index < m_lights.size(); ++index)
+        {
+            const Light& slot = m_lights[index];
+            if (!slot.set || !slot.enabled)
+            {
+                continue;
+            }
+            const D3DVECTOR& p = slot.light.dvPosition;
+            const float x = p.x - world._41, y = p.y - world._42, z = p.z - world._43;
+            const Near own = {slot.light.dltType == D3DLIGHT_DIRECTIONAL ? -1.0f : x * x + y * y + z * z, index};
+            UINT place = count;
+            for (; place > 0 && own.distance < best[place - 1].distance; --place)
+            {
+                if (place < kDrawLights)
+                {
+                    best[place] = best[place - 1];
+                }
+            }
+            if (place < kDrawLights)
+            {
+                best[place] = own;
+                count = std::min(count + 1, kDrawLights);
+            }
+        }
+        // In their own order: the same lights make the same draw.
+        for (UINT i = 0; i < count; ++i)
+        {
+            numbers[i] = best[i].number;
+        }
+        std::sort(numbers, numbers + count);
+        return count;
     }
 
     void Device::restoreCoordIndices()
@@ -643,7 +695,44 @@ namespace DDraw9
             m_fvf9 = fvf;
             m_dev->SetFVF(fvf);
         }
+        bindModelTextures((fvf & D3DFVF_NORMAL) && (fvf & D3DFVF_POSITION_MASK) != D3DFVF_XYZRHW);
         updateSharp();
+    }
+
+    void Device::bindModelTextures(bool model)
+    {
+        constexpr float kSharper = -1.0f;
+        for (DWORD stage = 0; stage < kModelStages; ++stage)
+        {
+            Surface* surface = m_textures[stage];
+            const bool used = model && Config::render.modelTextures && surface && m_tss[stage][D3DTSS_COLOROP] != D3DTOP_DISABLE;
+            d9::IDirect3DBaseTexture9* own = used ? surface->modelTexture() : nullptr;
+            if (!own && !m_modelStage[stage])
+            {
+                continue;
+            }
+            m_modelStage[stage] = own != nullptr;
+            d9::IDirect3DBaseTexture9* texture9 = own ? own : surface ? surface->texture() : nullptr;
+            if (texture9 != m_textures9[stage])
+            {
+                m_textures9[stage] = texture9;
+                m_dev->SetTexture(stage, texture9);
+            }
+            if (own)
+            {
+                setSamplerState9(stage, d9::D3DSAMP_MAGFILTER, m_tss[stage][D3DTSS_MAGFILTER] == D3DTFG_POINT ? d9::D3DTEXF_POINT : d9::D3DTEXF_LINEAR);
+                setSamplerState9(stage, d9::D3DSAMP_MINFILTER, d9::D3DTEXF_LINEAR);
+                setSamplerState9(stage, d9::D3DSAMP_MIPFILTER, d9::D3DTEXF_LINEAR);
+                setSamplerState9(stage, d9::D3DSAMP_MIPMAPLODBIAS, floatBits(kSharper));
+            }
+            else
+            {
+                for (const D3DTEXTURESTAGESTATETYPE type : {D3DTSS_MAGFILTER, D3DTSS_MINFILTER, D3DTSS_MIPFILTER, D3DTSS_MIPMAPLODBIAS})
+                {
+                    applyStageState(stage, type, m_tss[stage][type]);
+                }
+            }
+        }
     }
 
     bool Device::sharpEligible(const char*& reason) const
@@ -701,7 +790,7 @@ namespace DDraw9
             sharpStage = sharpStage || m_tss[stage][D3DTSS_MAGFILTER] == sharp || m_tss[stage][D3DTSS_MINFILTER] == sharp;
         }
         d9::IDirect3DPixelShader9* wanted = nullptr;
-        if (sharpStage)
+        if (sharpStage && !m_modelStage[0] && !m_modelStage[1])
         {
             if (m_sharpState == 0)
             {
@@ -868,7 +957,7 @@ namespace DDraw9
         for (auto& slot : m_lights)
         {
             slot.lightDirty = slot.set;
-            slot.enableDirty = slot.set;
+            slot.enabled9 = !slot.enabled;      // set again, whatever it is
         }
         m_lightsDirty = true;
     }
@@ -1349,7 +1438,6 @@ namespace DDraw9
             slot.set = true;
         }
         slot.enabled = enable;
-        slot.enableDirty = true;
         m_lightsDirty = true;
         return D3D_OK;
     }

@@ -145,6 +145,7 @@ It's AI-assisted, as you'd expect.
 - Movies follow the volume and wait in the background, and screenshots leave out the cursor.
 - Damaged saves are not loaded, a save that fails is told, and Windows gets its settings back after a crash.
 - The view's edges turn red when your health is low, and the right button held down repeats your combat art.
+- Spells, glowing weapons and torches in a hand light the ground in their color, water and lava flow evenly, and characters have clean textures at any zoom.
 - Critical hits flash every time.
 - Animated objects no longer show wrong frames after weeks of Windows uptime.
 - The glow of a corpse that vanishes shows on the corpse, not on your hero or companions.

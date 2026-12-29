@@ -26,6 +26,7 @@
 #include "game/night_light.h"
 #include "game/repeat_art.h"
 #include "game/save_check.h"
+#include "game/spark_limit.h"
 #include "game/rain_snow.h"
 #include "game/resolution.h"
 #include "game/sacred_addr.h"
@@ -292,6 +293,7 @@ namespace
         Focus::onFrame();
         BackgroundPause::onFrame();
         RepeatArt::onFrame();
+        SparkLimit::onFrame();
         FreezeWatch::onFrame();
         Controller::onFrame();
         DiscordPresence::onFrame();

@@ -241,8 +241,22 @@ procedure with `0x811A20` through the delay-loaded `SetWindowLongA` (`[0xA23FB4]
   or not, in case it comes in the middle of the walk (water tiles drawn early when their list could not be moved
   aside, below). A sector object's `+0x44`/`+0x48` hold its first tile's world column/row.
 - The lit ground (caves: the light falls off around the hero and the light sources, darker towards the walls) is
-  switched on by the world render after SacredBild's frame start; GroundMesh decides at the frame's first tile row
-  and leaves such frames' ground to the game.
+  switched on by the world render after SacredBild's frame start. A corner's color is its light byte times the table's color for
+  the light there (`0x41B510`, thiscall (x, y, color), in view units around the screen's middle), so GroundMesh draws the ground
+  as by day and multiplies it (`ground_light.*`). The lamps are added while their statics are drawn (`0x41B170`, 12 bytes each in a
+  frame's list at `+0xCE14`, count `+0xFE14`) and light the next frame.
+- `World\Static.PAK`: count at `+4`; from `+0x100` three numbers for each static (size, place in the file, size); a static is 64 bytes: type
+  `+4`, view position `+0xE`, `+0x12`, the state of its building it shows in `+0x2B` (1 = from outside).
+- Water and lava (`0x62E0E8`): frame = `(ms / 2 & 0x3FF) * count / 1024`, the liquid's handles in a row, their count `+0xC8`.
+- The effects' sparks are quads with `D3DLVERTEX` corners (FVF `0x1E2`), unlit, blended ONE/ONE or SRCALPHA/ONE; smoke, blood, poison
+  and the ring under a hero SRCALPHA/INVSRCALPHA. In the models' space the ground is at z 0 everywhere.
+- An item's glow (`0x5BEE90`, thiscall (device, flags; bit 0: its shadow), called only at `0x5BEE78`): along the blade for magic (item `+0x1BC`,
+  size `+0x1C0`), poison (`+0x1B4`, `+0x1B8`) and fire (`+0x1AC`, `+0x1B0`), spots at the bones listed at `+0x1D0`, light sabers (`0x4283C0`),
+  a Seraphim's wings (`sera03_fx0` to `3`).
+- A torch's flame (`0x775050`, thiscall (device, a matrix by value), vtable `0x897B64`) moves its light (`0x642EF0`) to its place on the torch
+  and not in the world, so it stands near (0, 0, 0).
+- Combat art slots: inventory container of the hero (`*0xAD4448` + 1 * `0x1180`) `+0xC90`, `0x28` bytes a slot: 2, then the art's id.
+- A creature's cast (`0x521C07`) asks `0x522030` for the clip (154 to 163); models without it play nothing.
 - `renderTileRow` per tile: after the detail and row range tests, `0x62B103` (`fld [1.0]`) starts the ground quad
   (positions and cell coordinates into `cWorldView + 0xAD0`, 4 x 0x24 bytes), culls it (`0x62B2BD`..`0x62B2FF`, off
   screen: on at `0x62B7FF`), sets its corner colors (lit through `0x620090`/`0x61ED70`, else the tile's light bytes

@@ -144,7 +144,7 @@ namespace DDraw9
             m_clipper->Release();
         }
         for (IUnknown* object : std::initializer_list<IUnknown*>{m_rtSurface, m_rtTexture, m_staging, m_depthSurface,
-                 m_gpuLevel, m_gpuTexture, m_sysLevel, m_sysTexture})
+                 m_gpuLevel, m_gpuTexture, m_sysLevel, m_sysTexture, m_modelTexture})
         {
             if (object)
             {
@@ -1052,6 +1052,54 @@ namespace DDraw9
             return m_rtTexture;
         }
         return nullptr;
+    }
+
+    d9::IDirect3DBaseTexture9* Surface::modelTexture()
+    {
+        if (m_kind != Kind::Texture || !m_sysTexture || !ModelTexture::suits(m_format, width(), height()))
+        {
+            return nullptr;
+        }
+        // One that changes again and again is no picture of a body.
+        constexpr uint8_t kMostChanges = 4;
+        const DWORD now = m_uniqueness.load(std::memory_order_acquire);
+        if (m_modelOf != now)
+        {
+            m_modelJob.reset();
+            if (m_modelTexture)
+            {
+                m_modelTexture->Release();
+                m_modelTexture = nullptr;
+            }
+            Mapping from;
+            if (m_modelsMade >= kMostChanges || FAILED(map(nullptr, true, from)))
+            {
+                return nullptr;
+            }
+            m_modelJob = ModelTexture::start(from.bits, from.pitch, width(), height(), m_format);
+            unmap();
+            m_modelOf = now;
+            ++m_modelsMade;
+        }
+        else if (m_modelJob && m_modelJob->done.load(std::memory_order_acquire))
+        {
+            // Few of them in a frame.
+            static LARGE_INTEGER s_last = {}, s_second = [] {
+                LARGE_INTEGER f;
+                QueryPerformanceFrequency(&f);
+                return f;
+            }();
+            constexpr LONGLONG kEach = 500;     // of a second
+            LARGE_INTEGER time;
+            QueryPerformanceCounter(&time);
+            if (time.QuadPart - s_last.QuadPart > s_second.QuadPart / kEach)
+            {
+                m_modelTexture = ModelTexture::upload(Gpu::existingDevice(), *m_modelJob);
+                m_modelJob.reset();
+                QueryPerformanceCounter(&s_last);
+            }
+        }
+        return m_modelTexture;
     }
 
     // ------------------------------------------------------------------------------------------------------------

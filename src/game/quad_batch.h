@@ -28,8 +28,16 @@ public:
     {
         add({a.x, a.y, 0, 1, color, 0, 0}, {b.x, b.y, 0, 1, color, 1, 0}, {c.x, c.y, 0, 1, color, 0, 1}, {d.x, d.y, 0, 1, color, 1, 1});
     }
+    enum class Blend
+    {
+        Over,
+        Add,
+        Light,          // what is there times 1 and the color
+        Multiply,
+    };
+    void draw(IDirect3DDevice7* device, IDirectDrawSurface7* surface, Blend blend);
     // `glow`: added to what is there.
-    void draw(IDirect3DDevice7* device, IDirectDrawSurface7* surface, bool glow);
+    void draw(IDirect3DDevice7* device, IDirectDrawSurface7* surface, bool glow) { draw(device, surface, glow ? Blend::Add : Blend::Over); }
 
 private:
     std::vector<Vertex> m_vertices;

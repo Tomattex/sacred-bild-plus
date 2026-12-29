@@ -16,11 +16,13 @@
 namespace
 {
     constexpr const wchar_t* kHost = L"api.github.com";
-    constexpr const wchar_t* kPath = L"/repos/Tomattex/sacred-bild-plus/releases/latest";
+    // The latest leaves test versions out; the list has the newest ones first.
+    constexpr const wchar_t* kLatest = L"/repos/Tomattex/sacred-bild-plus/releases/latest";
+    constexpr const wchar_t* kAll = L"/repos/Tomattex/sacred-bild-plus/releases?per_page=10";
     constexpr const wchar_t* kReleases = L"https://github.com/Tomattex/sacred-bild-plus/releases";
 
     // The answer's body, at most 256 KB; empty if there is none.
-    std::string get()
+    std::string get(const wchar_t* path)
     {
         std::string body;
         const HINTERNET session = WinHttpOpen(L"SacredBild", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME,
@@ -32,7 +34,7 @@ namespace
         WinHttpSetTimeouts(session, 5000, 5000, 5000, 5000);
         const HINTERNET server = WinHttpConnect(session, kHost, INTERNET_DEFAULT_HTTPS_PORT, 0);
         const HINTERNET request = server
-            ? WinHttpOpenRequest(server, L"GET", kPath, nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE)
+            ? WinHttpOpenRequest(server, L"GET", path, nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE)
             : nullptr;
         DWORD status = 0, size = sizeof status;
         if (request && WinHttpSendRequest(request, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) &&
@@ -57,10 +59,11 @@ namespace
         return body;
     }
 
-    // "tag_name": "v0.6.5" -> "0.6.5"; empty for anything that is no plain version.
-    std::string version(std::string_view json)
+    // "tag_name": "v0.6.5" -> "0.6.5", the first from `from` on, which moves behind it; empty for anything that is no plain version.
+    std::string version(std::string_view json, size_t& from)
     {
-        size_t at = json.find("\"tag_name\"");
+        size_t at = json.find("\"tag_name\"", from);
+        from = at == std::string_view::npos ? at : at + 1;
         at = at == std::string_view::npos ? at : json.find('"', json.find(':', at));
         if (at == std::string_view::npos)
         {
@@ -88,11 +91,23 @@ namespace
     }
 }
 
-std::shared_ptr<UpdateCheck::News> UpdateCheck::start()
+std::shared_ptr<UpdateCheck::News> UpdateCheck::start(bool tests)
 {
     auto news = std::make_shared<News>();
-    std::thread([news] {
-        const std::string latest = version(get());
+    std::thread([news, tests] {
+        const std::string answer = get(tests ? kAll : kLatest);
+        std::string latest;
+        for (size_t at = 0; at != std::string::npos;)
+        {
+            const std::string one = version(answer, at);
+            if (!one.empty() && (latest.empty() || numbers(one) > numbers(latest)))
+            {
+                latest = one;
+                // Each release tells it behind its name.
+                const size_t told = answer.find("\"prerelease\"", at);
+                news->test = told != std::string::npos && answer.substr(told, 24).find("true") != std::string::npos;
+            }
+        }
         if (!latest.empty() && numbers(latest) > numbers(SB_VER_STR))
         {
             news->version.assign(latest.begin(), latest.end());

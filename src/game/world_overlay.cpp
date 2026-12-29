@@ -67,24 +67,28 @@ void WorldOverlay::install()
     LOG("World overlay: {} drawings", drawings().size());
 }
 
-bool WorldOverlay::toScreen(double x, double y, float& screenX, float& screenY, float& zoom)
+bool WorldOverlay::view(int32_t (&middle)[2], float& zoom)
 {
-    constexpr double kIsoX = 48.0 / 53.66563, kIsoY = 24.0 / 53.66563;
     const Sacred::cEngine* engine = Sacred::cEngine::instance();
     const auto* view = engine ? reinterpret_cast<const uint8_t*>(engine->worldView()) : nullptr;
     if (!view)
     {
         return false;
     }
-    // The view's origin (+14h, on the plane) stands at the screen's middle; a pixel is `zoom` (+B60h) units of the plane.
-    int32_t origin[2];
-    std::memcpy(origin, view + 0x14, sizeof(origin));
+    std::memcpy(middle, view + 0x14, sizeof(middle));
     std::memcpy(&zoom, view + 0xB60, sizeof(zoom));
-    if (!(zoom > 0.0f))
+    return zoom > 0.0f;
+}
+
+bool WorldOverlay::toScreen(double x, double y, float& screenX, float& screenY, float& zoom)
+{
+    constexpr double kIsoX = 48.0 / 53.66563, kIsoY = 24.0 / 53.66563;
+    int32_t middle[2];
+    if (!view(middle, zoom))
     {
         return false;
     }
-    screenX = Resolution::width() / 2.0f + static_cast<float>(((x - y) * kIsoX - origin[0]) / zoom);
-    screenY = Resolution::height() / 2.0f + static_cast<float>(((x + y) * kIsoY - origin[1]) / zoom);
+    screenX = Resolution::width() / 2.0f + static_cast<float>(((x - y) * kIsoX - middle[0]) / zoom);
+    screenY = Resolution::height() / 2.0f + static_cast<float>(((x + y) * kIsoY - middle[1]) / zoom);
     return true;
 }

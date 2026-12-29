@@ -1,8 +1,10 @@
 #include "game/night_light.h"
 
+#include "game/resolution.h"
 #include "log.h"
 #include "patch.h"
 #include "sacred/address.h"
+#include "sacred/engine.h"
 #include "sacred/world.h"
 #include "sig.h"
 
@@ -10,9 +12,13 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
+#include <thread>
+#include <vector>
 
 namespace
 {
@@ -42,11 +48,14 @@ namespace
     uintptr_t g_shadowCall = 0, g_shadowColorOf = 0, g_characterShadow = 0, g_characterShadowNext = 0;
     uint32_t g_shadowColor = 0xFF000000;
     constexpr const char* kShadow = "E8 ?? ?? ?? ?? 8B C8 E8 ?? ?? ?? ?? 89 86 60 70 09 00 89 86 40 70 09 00";
+    // The types' records (80h bytes): flags, 20000h for a light, and at +32h how far it shines.
+    Global<const uint8_t* const> g_types{};
     const Sig::Entry kSigs[] = {
         {"hourOfTheGame", "E8 ?? ?? ?? ?? 66 8B 48 22 83 C0 20 81 E1 FF FF 00 00 66 8B 00 25 FF FF 00 00 8D 04 40 8D 14 80 8D 04 91 8B CE", 1, Sig::Take::Rel32, &g_clock},
         {"addSceneryLight", "8B 54 24 0C 83 FA 0A 7E 77 F6 41 10 20 75 0A 8A 81 0C 9E 00 00 84 C0 74 67 8B 81 14 FE 00 00", 0, Sig::Take::Match, &g_addLight},
         {"sceneryShadowCall", kShadow, 7, Sig::Take::Match, &g_shadowCall},
         {"sceneryShadowColor", kShadow, 8, Sig::Take::Rel32, &g_shadowColorOf},
+        {"typeRecordsOfLamps", "8B 4B 04 51 8B 4E 04 E8 ?? ?? ?? ?? 89 44 24 1C 8B 40 04 85 C0 0F 84 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 50", 29, Sig::Take::Abs32, &g_types},
         {"characterShadowColor", "84 C0 C7 44 24 20 00 00 00 FF 74 47", 2, Sig::Take::Match, &g_characterShadow},
     };
     bool g_ready = false;
@@ -116,6 +125,109 @@ namespace
         g_origAddLight(w, nullptr, x, y, static_cast<int>(std::lround(static_cast<float>(radius) * (1.0f + kStrong * wave))));
     }
 
+    // --- The lamps beyond the edge. ---
+
+    // World\Static.PAK: the count at +4, from +100h on three numbers for each static (its size, its place in the file, 64); a static has its
+    // type at +4, its place in the view's units at +0Eh and at +2Bh in which state of its building it shows (1: from outside).
+    struct Lamp
+    {
+        int32_t x, y;
+        uint32_t type;
+    };
+    std::vector<Lamp> g_lamps;
+    std::atomic<bool> g_lampsRead{false};
+    constexpr uint32_t kFirstLamp = 1000, kLastLamp = 1055;
+
+    void readLamps()
+    {
+        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+        HANDLE file = CreateFileW(L"World\\Static.PAK", GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
+        if (file == INVALID_HANDLE_VALUE)
+        {
+            return;
+        }
+        const auto read = [&](uint64_t from, void* to, uint32_t bytes)
+        {
+            OVERLAPPED at{};
+            at.Offset = static_cast<DWORD>(from);
+            at.OffsetHigh = static_cast<DWORD>(from >> 32);
+            DWORD got = 0;
+            return ReadFile(file, to, bytes, &got, &at) && got == bytes;
+        };
+        constexpr uint32_t kIndex = 0x100, kStatic = 64, kMost = 8000000, kAtOnce = 16384;
+        uint32_t head[2] = {};
+        LARGE_INTEGER size{};
+        if (GetFileSizeEx(file, &size) && read(0, head, sizeof(head)) && head[1] && head[1] < kMost)
+        {
+            // They lie one after the other behind the index.
+            uint32_t first[3] = {};
+            read(kIndex, first, sizeof(first));
+            std::vector<uint8_t> part(static_cast<size_t>(kAtOnce) * kStatic);
+            for (uint64_t from = first[1], end = std::min<uint64_t>(size.QuadPart, from + static_cast<uint64_t>(head[1]) * kStatic); from + kStatic <= end;)
+            {
+                const auto bytes = static_cast<uint32_t>(std::min<uint64_t>(part.size(), (end - from) / kStatic * kStatic));
+                if (!read(from, part.data(), bytes))
+                {
+                    break;
+                }
+                from += bytes;
+                for (uint32_t i = 0; i < bytes; i += kStatic)
+                {
+                    const uint8_t* one = &part[i];
+                    constexpr size_t kType = 4, kX = 0x0E, kY = 0x12, kState = 0x2B;
+                    const uint32_t type = at<uint32_t>(one, kType);
+                    if (type >= kFirstLamp && type <= kLastLamp && one[kState] == 1)
+                    {
+                        g_lamps.push_back({at<int32_t>(one, kX), at<int32_t>(one, kY), type});
+                    }
+                }
+            }
+        }
+        CloseHandle(file);
+        LOG("Night light: {} lamps and fires on the map", g_lamps.size());
+        g_lampsRead = true;
+    }
+
+    // As the world's drawing begins, the table (from +CE14h: across, down, how far; the count at +FE14h) has what the last frame added, and is
+    // then taken for this one.
+    void beyondEdge(uint8_t* w)
+    {
+        constexpr size_t kCamera = 4, kLights = 0xCE14, kCount = 0xFE14;
+        constexpr uint32_t kMost = 0x400, kLight = 0x20000, kTypeSize = 0x80, kReach = 0x32;
+        const cEngine* engine = cEngine::instance();
+        const cWorldView* view = engine ? engine->worldView() : nullptr;
+        if (!g_lampsRead || !view || !(view->zoom > 0.0f) || !*g_types || (!(at<uint32_t>(w, kFlags) & kLit) && !w[kInDungeon]))
+        {
+            return;
+        }
+        const int cameraX = at<int32_t>(w, kCamera), cameraY = at<int32_t>(w, kCamera + 4);
+        const auto halfWidth = static_cast<int>(static_cast<float>(Resolution::width()) / 2 * view->zoom), halfHeight = static_cast<int>(static_cast<float>(Resolution::height()) / 2 * view->zoom);
+        const uint32_t had = std::min(at<uint32_t>(w, kCount), kMost);
+        for (const Lamp& lamp : g_lamps)
+        {
+            const uint8_t* type = *g_types + lamp.type * kTypeSize;
+            const int reach = at<uint16_t>(type, kReach), x = lamp.x - cameraX, y = lamp.y - cameraY;
+            const int outX = std::abs(x) - halfWidth, outY = std::abs(y) - halfHeight;
+            if ((outX <= 0 && outY <= 0) || outX >= reach || outY >= reach || !(at<uint32_t>(type, 0) & kLight))
+            {
+                continue;       // on the screen the game decides, and one too far away gives nothing
+            }
+            bool there = false;
+            for (uint32_t i = 0; i < had && !there; ++i)
+            {
+                // The game puts some a little beside their place.
+                constexpr int kBeside = 80, kOver = 200;
+                int32_t own[2];
+                std::memcpy(own, w + kLights + i * 12, sizeof(own));
+                there = std::abs(own[0] - Resolution::width() / 2 - x) < kBeside && std::abs(own[1] - Resolution::height() / 2 - y) < kOver;
+            }
+            if (!there)
+            {
+                addLight(w, nullptr, lamp.x, lamp.y, reach);
+            }
+        }
+    }
+
     // --- The shadows. ---
 
     uint32_t __fastcall sceneryShadow(uint8_t* w)
@@ -145,6 +257,7 @@ void NightLight::frame()
     {
         return;
     }
+    beyondEdge(w);
     if (g_of != w)
     {
         g_of = w;
@@ -178,6 +291,16 @@ void NightLight::objects()
     g_shadowColor = static_cast<uint32_t>(255.0f * strong) << 24;
 }
 
+float NightLight::darkness()
+{
+    const uint8_t* w = g_ready ? weather() : nullptr;
+    if (!w)
+    {
+        return 0.0f;
+    }
+    return w[kInDungeon] ? 1.0f : at<uint32_t>(w, kFlags) & kLit ? static_cast<float>(std::min<uint32_t>(at<uint32_t>(w, kNight), 255)) / 255.0f : 0.0f;
+}
+
 void NightLight::install()
 {
     if (Sig::resolve(kSigs) != 0 || !Patch::verify(g_shadowCall, {0xE8}))
@@ -196,6 +319,7 @@ void NightLight::install()
     std::memcpy(jump + 1, &way, sizeof(way));
     const bool characters = Patch::write(g_characterShadow, jump, sizeof(jump));
     g_ready = true;
+    std::thread(readLamps).detach();
     LOG("Night light: colors of dusk, dawn and lamps on, flicker {}, shadows in dungeons {}, characters' at night {}", flicker ? "on" : "off", scenery ? "on" : "off",
         characters ? "on" : "off");
 }

@@ -53,6 +53,10 @@ and their sector is built again. The water and lava tiles, objects and character
 backend only; idea from the [SacredEngineRemake](https://github.com/Aytackydln/SacredEngineRemake), which composes
 each sector's terrain once).
 
+At night, at dusk and in dungeons the game asks for the light at each corner of each tile and layer it draws. The cached
+ground is drawn as by day there and multiplied by that light in one draw, a diamond for each tile (`src/game/ground_light.*`):
+the same picture, 206 -> 237 fps in a village at night (1280x768, zoomed out).
+
 ## Zoom without seams and shimmer
 
 The world's images lie side by side on sheets of 256x256 texels: sprites in square pieces of 64 texels and less without
@@ -74,6 +78,28 @@ it is. With `[Render] SMAA`, the backend runs [SMAA](https://github.com/iryoku/s
 reference shader at shader model 3) after the world view and before the interface: the frame is copied into a texture,
 edges are found by luma, blending weights come from SMAA's area and search textures, and the blend writes back into
 the frame, in linear light where the GPU can read and write sRGB. The interface drawn afterwards stays sharp.
+
+## Textures of 3D models
+
+`src/ddraw9/model_texture.*`: 1,014 of 1,021 textures looked at have 4 bits a color, and the game makes one size of each. A model
+is drawn with a copy in 32 bits, each pixel evened with the neighbors that are one step of a color apart, and with three smaller
+sizes (weighted by alpha), made on a thread. Ground and sprites keep the game's: their dark detail is one step apart too.
+
+## Lights
+
+The game keeps as many lights as the device reports and puts an older one out when they are full. The backend reports 32 and chooses
+for each model the sun and the nearest ones, 8 in all (`Device::drawLights`).
+
+Few spells have such a light (of the battle mage's only the fireball); the others are nothing but sparks. So the ground takes its color
+from the sparks (`src/game/spark_light.*`): each quad that is added to the picture gives its texture's mean color times its corners', the
+more the larger and the nearer to the ground it is. What is laid over the picture (smoke, blood, the ring under the hero) gives none,
+except green fumes, which are poison. The point lights join the same sum. It is gathered in squares of 40 units of the models' plane,
+spread over 5 of them, follows within a tenth of a second and never passes a limit, however many sparks there are.
+An item's glow is a thin line on one blade and a large spot on another, so what is drawn for one item (or for a torch's flame) counts as one
+light, always as strong, in the glow's color; a little stronger for blue and violet, which look darker.
+`src/game/spell_lights.*` draws it twice, each time as what is there times 1 and the light: most of it on the ground, before the objects
+(with the last frame's light and camera, moved to the present view), and a little over the whole world. Drawn over everything alone, it
+turned the effects themselves white.
 
 ## Characters animated on the GPU
 

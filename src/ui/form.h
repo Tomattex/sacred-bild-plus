@@ -173,6 +173,10 @@ namespace Ui
         // Another text for a named label, paragraph or button; it has the room its first text took.
         void say(const wchar_t* name, const std::wstring& text);
         void reveal(const wchar_t* name);
+        // The page run() starts on, by the title it was declared with.
+        void startOn(const wchar_t* page);
+        // Asked before Cancel, Esc or the window's cross end it; false: the form stays.
+        void leaving(std::function<bool(Form&)> allowed);
         // Called over and over while the form shows, on its thread.
         void whileShown(std::function<void(Form&)> tick);
         // Ends run() with Result::Again, for a form declared anew (in another language). The new one takes over with resume(),
@@ -268,6 +272,7 @@ namespace Ui
         std::function<void(HDC, const RECT&)> m_bannerPaint;
         std::function<void(Form&, const std::wstring&)> m_drop;
         std::function<void(Form&)> m_tick;
+        std::function<bool(Form&)> m_leaving;
 
         HMODULE m_module = nullptr;
         Size m_page = {};    // page size, dialog units

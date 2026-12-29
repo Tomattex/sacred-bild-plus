@@ -166,7 +166,7 @@ void ConfigFile::load(const std::wstring& gameDir)
     g_iniPath = ini;
     Config::launcher.settingsWindow = !readBool(ini, L"Launcher", L"HideSettingsWindow", false);
     Config::launcher.language = readString(ini, L"Launcher", L"Language", L"");
-    Config::launcher.checkUpdates = readBool(ini, L"Launcher", L"CheckUpdates", Config::launcher.checkUpdates);
+    Config::launcher.checkUpdates = std::clamp(readInt(ini, L"Launcher", L"CheckUpdates", Config::launcher.checkUpdates), 0, 2);
     Config::ddraw.d3d9 = _wcsicmp(readString(ini, L"DDraw", L"Backend", L"d3d9").c_str(), L"chain") != 0;
     Config::ddraw.chain = readString(ini, L"DDraw", L"Chain", Config::ddraw.chain);
     Config::ddraw.d3d9Path = readString(ini, L"DDraw", L"D3D9", L"");
@@ -179,6 +179,7 @@ void ConfigFile::load(const std::wstring& gameDir)
                                                                        : Config::Display::Mode::Borderless;
     applyAutomationWindow();
     Config::display.resizable = !Config::display.automationWindow && readBool(ini, L"Display", L"Resizable", true);
+    Config::display.sharpScaling = readInt(ini, L"Display", L"SharpScaling", Config::display.sharpScaling) != 0;
     Config::display.clipCursor = readInt(ini, L"Display", L"ClipCursor", Config::display.clipCursor) != 0;
     Config::display.skipIntro = readInt(ini, L"Display", L"SkipIntro", Config::display.skipIntro) != 0;
     Config::display.fpsLimit = readInt(ini, L"Display", L"FpsLimit", Config::display.fpsLimit);
@@ -288,6 +289,8 @@ void ConfigFile::load(const std::wstring& gameDir)
         const std::wstring filter = readString(ini, L"Render", L"TextureFilter", L"Point");
         Config::render.textureFilter = _wcsicmp(filter.c_str(), L"Sharp") == 0 ? 1 : _wcsicmp(filter.c_str(), L"Bilinear") == 0 ? 2 : 0;
     }
+    Config::render.modelTextures = readInt(ini, L"Render", L"ModelTextures", Config::render.modelTextures) != 0;
+    Config::render.spellLights = readInt(ini, L"Render", L"SpellLights", Config::render.spellLights) != 0;
     Config::render.gpuSkinning = readInt(ini, L"Render", L"GpuSkinning", Config::render.gpuSkinning) != 0;
     Config::render.offscreenPoses = readInt(ini, L"Render", L"OffscreenPoses", Config::render.offscreenPoses);
     Config::render.asyncAnimation = readInt(ini, L"Render", L"AsyncAnimation", Config::render.asyncAnimation) != 0;

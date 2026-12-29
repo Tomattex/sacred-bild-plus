@@ -11,8 +11,10 @@ namespace UpdateCheck
     {
         std::atomic<bool> ready = false;    // `version` is set and newer than this one
         std::wstring version;               // "0.6.5"
+        bool test = false;                  // a test version (GitHub's pre-releases)
     };
-    std::shared_ptr<News> start();
+    // `tests`: test versions count too.
+    std::shared_ptr<News> start(bool tests);
 
     // The release's page in the browser.
     void open(const std::wstring& version);

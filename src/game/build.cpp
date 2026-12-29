@@ -84,6 +84,9 @@
 #include "game/footprints.h"
 #include "game/save_check.h"
 #include "game/see_through.h"
+#include "game/cast_clips.h"
+#include "game/spark_limit.h"
+#include "game/spell_lights.h"
 #include "game/sleep_time.h"
 #include "game/talk_close.h"
 #include "game/windows_settings.h"
@@ -360,6 +363,9 @@ void Sacred::installHooks()
     MessageTime::install();
     SaveList::install();
     MenuReturn::install();
+    SpellLights::install();
+    CastClips::install();
+    SparkLimit::install();
     WorldOverlay::install();
     ComboTime::install();
     Containers::install();     // before those that ask it

@@ -1,5 +1,6 @@
 #pragma once
 #include "ddraw9/d3d9_api.h"
+#include "ddraw9/model_texture.h"
 #include "spin_lock.h"
 
 #include <atomic>
@@ -96,6 +97,8 @@ namespace DDraw9
         Surface* attachedDepth() const { return m_depth; }
         // The texture to draw with; uploads changes made through the CPU first.
         d9::IDirect3DBaseTexture9* texture();
+        // The one for 3D models (ModelTexture), null while there is none.
+        d9::IDirect3DBaseTexture9* modelTexture();
         bool uploadPending() const { return m_dirty.load(std::memory_order_relaxed); }
 
         // IUnknown
@@ -213,6 +216,10 @@ namespace DDraw9
         d9::IDirect3DTexture9* m_sysTexture = nullptr;
         d9::IDirect3DSurface9* m_sysLevel = nullptr;
         std::atomic<bool> m_dirty{false};
+        std::shared_ptr<ModelTexture::Job> m_modelJob;  // being made
+        d9::IDirect3DTexture9* m_modelTexture = nullptr;
+        DWORD m_modelOf = 0;                            // m_uniqueness of what it is made from, 0: none yet
+        uint8_t m_modelsMade = 0;
 
         // Memory
         HBITMAP m_dib = nullptr;

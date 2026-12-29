@@ -1,14 +1,22 @@
 #include "game/quad_batch.h"
 
-void QuadBatch::draw(IDirect3DDevice7* device, IDirectDrawSurface7* surface, bool glow)
+void QuadBatch::draw(IDirect3DDevice7* device, IDirectDrawSurface7* surface, Blend blend)
 {
     if (m_vertices.empty())
     {
         return;
     }
+    D3DBLEND from = D3DBLEND_SRCALPHA, to = D3DBLEND_INVSRCALPHA;
+    switch (blend)
+    {
+    case Blend::Over: break;
+    case Blend::Add: from = D3DBLEND_ONE, to = D3DBLEND_ONE; break;
+    case Blend::Light: from = D3DBLEND_DESTCOLOR, to = D3DBLEND_ONE; break;
+    case Blend::Multiply: from = D3DBLEND_ZERO, to = D3DBLEND_SRCCOLOR; break;
+    }
     const D3DRENDERSTATETYPE states[] = {D3DRENDERSTATE_ALPHABLENDENABLE, D3DRENDERSTATE_SRCBLEND, D3DRENDERSTATE_DESTBLEND, D3DRENDERSTATE_ALPHATESTENABLE,
         D3DRENDERSTATE_ZENABLE, D3DRENDERSTATE_CULLMODE, D3DRENDERSTATE_SHADEMODE, D3DRENDERSTATE_FOGENABLE, D3DRENDERSTATE_SPECULARENABLE};
-    const DWORD values[] = {TRUE, static_cast<DWORD>(glow ? D3DBLEND_ONE : D3DBLEND_SRCALPHA), static_cast<DWORD>(glow ? D3DBLEND_ONE : D3DBLEND_INVSRCALPHA), FALSE, FALSE, D3DCULL_NONE, D3DSHADE_GOURAUD,
+    const DWORD values[] = {TRUE, static_cast<DWORD>(from), static_cast<DWORD>(to), FALSE, FALSE, D3DCULL_NONE, D3DSHADE_GOURAUD,
         FALSE, FALSE};
     const D3DTEXTURESTAGESTATETYPE stages[] = {D3DTSS_COLOROP, D3DTSS_COLORARG1, D3DTSS_COLORARG2, D3DTSS_ALPHAOP, D3DTSS_ALPHAARG1, D3DTSS_ALPHAARG2, D3DTSS_MINFILTER,
         D3DTSS_MAGFILTER};
