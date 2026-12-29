@@ -187,6 +187,7 @@ set(DDRAW_SOURCES
   src/game/quad_batch.cpp
   src/game/water_bed.cpp
   src/game/view_place.cpp
+  src/game/see_through.cpp
   src/game/rain_sound.cpp
   src/game/quest_lines.cpp
   src/game/loaded_corpses.cpp

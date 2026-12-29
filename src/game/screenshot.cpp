@@ -1,5 +1,7 @@
 #include "game/screenshot.h"
+#include "game/own_text.h"
 #include "game/sacred_addr.h"
+#include "game/ui_draw.h"
 #include "config/screenshot.h"
 #include "log.h"
 #include "patch.h"
@@ -29,6 +31,11 @@ namespace
 
     // Print Screen / Ctrl+B pressed (the window thread); taken by the next flip (the presenting thread).
     std::atomic<bool> g_requested{false};
+    bool g_due = false;                     // the frame being drawn is the one to take, without the cursor (the presenting thread)
+    // What the last one's worker reports: its number, kFailed, or none.
+    constexpr int kNone = -1, kFailed = -2;
+    std::atomic<int> g_saved{kNone};
+    std::atomic<bool> g_savedJpeg{false};
 
     // Not exported by every SDK library this links against.
     constexpr GUID kClsidWicImagingFactory = {0xcacaf262, 0x9370, 0x4615, {0xa1, 0x3b, 0x9f, 0x55, 0x39, 0xda, 0x4c, 0x0a}};
@@ -151,8 +158,11 @@ namespace
         {
             DeleteFileW(path.c_str());
             LOG("Screenshot: writing {} failed ({:08x})", name, static_cast<uint32_t>(hr));
+            g_saved = kFailed;
             return;
         }
+        g_savedJpeg = jpeg;
+        g_saved = number;
         LOG("Screenshot: {} ({}x{}, {} ms)", name, image.width, image.height,
             std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count());
     }
@@ -237,9 +247,36 @@ bool Screenshot::write(const std::wstring& path, unsigned width, unsigned height
 
 void Screenshot::beforeFlip(dxDriver7* driver)
 {
-    if (g_requested.exchange(false, std::memory_order_relaxed) && !screenshot(driver->back))
+    if (std::exchange(g_due, false) && !screenshot(driver->back))
     {
         g_origStartCapture(driver, nullptr, 1);     // this flip takes it
+    }
+    // The frame drawn next is taken, not this one: it has the cursor.
+    g_due = g_requested.exchange(false, std::memory_order_relaxed);
+}
+
+bool Screenshot::hidesCursor() { return g_due; }
+
+void Screenshot::draw(IDirect3DDevice7* device)
+{
+    static std::wstring s_line;
+    static ULONGLONG s_until = 0;
+    const ULONGLONG now = GetTickCount64();
+    if (const int saved = g_saved.exchange(kNone); saved != kNone)
+    {
+        wchar_t file[32] = {}, line[128] = {};
+        swprintf_s(file, L"shot%04d.%s", saved, g_savedJpeg ? L"jpg" : L"png");
+        swprintf_s(line, OwnText::get(OwnText::Id::shotSaved), file);
+        s_line = saved == kFailed ? OwnText::get(OwnText::Id::shotFailed) : line;
+        constexpr ULONGLONG kShown = 2500;
+        s_until = now + kShown;
+    }
+    if (now < s_until && !g_due && !s_line.empty())
+    {
+        constexpr uint16_t kFont = 1;
+        constexpr int kLeft = 14, kTop = 12;
+        UiDraw::text(device, kFont, kLeft + 1, kTop + 1, s_line.c_str(), 0xFF000000);
+        UiDraw::text(device, kFont, kLeft, kTop, s_line.c_str(), 0xFFFFFFFF);
     }
 }
 

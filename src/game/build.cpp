@@ -82,6 +82,7 @@
 #include "game/damage_numbers.h"
 #include "game/exit_granny.h"
 #include "game/footprints.h"
+#include "game/see_through.h"
 #include "game/view_place.h"
 #include "game/voice_end.h"
 #include "game/water_bed.h"
@@ -408,6 +409,7 @@ void Sacred::installHooks()
     Footprints::install();
     WaterBed::install();
     ViewPlace::install();
+    SeeThrough::install();
     QuestLines::install();
     LoadedCorpses::install();
     LoadedClips::install();

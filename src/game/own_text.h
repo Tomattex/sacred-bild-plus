@@ -97,6 +97,8 @@ namespace OwnText
         portraitTake,           // a companion's portrait: what a click there does while they carry a weapon
         portraitGive,           // the same: what else it is for
         clockNight,             // the compass's tooltip, under the date: %d:%02d when the night begins, %d:%02d when it ends
+        shotSaved,              // a screenshot was written: its file
+        shotFailed,             // a screenshot could not be written
     };
     const wchar_t* get(Id id);
 }

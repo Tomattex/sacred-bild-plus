@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 
+struct IDirect3DDevice7;
 namespace Sacred
 {
     struct dxDriver7;
@@ -17,6 +18,10 @@ namespace Screenshot
     void install();
     // Before each flip, with the finished frame in the back buffer: takes a requested screenshot.
     void beforeFlip(Sacred::dxDriver7* driver);
+    // While the frame of a requested screenshot is drawn: its cursor is left out.
+    bool hidesCursor();
+    // Over the interface, in its scope: which file the last one is in, for some seconds.
+    void draw(IDirect3DDevice7* device);
     // Writes a picture of 24 bits a point, blue first, as PNG or JPEG.
     bool write(const std::wstring& path, unsigned width, unsigned height, std::vector<uint8_t> bgr, bool jpeg);
 }

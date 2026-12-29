@@ -9,4 +9,6 @@ namespace VolumeSliders
 {
     // Its own Detours transaction.
     void install();
+    // For the movies, which don't go through the game's sound system: the louder of the effects and the speech, 0 to 1.
+    float movieVolume();
 }

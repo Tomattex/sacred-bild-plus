@@ -145,6 +145,7 @@ namespace
         {"GUI_QBP_DWA.TGA", &fadeEdges, "fades out at its edges", false},
         {"GUI_QBP_DAE.TGA", &fadeEdges, "fades out at its edges", false},
         {"GUI_UW_OPTION12.TGA", &makeOpaque, "is as opaque as the pieces beside it", false},
+        {"BLACKSMITH_BELT.TGA", &makeOpaque, "has no holes", false},
         {"A_LAVA##.TGA", &fillHoles, "has no streaks", false},
         {"D_LAVA##.TGA", &fillHoles, "has no streaks", false},
         {"E_LAVA##.TGA", &fillHoles, "has no streaks", false},

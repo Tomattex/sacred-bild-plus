@@ -4,9 +4,12 @@
 #include "game/freeze_watch.h"
 #include "game/sacred_addr.h"
 #include "game/ui_canvas.h"
+#include "game/volume_sliders.h"
 #include "config/ddraw.h"
 #include "config/debug.h"
 #include "config/display.h"
+#include "config/game.h"
+#include "input/gamepad.h"
 #include "log.h"
 #include "patch.h"
 
@@ -158,21 +161,38 @@ namespace
         volatile LONG m_refs = 1;
     };
 
-    // The keys and buttons the game's own loop skips movies with, while the game has the focus.
+    // The keys and buttons the game's own loop skips movies with, while the game has the focus. One that is down as the movie begins counts
+    // only once it was let go: the menu starts a movie as the button goes down, and the same click skipped it.
+    constexpr int kSkipKeys[] = {VK_ESCAPE, VK_SPACE, VK_LBUTTON, VK_RBUTTON};
+    bool g_heldBefore[std::size(kSkipKeys)] = {};
+
+    void noteHeldKeys()
+    {
+        for (size_t i = 0; i < std::size(kSkipKeys); ++i)
+        {
+            g_heldBefore[i] = (GetAsyncKeyState(kSkipKeys[i]) & 0x8000) != 0;
+        }
+    }
+
     bool skipPressed(HWND window)
     {
         if (window && GetForegroundWindow() != window)
         {
             return false;
         }
-        for (int key : {VK_ESCAPE, VK_SPACE, VK_LBUTTON, VK_RBUTTON})
+        // The pad is read with each frame shown.
+        if (Gamepad::pressed() & (Gamepad::A | Gamepad::B | Gamepad::Start))
         {
-            if (GetAsyncKeyState(key) & 0x8000)
-            {
-                return true;
-            }
+            return true;
         }
-        return false;
+        bool pressed = false;
+        for (size_t i = 0; i < std::size(kSkipKeys); ++i)
+        {
+            const bool down = (GetAsyncKeyState(kSkipKeys[i]) & 0x8000) != 0;
+            g_heldBefore[i] = g_heldBefore[i] && down;
+            pressed = pressed || (down && !g_heldBefore[i]);
+        }
+        return pressed;
     }
 
     bool inputMessage(UINT message)
@@ -295,6 +315,8 @@ namespace
         virtual bool videoSize(DWORD& w, DWORD& h) = 0;
         // Width / height of a pixel on screen.
         virtual float pixelAspect() { return 1.0f; }
+        // Holds picture and sound, and goes on.
+        virtual void pause(bool) {}
         // Decodes the frame due now; false if there is no new one.
         virtual bool next() = 0;
         // Copies the frame next() decoded into `dst` (videoSize, 4 bytes per pixel).
@@ -339,6 +361,8 @@ namespace
             }
             if (SUCCEEDED(hr))
             {
+                // As loud as the louder of the game's effects and its speech.
+                m_engine->SetVolume(VolumeSliders::movieVolume());
                 hr = m_engine->Play();
             }
             if (SUCCEEDED(hr))
@@ -352,6 +376,8 @@ namespace
             }
             return true;
         }
+
+        void pause(bool on) override { on ? m_engine->Pause() : m_engine->Play(); }
 
         bool finished() override
         {
@@ -646,13 +672,40 @@ namespace
         int frames = 0;
     };
 
+    // The game's movies are 640x480 with a wide picture in the middle, black to each side (x, y).
+    struct Bars
+    {
+        float x = 0.0f, y = 0.0f;
+    };
+    constexpr DWORD kBarsWidth = 640, kBarsHeight = 480;
+    Bars barsOf(const std::string& path)
+    {
+        const size_t slash = path.find_last_of("\\/");
+        const std::string name = slash == std::string::npos ? path : path.substr(slash + 1);
+        for (const char* wide : {"INTRO.WMV", "EXTRO.WMV", "ACT1.WMV", "ACT2.WMV", "ACT3.WMV", "ACT4.WMV"})
+        {
+            if (_stricmp(name.c_str(), wide) == 0)
+            {
+                return {0.0f, 60.0f};
+            }
+        }
+        for (const char* wide : {"INTROUW.WMV", "EXTROUW.WMV"})
+        {
+            if (_stricmp(name.c_str(), wide) == 0)
+            {
+                return {20.0f, 90.0f};
+            }
+        }
+        return {};
+    }
+
     // Shows a Source's frames on the game's device until it ends or the player skips.
     class Player
     {
     public:
         Player(IDirect3DDevice7* device, IDirectDraw7* ddraw, IDirectDrawSurface7* primary, IDirectDrawSurface7* target,
-            Source& source)
-            : m_device(device), m_ddraw(ddraw), m_primary(primary), m_target(target), m_source(source)
+            Source& source, const std::string& name)
+            : m_device(device), m_ddraw(ddraw), m_primary(primary), m_target(target), m_source(source), m_bars(barsOf(name))
         {
             DDSURFACEDESC2 desc = {};
             desc.dwSize = sizeof(desc);
@@ -666,6 +719,8 @@ namespace
             Outcome outcome;
             SavedState saved(m_device);
             setupStates();
+            noteHeldKeys();
+            bool paused = false;
             while (!m_source.finished())
             {
                 if (skipPressed(window))
@@ -677,6 +732,12 @@ namespace
                 {
                     outcome.quit = true;
                     break;
+                }
+                // Like the world of a running game, it waits while another window has the focus.
+                if (const bool away = Config::game.pauseInBackground && window && GetForegroundWindow() != window; away != paused)
+                {
+                    paused = away;
+                    m_source.pause(paused);
                 }
                 const bool fresh = update();
                 outcome.frames += fresh ? 1 : 0;
@@ -723,7 +784,12 @@ namespace
             if (m_frame)
             {
                 // Fit the picture (its display aspect ratio) into the screen, centered.
-                const float aspect = static_cast<float>(m_videoW) / static_cast<float>(m_videoH) * m_source.pixelAspect();
+                // Without the black bars that the game's own movies have in their picture.
+                const bool bars = m_videoW == kBarsWidth && m_videoH == kBarsHeight;
+                const float cutX = bars ? m_bars.x : 0.0f, cutY = bars ? m_bars.y : 0.0f;
+                const float pictureW = static_cast<float>(m_videoW) - 2.0f * cutX, pictureH = static_cast<float>(m_videoH) - 2.0f * cutY;
+                const float aspect = pictureW / pictureH * m_source.pixelAspect();
+                const float u0 = cutX / static_cast<float>(m_videoW), v0 = cutY / static_cast<float>(m_videoH), u1 = 1.0f - u0, v1 = 1.0f - v0;
                 float w = static_cast<float>(m_screenW), h = w / aspect;
                 if (h > static_cast<float>(m_screenH))
                 {
@@ -732,10 +798,10 @@ namespace
                 }
                 const float x0 = (static_cast<float>(m_screenW) - w) * 0.5f, y0 = (static_cast<float>(m_screenH) - h) * 0.5f;
                 TlVertex quad[4] = {
-                    {x0, y0, 0.0f, 1.0f, 0.0f, 0.0f},
-                    {x0 + w, y0, 0.0f, 1.0f, 1.0f, 0.0f},
-                    {x0, y0 + h, 0.0f, 1.0f, 0.0f, 1.0f},
-                    {x0 + w, y0 + h, 0.0f, 1.0f, 1.0f, 1.0f},
+                    {x0, y0, 0.0f, 1.0f, u0, v0},
+                    {x0 + w, y0, 0.0f, 1.0f, u1, v0},
+                    {x0, y0 + h, 0.0f, 1.0f, u0, v1},
+                    {x0 + w, y0 + h, 0.0f, 1.0f, u1, v1},
                 };
                 m_device->SetTexture(0, m_frame.Get());
                 m_device->DrawPrimitive(D3DPT_TRIANGLESTRIP, kTlFvf, quad, 4, 0);
@@ -824,6 +890,7 @@ namespace
         IDirectDrawSurface7* m_primary;
         IDirectDrawSurface7* m_target;
         Source& m_source;
+        const Bars m_bars;
         DWORD m_screenW = 0, m_screenH = 0;
         ComPtr<IDirectDrawSurface7> m_frame;
         DWORD m_videoW = 0, m_videoH = 0;
@@ -872,7 +939,7 @@ namespace
                 if (source.open(file.path()))
                 {
                     LOG("Movie: {} through Media Foundation", file.name());
-                    Player player(device, ddraw.Get(), primary.Get(), target.Get(), source);
+                    Player player(device, ddraw.Get(), primary.Get(), target.Get(), source, file.name());
                     outcome = player.run(window);
                     done = outcome.frames > 0 || outcome.skipped || outcome.quit;
                 }
@@ -885,7 +952,7 @@ namespace
             if (source.open(file.path()))
             {
                 LOG("Movie: {} through DirectShow (system memory surface)", file.name());
-                Player player(device, ddraw.Get(), primary.Get(), target.Get(), source);
+                Player player(device, ddraw.Get(), primary.Get(), target.Get(), source, file.name());
                 outcome = player.run(window);
             }
         }
