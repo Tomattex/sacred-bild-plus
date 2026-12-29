@@ -183,6 +183,10 @@ set(DDRAW_SOURCES
   src/game/rain_snow.cpp
   src/game/night_light.cpp
   src/game/voice_end.cpp
+  src/game/footprints.cpp
+  src/game/quad_batch.cpp
+  src/game/water_bed.cpp
+  src/game/view_place.cpp
   src/game/rain_sound.cpp
   src/game/quest_lines.cpp
   src/game/loaded_corpses.cpp

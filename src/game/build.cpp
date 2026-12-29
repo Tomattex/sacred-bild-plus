@@ -81,7 +81,10 @@
 #include "game/critical_flash.h"
 #include "game/damage_numbers.h"
 #include "game/exit_granny.h"
+#include "game/footprints.h"
+#include "game/view_place.h"
 #include "game/voice_end.h"
+#include "game/water_bed.h"
 #include "game/weather_times.h"
 #include "game/night_light.h"
 #include "game/rain_snow.h"
@@ -402,6 +405,9 @@ void Sacred::installHooks()
     RainSnow::install();
     NightLight::install();
     VoiceEnd::install();
+    Footprints::install();
+    WaterBed::install();
+    ViewPlace::install();
     QuestLines::install();
     LoadedCorpses::install();
     LoadedClips::install();

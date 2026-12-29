@@ -1,6 +1,7 @@
 #include "game/rain_snow.h"
 
 #include "game/night_light.h"
+#include "game/quad_batch.h"
 #include "game/resolution.h"
 #include "dice.h"
 #include "log.h"
@@ -243,79 +244,17 @@ namespace
 
     // --- Drawing. ---
 
-    struct Vertex
+    struct Batch : QuadBatch
     {
-        float x, y, z, rhw;
-        uint32_t color;
-        float u, v;
-    };
-    struct Batch
-    {
-        std::vector<Vertex> vertices;
-
         void quad(float ax, float ay, float bx, float by, float half, uint32_t above, uint32_t below)
         {
-            const Vertex a{ax - half, ay, 0, 1, above, 0, 0}, b{ax + half, ay, 0, 1, above, 0, 0}, c{bx - half, by, 0, 1, below, 0, 0}, d{bx + half, by, 0, 1, below, 0, 0};
-            vertices.insert(vertices.end(), {a, b, c, b, d, c});
+            add({ax - half, ay, 0, 1, above, 0, 0}, {ax + half, ay, 0, 1, above, 0, 0}, {bx - half, by, 0, 1, below, 0, 0}, {bx + half, by, 0, 1, below, 0, 0});
         }
         // A picture around a point; `turned`: a quarter turn.
         void picture(float x, float y, float wide, float high, uint32_t color, bool turned)
         {
-            const Vertex a{x - wide, y - high, 0, 1, color, 0, 0}, b{x + wide, y - high, 0, 1, color, turned ? 0.0f : 1.0f, turned ? 1.0f : 0.0f},
-                c{x - wide, y + high, 0, 1, color, turned ? 1.0f : 0.0f, turned ? 0.0f : 1.0f}, d{x + wide, y + high, 0, 1, color, 1, 1};
-            vertices.insert(vertices.end(), {a, b, c, b, d, c});
-        }
-        // `glow`: added to what is there, as the game's flakes are.
-        void draw(IDirect3DDevice7* device, IDirectDrawSurface7* surface, bool glow)
-        {
-            if (vertices.empty())
-            {
-                return;
-            }
-            const D3DRENDERSTATETYPE states[] = {D3DRENDERSTATE_ALPHABLENDENABLE, D3DRENDERSTATE_SRCBLEND, D3DRENDERSTATE_DESTBLEND, D3DRENDERSTATE_ALPHATESTENABLE,
-                D3DRENDERSTATE_ZENABLE, D3DRENDERSTATE_CULLMODE, D3DRENDERSTATE_SHADEMODE, D3DRENDERSTATE_FOGENABLE, D3DRENDERSTATE_SPECULARENABLE};
-            const DWORD values[] = {TRUE, static_cast<DWORD>(glow ? D3DBLEND_ONE : D3DBLEND_SRCALPHA), static_cast<DWORD>(glow ? D3DBLEND_ONE : D3DBLEND_INVSRCALPHA), FALSE, FALSE, D3DCULL_NONE, D3DSHADE_GOURAUD,
-                FALSE, FALSE};
-            const D3DTEXTURESTAGESTATETYPE stages[] = {D3DTSS_COLOROP, D3DTSS_COLORARG1, D3DTSS_COLORARG2, D3DTSS_ALPHAOP, D3DTSS_ALPHAARG1, D3DTSS_ALPHAARG2, D3DTSS_MINFILTER,
-                D3DTSS_MAGFILTER};
-            const DWORD op = surface ? D3DTOP_MODULATE : D3DTOP_SELECTARG2;
-            const DWORD stageValues[] = {op, D3DTA_TEXTURE, D3DTA_DIFFUSE, op, D3DTA_TEXTURE, D3DTA_DIFFUSE, D3DTFN_LINEAR, D3DTFG_LINEAR};
-            DWORD saved[std::size(states)], stageSaved[std::size(stages)], second = 0;
-            IDirectDrawSurface7* texture = nullptr;
-            device->GetTexture(0, &texture);
-            for (size_t i = 0; i < std::size(states); ++i)
-            {
-                device->GetRenderState(states[i], &saved[i]);
-                device->SetRenderState(states[i], values[i]);
-            }
-            for (size_t i = 0; i < std::size(stages); ++i)
-            {
-                device->GetTextureStageState(0, stages[i], &stageSaved[i]);
-                device->SetTextureStageState(0, stages[i], stageValues[i]);
-            }
-            device->GetTextureStageState(1, D3DTSS_COLOROP, &second);
-            device->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-            device->SetTexture(0, surface);
-            constexpr size_t kAtOnce = 6000;
-            for (size_t i = 0; i < vertices.size(); i += kAtOnce)
-            {
-                device->DrawPrimitive(D3DPT_TRIANGLELIST, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1, &vertices[i], static_cast<DWORD>(std::min(kAtOnce, vertices.size() - i)), 0);
-            }
-            device->SetTexture(0, texture);
-            if (texture)
-            {
-                texture->Release();
-            }
-            device->SetTextureStageState(1, D3DTSS_COLOROP, second);
-            for (size_t i = 0; i < std::size(stages); ++i)
-            {
-                device->SetTextureStageState(0, stages[i], stageSaved[i]);
-            }
-            for (size_t i = 0; i < std::size(states); ++i)
-            {
-                device->SetRenderState(states[i], saved[i]);
-            }
-            vertices.clear();
+            add({x - wide, y - high, 0, 1, color, 0, 0}, {x + wide, y - high, 0, 1, color, turned ? 0.0f : 1.0f, turned ? 1.0f : 0.0f},
+                {x - wide, y + high, 0, 1, color, turned ? 1.0f : 0.0f, turned ? 0.0f : 1.0f}, {x + wide, y + high, 0, 1, color, 1, 1});
         }
     } g_batch;
 
@@ -602,6 +541,12 @@ void RainSnow::water(cWorldView* view, IDirect3DDevice7* device, const void* til
     const Frame f = frameOf(weather, at<int32_t>(bytes, kPlace), at<int32_t>(bytes, kPlace + 4), view->zoom, sinceLast());
     ringsOn(f, static_cast<const WaterTile*>(tiles), count, raining ? at<uint32_t>(weather, kDrops) : 0);
     drawRings(f, weather, device);
+}
+
+uint32_t RainSnow::lightAt(int x, int y)
+{
+    auto* weather = reinterpret_cast<uint8_t*>(WorldState::instance());
+    return g_ready && weather ? g_light(weather, x, y, nullptr) & 0xFFFFFF : 0xFFFFFF;
 }
 
 void RainSnow::before(uint8_t* weather, IDirect3DDevice7*)
