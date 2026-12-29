@@ -206,6 +206,15 @@
 - Dusk is golden and dawn is rosy. Both were plain gray steps between day and night.
 - Lamps, torches and your hero give a warm light, and lamps and torches flicker a little. The strongest light was the bluest before.
 - The shadows of characters are faint at night, and shadows in dungeons no longer follow the hour of the world above.
+- Items that fall into water are easy to see. They were drawn under its surface.
+- A net of light moves on the ground under the water. The game had the pictures for it and never used them.
+- Footprints in sand and snow show the left and the right foot, fade out slowly, are as large as who made them, and horses leave
+  hooves. A crowd no longer makes your hero's prints disappear.
+- Blood stays longer on the ground, a puddle for 45 seconds instead of 20.
+- Your hero is back in the middle of the screen after you close the backpack. The view stayed too low until you left the game.
+- On a wide screen with anchored windows, the view no longer moves aside when you open the backpack.
+- Near the upper and lower edge of the world your hero stays on the screen.
+- On a 4K screen you can zoom out as far as the world is loaded, so its corners are no longer black.
 - The world map is fast. To see whether your hero knows a place, the game loaded that part of the world from the disk again in every
   frame, which left 24 frames per second.
 - The screen of the heroes no longer keeps the name of a hero you deleted, or a figure that can't start when you come back from

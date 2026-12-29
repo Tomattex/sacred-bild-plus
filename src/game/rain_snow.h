@@ -20,6 +20,8 @@ namespace RainSnow
     // Around the game's drawing of the weather (its fog and the rest): the view's place, its zoom.
     void before(uint8_t* weather, IDirect3DDevice7* device);
     void after(uint8_t* weather, IDirect3DDevice7* device, int x, int y, float zoom);
+    // The light at a point of the screen as RGB, white by day.
+    uint32_t lightAt(int x, int y);
     // After the water: the `count` tiles (Sacred::WaterTile) that were drawn.
     void water(Sacred::cWorldView* view, IDirect3DDevice7* device, const void* tiles, uint32_t count);
 }

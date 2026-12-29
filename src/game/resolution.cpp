@@ -1,6 +1,8 @@
 #include "game/layout_check.h"
 #include "game/resolution.h"
+#include "game/footprints.h"
 #include "game/rain_snow.h"
+#include "game/water_bed.h"
 #include "game/build.h"
 #include "game/focus.h"
 #include "game/ui_canvas.h"
@@ -541,7 +543,9 @@ namespace
             g_waterDrawing = true;
             g_origDrawWaterTiles(self, edx, device);
             g_waterDrawing = false;
+            WaterBed::after(self, device, waterArray(self), drawn);
             RainSnow::water(self, device, waterArray(self), drawn);
+            Footprints::draw(self, device);
             return;
         }
         uint32_t& count = self->waterTileCount;
@@ -571,7 +575,9 @@ namespace
             g_origDrawWaterTiles(self, edx, device);
         }
         g_waterDrawing = false;
+        WaterBed::after(self, device, entries.data(), total);
         RainSnow::water(self, device, entries.data(), total);
+        Footprints::draw(self, device);
         entries.clear();
     }
 

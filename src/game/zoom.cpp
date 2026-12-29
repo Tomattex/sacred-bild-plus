@@ -3,6 +3,7 @@
 #include "config/camera.h"
 #include "config/debug.h"
 #include "game/focus.h"
+#include "game/resolution.h"
 #include "game/ui_state.h"
 #include "log.h"
 #include "patch.h"
@@ -140,7 +141,11 @@ namespace
         }
         g_keyIn = in;
         g_keyOut = out;
-        g_target = std::clamp(g_target, c.zoomMin, c.zoomMax);
+        // The game keeps 3 x 3 parts of the map around the hero, 9216 units to each side and 4608 up and down (less the third that he may
+        // be off the middle): on a 4K screen zoomed out, its corners were past them and black.
+        const float reach = static_cast<float>(Resolution::width()) / (2.0f * 9216.0f) + static_cast<float>(Resolution::height()) / (2.0f * 4608.0f);
+        const float most = Resolution::active() ? std::max(1.0f, 0.665f / std::max(reach, 0.01f)) : c.zoomMax;
+        g_target = std::clamp(g_target, c.zoomMin, std::max(c.zoomMin, std::min(c.zoomMax, most)));
 
         const float diff = g_target - g_shown;
         float next = g_shown + diff * (1.0f - std::exp(-kEase * dt));
