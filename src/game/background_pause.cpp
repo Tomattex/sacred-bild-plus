@@ -4,9 +4,12 @@
 #include "game/focus.h"
 #include "game/frame_hooks.h"
 #include "game/language.h"
+#include "game/own_text.h"
 #include "game/script_state.h"
 #include "game/ui_draw.h"
 #include "game/ui_state.h"
+#include "input/gamepad.h"
+#include "input/input_mode.h"
 #include "log.h"
 #include "sacred/address.h"
 #include "sacred/engine.h"
@@ -30,6 +33,7 @@ namespace
     };
     bool g_ready = false;
     std::atomic<bool> g_ours{false};    // the game waits because of this
+    std::atomic<bool> g_padLost{false};
 
     constexpr uint16_t kFont = 4;       // the largest
     constexpr uint32_t kColor = 0xFFF0E6C8;
@@ -45,12 +49,10 @@ namespace
 
 void BackgroundPause::install()
 {
-    if (!Config::game.pauseInBackground)
-    {
-        return;
-    }
     g_ready = Sig::resolve(kSigs) == 0 && ScriptState::resolve();
-    LOG("Background pause: {}", g_ready ? "a single player game waits while another window has the focus"
+    LOG("Background pause: {}", g_ready ? (Config::game.pauseInBackground
+                                          ? "a single player game waits while another window has the focus, and when the controller goes away"
+                                          : "a single player game waits when the controller goes away")
                                         : "the game's clock is not there, the game goes on in the background");
 }
 
@@ -60,7 +62,9 @@ void BackgroundPause::onFrame()
     {
         return;
     }
-    const bool away = !Focus::foreground();
+    // The controller that the player used went away; a key or the mouse goes on without it.
+    g_padLost = Gamepad::lost() && InputMode::controller();
+    const bool away = g_padLost || (Config::game.pauseInBackground && !Focus::foreground());
     if (!g_ours && !away)
     {
         return;
@@ -95,4 +99,10 @@ void BackgroundPause::draw(IDirect3DDevice7* device)
     UiDraw::panel(device, static_cast<float>(x - kMarginX), static_cast<float>(kTop - kMarginY),
         static_cast<float>(x + width + kMarginX), static_cast<float>(kTop + height + kMarginY));
     font->draw(device, UiRect{x, kTop, 512, 64}, text.c_str(), kColor, 0);
+    if (g_padLost)
+    {
+        constexpr uint16_t kSmaller = 1;
+        const wchar_t* why = OwnText::get(OwnText::Id::padLost);
+        UiDraw::text(device, kSmaller, kCenterX - UiDraw::textWidth(kSmaller, why) / 2, kTop + height + 2 * kMarginY, why, kColor);
+    }
 }

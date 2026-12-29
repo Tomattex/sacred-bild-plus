@@ -188,6 +188,12 @@ set(DDRAW_SOURCES
   src/game/water_bed.cpp
   src/game/view_place.cpp
   src/game/see_through.cpp
+  src/game/low_health.cpp
+  src/game/repeat_art.cpp
+  src/game/save_check.cpp
+  src/game/sleep_time.cpp
+  src/game/talk_close.cpp
+  src/game/windows_settings.cpp
   src/game/rain_sound.cpp
   src/game/quest_lines.cpp
   src/game/loaded_corpses.cpp

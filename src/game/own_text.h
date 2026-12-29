@@ -99,6 +99,10 @@ namespace OwnText
         clockNight,             // the compass's tooltip, under the date: %d:%02d when the night begins, %d:%02d when it ends
         shotSaved,              // a screenshot was written: its file
         shotFailed,             // a screenshot could not be written
+        saveFailed,             // a line on the screen: a save that the disk did not take
+        saveFailedWhy,          // the same: %s the reason in Windows' words
+        saveDamaged,            // the box of the saves' window, and a line on the screen: a save that is not loaded
+        padLost,                // under "Pause": the controller in use went away
     };
     const wchar_t* get(Id id);
 }

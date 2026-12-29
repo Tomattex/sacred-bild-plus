@@ -9,6 +9,7 @@
 #include "game/ui_canvas.h"
 #include "game/ui_nav.h"
 #include "game/ui_state.h"
+#include "game/windows_settings.h"
 #include "input/bindings.h"
 #include "input/gamepad.h"
 #include "input/inject.h"
@@ -1295,6 +1296,10 @@ void Controller::onFrame()
             g_context = Context::None;
         }
         return;
+    }
+    if (Gamepad::active())
+    {
+        WindowsSettings::keepAwake();
     }
     if (pressed[static_cast<int>(Action::Cursor)])
     {

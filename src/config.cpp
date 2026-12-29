@@ -214,6 +214,7 @@ void ConfigFile::load(const std::wstring& gameDir)
     Config::ui.enemyDetails = readInt(ini, L"UI", L"EnemyDetails", Config::ui.enemyDetails) != 0;
     Config::ui.artTimers = readInt(ini, L"UI", L"ArtTimers", Config::ui.artTimers) != 0;
     Config::ui.artLevels = readInt(ini, L"UI", L"ArtLevels", Config::ui.artLevels) != 0;
+    Config::ui.lowHealthEdges = readInt(ini, L"UI", L"LowHealthEdges", Config::ui.lowHealthEdges) != 0;
     Config::ui.aimMarks = readInt(ini, L"UI", L"AimMarks", Config::ui.aimMarks) != 0;
     Config::ui.potionCounts = readInt(ini, L"UI", L"PotionCounts", Config::ui.potionCounts) != 0;
     Config::ui.classic = readInt(ini, L"UI", L"Classic", Config::ui.classic) != 0;

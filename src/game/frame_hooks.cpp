@@ -22,7 +22,10 @@
 #include "game/granny_parallel.h"
 #include "game/lobby_select.h"
 #include "net/lobby_cancel.h"
+#include "game/low_health.h"
 #include "game/night_light.h"
+#include "game/repeat_art.h"
+#include "game/save_check.h"
 #include "game/rain_snow.h"
 #include "game/resolution.h"
 #include "game/sacred_addr.h"
@@ -288,6 +291,7 @@ namespace
         GpuSkin::onFrame();
         Focus::onFrame();
         BackgroundPause::onFrame();
+        RepeatArt::onFrame();
         FreezeWatch::onFrame();
         Controller::onFrame();
         DiscordPresence::onFrame();
@@ -429,6 +433,7 @@ namespace
         D3DStats::Scope s{D3DStats::TUi};
         UiWindows::sync();
         UiCanvas::updateCursorFilter();
+        SaveCheck::frame();
         // The world view antialiased before the interface goes on top of it.
         if (g_worldDrawn)
         {
@@ -438,6 +443,7 @@ namespace
             {
                 DDraw9::Smaa::apply(proxy->real(), static_cast<DDraw9::Smaa::Preset>(Config::render.smaa - 1));
             }
+            LowHealth::draw(device);
         }
         // The manager draws a window alone (savegame, options, character, world map): the original screen showed
         // nothing else, so keep the world beside the canvas hidden.

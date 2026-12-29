@@ -143,6 +143,8 @@ It's AI-assisted, as you'd expect.
 - Dusk is golden, dawn is rosy, and lamps give a warm, flickering light.
 - Items show in the water, light moves on its ground, and footprints show both feet, hooves and sizes.
 - Movies follow the volume and wait in the background, and screenshots leave out the cursor.
+- Damaged saves are not loaded, a save that fails is told, and Windows gets its settings back after a crash.
+- The view's edges turn red when your health is low, and the right button held down repeats your combat art.
 - Critical hits flash every time.
 - Animated objects no longer show wrong frames after weeks of Windows uptime.
 - The glow of a corpse that vanishes shows on the corpse, not on your hero or companions.

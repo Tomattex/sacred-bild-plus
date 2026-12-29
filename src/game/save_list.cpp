@@ -2,6 +2,8 @@
 
 #include "game/cave_ways.h"
 #include "game/language.h"
+#include "game/own_text.h"
+#include "game/save_check.h"
 #include "game/save_hero.h"
 #include "game/save_picture.h"
 #include "game/ui_draw.h"
@@ -60,6 +62,10 @@ namespace
     // "Load game?" (0071D2CD), and the command that loads (0071CE01), which its OK gives.
     uintptr_t g_askLoad = 0, g_askLoadGo = 0, g_load = 0;
     uint32_t g_askLoadText = 0;
+    // Before it (0071CDF8): `cmp si, bx; jne "Load game?"; mov edi, 6`, si whether the chosen row holds a save. The box that says that a save
+    // is of another version (0071D210) says as well that it is damaged.
+    uintptr_t g_loadRow = 0, g_refuse = 0;
+    bool g_damaged = false;
     uintptr_t g_frameCall = 0, g_show = 0;
     Thiscall<uint32_t(cUI_Window2* window, IDirect3DDevice7* device, uint32_t row)> g_drawFrame{};
     using ShowFn = uint32_t(__fastcall*)(cUI_Window2* window, void* edx, uint32_t open);
@@ -94,6 +100,8 @@ namespace
         {"saveQuestion", kQuestion, 10, Sig::Take::Rel32, &g_text},
         {"saveAskLoad", kAskLoad, 0, Sig::Take::Match, &g_askLoad},
         {"saveLoad", "BF 06 00 00 00 E9 ?? ?? ?? ??", 0, Sig::Take::Match, &g_load},
+        {"saveLoadRow", "66 3B F3 0F 85 ?? ?? ?? ?? BF 06 00 00 00 E9", 0, Sig::Take::Match, &g_loadRow},
+        {"saveRefuse", "83 BD 74 04 00 00 1B 0F 87 ?? ?? ?? ?? 66 3B F3", 9, Sig::Take::Rel32, &g_refuse},
         {"saveRegionName", "50 E8 ?? ?? ?? ?? 83 C4 04 3B C3 89 44 24 18", 2, Sig::Take::Rel32, &g_regionName},
     };
 
@@ -356,7 +364,7 @@ namespace
         {
             return text;
         }
-        const std::wstring asked(text->begin, text->end);
+        std::wstring asked(text->begin, text->end);
         bool ours = false;
         for (const char* key : {"UI_BUSY_SAVE_OVERWRITE", "UI_BUSY_SAVE_ERASE", "UI_BUSY_LOAD_SURE", "UI_BUSY_SAVEGAME_VER"})
         {
@@ -366,6 +374,10 @@ namespace
         if (!ours)
         {
             return text;
+        }
+        if (g_damaged && asked.starts_with(Language::text("UI_BUSY_SAVEGAME_VER")))
+        {
+            asked = OwnText::get(OwnText::Id::saveDamaged);
         }
         static std::wstring s_text;
         static String s_string;
@@ -380,6 +392,37 @@ namespace
         s_text = std::wstring(static_cast<size_t>(std::max(0, apart / 2 / space)), L'\u00A0') + asked + L"\n" + which;
         s_string = {s_text.data(), s_text.data() + s_text.size(), s_text.data() + s_text.size() + 1};
         return &s_string;
+    }
+
+    // The save of the chosen row can't be loaded.
+    uint32_t __cdecl damagedRow(const cUI_Window2* saves)
+    {
+        const uint8_t* entry = chosenEntry(saves);
+        g_damaged = entry && entry[kFile] &&
+            SaveCheck::damaged(".\\SAVE\\" + std::string(reinterpret_cast<const char*>(entry + kFile), strnlen(reinterpret_cast<const char*>(entry + kFile), 0x40)));
+        return g_damaged ? 1 : 0;
+    }
+
+    // si and bx as above, ebp the window.
+    __declspec(naked) void loadRowStub()
+    {
+        __asm
+        {
+            cmp si, bx
+            je empty
+            pushad
+            push ebp
+            call damagedRow
+            add esp, 4
+            test eax, eax
+            popad
+            jne refuse
+            jmp dword ptr [g_askLoad]
+        refuse:
+            jmp dword ptr [g_refuse]
+        empty:
+            jmp dword ptr [g_load]
+        }
     }
 
     // edi the command, ebp the window.
@@ -438,6 +481,10 @@ void SaveList::install()
     const bool chosen = Patch::redirectCall(g_againCall, reinterpret_cast<const void*>(&chooseAgain));
     const bool questions = Patch::redirectCall(g_questionCall, reinterpret_cast<const void*>(&question));
     const bool load = Patch::write(g_askLoad, code, sizeof(code));
+    uint8_t row[9] = {0xE9, 0, 0, 0, 0, 0x90, 0x90, 0x90, 0x90};
+    const auto rowDistance = static_cast<int32_t>(reinterpret_cast<uintptr_t>(&loadRowStub) - (g_loadRow + 5));
+    std::memcpy(row + 1, &rowDistance, sizeof(rowDistance));
+    const bool checked = Patch::write(g_loadRow, row, sizeof(row));
     const bool pictures = Patch::redirectCall(g_quickRowCall, reinterpret_cast<const void*>(&drawRow)) &&
         Patch::redirectCall(g_rowCall, reinterpret_cast<const void*>(&drawRow));
     // The figure only where its window is sure to drop it.
@@ -447,6 +494,6 @@ void SaveList::install()
     {
         SaveHero::install();
     }
-    LOG("Saves: details {}, the chosen one stays chosen {}, named in the questions {}, loaded from the menu without asking {}, pictures {}", details ? "on" : "off",
-        chosen ? "on" : "off", questions ? "on" : "off", load ? "on" : "off", pictures ? "on" : "off");
+    LOG("Saves: details {}, the chosen one stays chosen {}, named in the questions {}, loaded from the menu without asking {}, checked before loading {}, pictures {}", details ? "on" : "off",
+        chosen ? "on" : "off", questions ? "on" : "off", load ? "on" : "off", checked ? "on" : "off", pictures ? "on" : "off");
 }

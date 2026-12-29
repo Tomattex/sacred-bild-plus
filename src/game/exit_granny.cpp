@@ -24,6 +24,12 @@ namespace
             0x38, Sig::Take::Match, &g_grannyEnd},
     };
 
+    // The last thing the game does, its settings and its log written: `push 1000; call [Sleep]` (ENG 00818159).
+    uintptr_t g_lastSleep = 0;
+    const Sig::Entry kSleepSigs[] = {
+        {"exitSleep", "83 C4 04 E8 ?? ?? ?? ?? 68 E8 03 00 00 FF 15 ?? ?? ?? ?? 68", 9, Sig::Take::Match, &g_lastSleep},
+    };
+
     void __cdecl keepGranny()
     {
         LOG("Exit: Granny is left to the process's end");
@@ -32,6 +38,10 @@ namespace
 
 void ExitGranny::install()
 {
+    if (Sig::resolve(kSleepSigs) == 0 && Patch::imm32(g_lastSleep, 1000, 0))
+    {
+        LOG("Exit: without the second that the game slept at the end");
+    }
     if (Sig::resolve(kSigs) != 0)
     {
         LOG("Exit: the game's end is not there, quitting after kills may still hang");

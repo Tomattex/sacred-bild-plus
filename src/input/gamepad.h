@@ -55,6 +55,8 @@ namespace Gamepad
     const State& state();
     uint32_t pressed();     // buttons that went down in the last poll
     uint32_t released();    // ... and up
+    // The pad in use went away and no other took its place.
+    bool lost();
     // Input in the last poll: a button held, or a stick out of its deadzone.
     bool active();
 

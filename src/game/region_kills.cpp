@@ -2,7 +2,9 @@
 
 #include "game/fight_fixes.h"
 #include "game/world_map.h"
+#include "game/save_check.h"
 #include "game/save_list.h"
+#include "game/ui_state.h"
 #include "log.h"
 #include "patch.h"
 #include "sacred/address.h"
@@ -240,7 +242,7 @@ namespace
     uint8_t __fastcall save(void* engine, void* edx, const char* path)
     {
         const uint8_t written = g_origSave(engine, edx, path);
-        if ((written & 0xFF) && !*g_network)
+        if ((written & 0xFF) && !*g_network && !SaveCheck::failed())
         {
             store(path);
             SaveList::saved(path);
@@ -250,6 +252,12 @@ namespace
 
     uint8_t __fastcall load(void* engine, void* edx, const char* path, uint32_t a)
     {
+        // In a game it goes on without the save. The menu's window asks before (save_list.cpp).
+        if (UiState::mode() == UiState::Mode::Game && !*g_network && path && SaveCheck::damaged(path))
+        {
+            SaveCheck::tellDamaged();
+            return 0;
+        }
         const uint8_t loaded = g_origLoad(engine, edx, path, a);
         if ((loaded & 0xFF) && !*g_network)
         {
