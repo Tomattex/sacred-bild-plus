@@ -13,7 +13,7 @@
         "win"
       ],
       "name": "Sacred-Bild+",
-      "version": "0.6.3",
+      "version": "0.8.0",
       "author": "Tomattex",
       "description": "A fork of kirides' Sacred-Bild (ddraw.dll): Sacred Gold on a modern renderer (Direct3D 9, window scaling, controller support, UDP multiplayer) with more fixes and quality-of-life features.",
       "tags": [
@@ -21,18 +21,26 @@
         "controller",
         "multiplayer"
       ],
-      "thumbnail": "https://raw.githubusercontent.com/Tomattex/sacred-bild-plus/93ae174b803b0189082b1564c2de5f48ffa57beb/docs/images/mod-index-sacred-bild.png",
+      "thumbnail": "https://raw.githubusercontent.com/Tomattex/sacred-bild-plus/7eb363eb325f44349795f8ccd327375391b420b6/docs/images/mod-index-sacred-bild.png",
       "install": {
         "files": [
           "ddraw.dll"
         ]
       },
       "download": {
-        "url": "https://github.com/Tomattex/sacred-bild-plus/releases/download/v0.6.3/SacredBild-v0.6.3.zip",
-        "version": "v0.6.3",
-        "sha256": "5f05c41e339f058a6cf1d73431ad449f7f8af2d7811a2dc7bc087ccbed2c156b"
+        "url": "https://github.com/Tomattex/sacred-bild-plus/releases/download/v0.8.0/SacredBild-v0.8.0.zip",
+        "version": "v0.8.0",
+        "sha256": "8d4f6216d33877939b26604c17967d50ec969a2849588722e008b078bd8a1a04"
       },
       "versions": [
+        {
+          "version": "0.6.3",
+          "download": {
+            "url": "https://github.com/Tomattex/sacred-bild-plus/releases/download/v0.6.3/SacredBild-v0.6.3.zip",
+            "version": "v0.6.3",
+            "sha256": "5f05c41e339f058a6cf1d73431ad449f7f8af2d7811a2dc7bc087ccbed2c156b"
+          }
+        },
         {
           "version": "0.6.2",
           "download": {
@@ -51,23 +59,33 @@
         "win"
       ],
       "name": "Sacred Gear (Sacred-Bild+)",
-      "version": "0.32.2.2",
+      "version": "0.32.2.3",
       "author": "kirides, Tomattex",
       "description": "kirides' Lua mod kit for Sacred Gold (SacredGear.dll) as Sacred-Bild+ builds it, with its fixes: the version is the kirides Gear it is based on and a fourth number for the fork's revision. Runs next to Sacred-Bild+ or on its own; the Gear mods need it.",
       "tags": [
         "tools"
       ],
-      "thumbnail": "https://raw.githubusercontent.com/Tomattex/sacred-bild-plus/93ae174b803b0189082b1564c2de5f48ffa57beb/docs/images/mod-index-sacred-gear.png",
+      "thumbnail": "https://raw.githubusercontent.com/Tomattex/sacred-bild-plus/7eb363eb325f44349795f8ccd327375391b420b6/docs/images/mod-index-sacred-gear.png",
       "install": {
         "files": [
           "SacredGear.dll"
         ]
       },
       "download": {
-        "url": "https://github.com/Tomattex/sacred-bild-plus/releases/download/v0.6.3/SacredGear-v0.32.2.2.zip",
-        "version": "v0.6.3",
-        "sha256": "4345b856a7a1de236899fbcb783dab13ce2018401b8580da972bb320b6f2146a"
-      }
+        "url": "https://github.com/Tomattex/sacred-bild-plus/releases/download/v0.8.0/SacredGear-v0.32.2.3.zip",
+        "version": "v0.8.0",
+        "sha256": "33f7cb9630218ceff83327d12b32db0e1fa5975731569cdb778e77611e4a089b"
+      },
+      "versions": [
+        {
+          "version": "0.32.2.2",
+          "download": {
+            "url": "https://github.com/Tomattex/sacred-bild-plus/releases/download/v0.6.3/SacredGear-v0.32.2.2.zip",
+            "version": "v0.6.3",
+            "sha256": "4345b856a7a1de236899fbcb783dab13ce2018401b8580da972bb320b6f2146a"
+          }
+        }
+      ]
     }
   ],
   "indexes": [
